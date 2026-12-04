@@ -2,7 +2,12 @@
 <html lang="en"><head><meta charset="utf-8">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#17132b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Puzzle Park"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Lanterns Logic Puzzle</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -16,7 +21,7 @@
    TYPE Fraunces display + Figtree text
    LAYOUT laptop: board left, rules and controls right; phone: title, board, controls */
 :root{color-scheme:dark;--bg:#17132b;--bg2:#211b3d;--ink:#f6efe2;--mute:#b9b0d4;--amber:#ffc35a;--accent:#ffc35a;--line:#0f0c1f;--bad:#ff5d5d;--edge:#3a3166;--edge2:#4a3f85;--btn:#2c2452;--btn-h:#372d66;--sky:radial-gradient(ellipse at 30% -10%,#2f2560 0%,var(--bg) 55%);--win-bg:rgba(23,19,43,.94);--veil-scrim:rgba(23,19,43,.45);--ghost-h:rgba(255,195,90,.12);--board-shadow:0 0 0 1px #3a2f6a,0 18px 50px -20px #000;--flash-b:#ffc35a}
-html.day{color-scheme:light;--bg:#f4efe4;--bg2:#fffdf8;--ink:#1d1836;--mute:#574f73;--amber:#ffc35a;--accent:#a35000;--line:#2a2421;--bad:#d0202b;--edge:#d6cebe;--edge2:#c4baaa;--btn:#ebe4d6;--btn-h:#dfd6c5;--sky:radial-gradient(ellipse at 30% -10%,#d7ebfb 0%,var(--bg) 55%);--win-bg:rgba(255,253,248,.96);--veil-scrim:rgba(244,239,228,.55);--ghost-h:rgba(163,80,0,.09);--board-shadow:0 0 0 1px var(--edge),0 14px 36px -18px rgba(29,24,54,.28);--flash-b:#b85b00}
+html.day{color-scheme:light;--bg:#f4efe4;--bg2:#fffdf8;--ink:#1d1836;--mute:#574f73;--amber:#ffc35a;--accent:#a35000;--line:#2b2447;--bad:#d0202b;--edge:#d6cebe;--edge2:#c4baaa;--btn:#ebe4d6;--btn-h:#dfd6c5;--sky:radial-gradient(ellipse at 30% -10%,#d7ebfb 0%,var(--bg) 55%);--win-bg:rgba(255,253,248,.96);--veil-scrim:rgba(244,239,228,.55);--ghost-h:rgba(163,80,0,.09);--board-shadow:0 0 0 1px var(--edge),0 14px 36px -18px rgba(29,24,54,.28);--flash-b:#b85b00}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{margin:0}
@@ -580,4 +585,5 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 </script>
 
 <script src="legal.js"></script>
+<script src="pwa.js"></script>
 </body></html>

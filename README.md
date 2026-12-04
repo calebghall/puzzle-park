@@ -24,6 +24,7 @@ Nine daily logic puzzles in plain HTML, CSS and JavaScript. There is no build st
 - **New puzzles:** pick a size and a difficulty (Stroll, Walk or Jog).
 - **Puzzle codes:** each puzzle has a code such as `WATER-2W-K3QF7X` that rebuilds it exactly. Open one with `?p=CODE` or the code box.
 - **Hints:** each hint shows the next logical step. Hints add to the hint count, not the time.
+- **Installable and offline:** a web app manifest and service worker let the site be installed and played without a connection.
 - **Saving:** progress and stats are stored in the browser (localStorage).
 - **Privacy and acknowledgements:** every page has footer links that open both dialogs. Saved data can be deleted from the Privacy dialog.
 

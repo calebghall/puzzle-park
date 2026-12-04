@@ -101,6 +101,8 @@ html.day .pz-dlg footer button.pz-danger{border-color:#c92a2a;color:#a81c1c}
 <p><strong>What is stored:</strong> For each game: puzzles solved, best times, today's solved state, hints used, checks that found mistakes and the difficulty you last picked. It also remembers which side panels you left open. No names, accounts or personal identifiers are stored.</p>
 <p><strong>Your control:</strong> This data stays on your device indefinitely until you manually clear your browser's cache/site data or use the <strong>Delete saved data</strong> button below. This data cannot be accessed, seen, or deleted from any other system because it never leaves your device.</p>
 
+<p><strong>Offline copy:</strong> So the games work without a connection and can be installed as an app, a service worker saves a copy of the site's own pages, scripts and fonts in your browser's cache storage on this device. It holds no personal data and nothing in it is sent anywhere. Clearing this site's data in your browser settings removes it.</p>
+
 <h3>4. Cookies</h3>
 <p>This website does not use cookies, advertising pixels or third-party analytics. Its only third-party request is Google Fonts, described above.</p>
 

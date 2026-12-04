@@ -2,14 +2,19 @@
 <html lang="en"><head><meta charset="utf-8">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#17132b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Puzzle Park"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Path Puzzle</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,800&family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="common.css">
 <style>
 :root{--p-vis:#5b3f6e;--p-wall:#f6efe2;--p-line:#ffc35a;--p-head:#fff1c9}
-html.day{--p-vis:#dfd0ec;--p-wall:#2a2421;--p-line:#e59619;--p-head:#fff6d6}
+html.day{--p-vis:#e8dcf5;--p-wall:#2b2447;--p-line:#e08a0c;--p-head:#fff6d6}
 #tb svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 #tb{cursor:pointer}
 </style></head>
@@ -304,4 +309,5 @@ C.begin();
 }
 </script>
 <script src="legal.js"></script>
+<script src="pwa.js"></script>
 </body></html>

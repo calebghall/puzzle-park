@@ -2,7 +2,12 @@
 <html lang="en"><head><meta charset="utf-8">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#17132b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Puzzle Park"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Number Playground</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,800&family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -16,6 +21,7 @@
 .sc.same{background:#ffe2a3}
 .sc.sel{background:var(--amber);color:#17132b}
 .sc.bad{color:#d0202b}
+html.day .sc{background:#fffdf6;color:#3d3380}html.day .sc:hover{background:#fff3d6}html.day .sc.given{background:#e8dec8;color:#1d1836}html.day .sc.peer{background:#efe8fa}html.day .sc.same{background:#ffe2a3}html.day .sc.sel{background:#ffc35a}
 .sc.bad::after{content:"";position:absolute;inset:0;border:3px solid #e0303b;pointer-events:none}
 .sc.pop{animation:pop .25s}
 .notes{position:absolute;inset:4%;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr);font:700 clamp(10px,2vw,14px)/1 Figtree,sans-serif;color:#6b5fa3;place-items:center}
@@ -204,4 +210,5 @@ C.begin();
 }
 </script>
 <script src="legal.js"></script>
+<script src="pwa.js"></script>
 </body></html>

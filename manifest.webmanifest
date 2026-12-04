@@ -1,0 +1,22 @@
+{
+  "name": "Puzzle Park",
+  "short_name": "Puzzle Park",
+  "description": "Nine daily logic puzzles. Plays offline.",
+  "id": "./index.html",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#17132b",
+  "theme_color": "#17132b",
+  "categories": ["games", "puzzle"],
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+    {"src": "favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}
+  ],
+  "shortcuts": [
+    {"name": "Print today's puzzles", "url": "./print.html", "icons": [{"src": "icon-192.png", "sizes": "192x192"}]}
+  ]
+}

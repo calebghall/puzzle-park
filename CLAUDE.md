@@ -11,6 +11,8 @@ Puzzle Park: static HTML puzzle hub, published as a multi-file claude.ai artifac
 - Every game uses its name everywhere: page file, game id (`cfg.key`), storage keys, code identifiers and CSS. Ids match the page file: `path`, `flower-patch`, `acorn-stash`, `word-garden`, `number-playground`, `water-works`, `pigeon-plotter`, `pond-boats`, `lanterns`. Never use the old working names.
 - Controls: undo / redo / clear are icon buttons in the top bar; Check and Hint sit in the top side panel. Check is free (`C.checked`), Hint adds to the hint count. Shortcuts: Cmd/Ctrl+Z, Cmd/Ctrl+Shift+Z or Ctrl+Y, H, C; arrows/Space per game via `cfg.keys`.
 - `index.html` hub, `print.html` print set.
+- PWA: `manifest.webmanifest`, `sw.js` (precaches the shell, stale-while-revalidate), `pwa.js` (registers the worker, syncs `theme-color` with day/night, footer "Install app" link), `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` (regenerate from `favicon.svg`). Every page links the manifest and loads `pwa.js` after `legal.js`. Add any new page or asset to `SHELL` in `sw.js` and bump `VERSION` on every release or installed copies stay stale.
+- Day mode: shared tokens live in `common.css` (`html.day`); each game page has its own `html.day` overrides, and the hub thumbnails use `--t-*` variables in `index.html`. Check every change in both modes.
 
 ## Conventions
 - Difficulty words are Stroll / Walk / Jog only. Never use other difficulty labels.

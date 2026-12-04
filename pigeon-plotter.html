@@ -2,7 +2,12 @@
 <html lang="en"><head><meta charset="utf-8">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#17132b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Puzzle Park"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Pigeon Plotter Puzzle</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,800&family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -20,6 +25,7 @@
 .cc svg{width:70%;height:70%;position:relative;z-index:2}
 .cc .dot{width:16%;height:16%;border-radius:50%;background:#8f86a8;position:relative;z-index:2}
 .cc.over-unit{background:#f6cfcf}
+html.day .cc{background:#fffbf0}html.day .cc.shade{background:#e6d9f3}html.day .cc.clue{background:#e8dfc9}html.day .cc.shade.clue{background:#d6c6e6}html.day .cc.over-unit{background:#f6cfcf}
 .cc.pop svg{animation:pop .25s}
 #cdiag{position:absolute;inset:4px;width:calc(100% - 8px);height:calc(100% - 8px);pointer-events:none;z-index:1}
 .counts{display:flex;gap:14px;flex-wrap:wrap;color:var(--mute);font-size:14px;margin-top:10px}
@@ -325,4 +331,5 @@ C.begin();
 }
 </script>
 <script src="legal.js"></script>
+<script src="pwa.js"></script>
 </body></html>
