@@ -17,53 +17,60 @@
    COLOUR the Lanterns night: plum ground, cream ink, amber for done
    TYPE Fraunces display + Figtree text
    LAYOUT title and today's score across the top, then a 3/2/1 column grid of game cards */
-:root{color-scheme:dark;--bg:#17132b;--bg2:#211b3d;--ink:#f6efe2;--mute:#b9b0d4;--amber:#ffc35a;--edge:#3a3166}
+:root{color-scheme:dark;--bg:#17132b;--bg2:#211b3d;--ink:#f6efe2;--mute:#b9b0d4;--mute2:#7d75a0;--amber:#ffc35a;--accent:#ffc35a;--edge:#3a3166;--edge2:#5b4fa0;--sky:radial-gradient(ellipse at 30% -10%,#2f2560 0%,var(--bg) 55%);--pic:linear-gradient(160deg,#2a2152,#1b1636);--done-edge:rgba(255,195,90,.55);--dot-on:#ffc35a;--dot-glow:0 0 8px rgba(255,195,90,.8);--ghost-h:rgba(255,195,90,.12);--fence:#2a2350;--rail:#3a3166;--outline:#0f0c1f;--post:#4a3f85}
+html.day{color-scheme:light;--bg:#f4efe4;--bg2:#fffdf8;--ink:#1d1836;--mute:#574f73;--mute2:#686085;--amber:#ffc35a;--accent:#a35000;--edge:#d6cebe;--edge2:#afa490;--sky:radial-gradient(ellipse at 30% -10%,#d7ebfb 0%,var(--bg) 55%);--pic:linear-gradient(160deg,#ebe4d6,#dfd6c5);--done-edge:rgba(163,80,0,.55);--dot-on:#e59619;--dot-glow:0 0 6px rgba(229,150,25,.45);--ghost-h:rgba(163,80,0,.09);--fence:#d2a25e;--rail:#b98643;--outline:#2a2421;--post:#484e5c}
 *{box-sizing:border-box;min-width:0}
-body{background:radial-gradient(ellipse at 30% -10%,#2f2560 0%,var(--bg) 55%) no-repeat;background-color:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+body{background:var(--sky) no-repeat;background-color:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
 .wrap{max-width:1120px;margin:0 auto;padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
 .top{margin-bottom:28px}
 .head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px}
-.art{--ah:clamp(72px,13.5vw,122px);flex:1 1 96px;min-width:96px;height:var(--ah);max-width:calc(var(--ah) * 520 / 150);margin-bottom:-6px;-webkit-mask-image:linear-gradient(to right,transparent,#000 38%);mask-image:linear-gradient(to right,transparent,#000 38%)}
+.art{--ah:clamp(72px,13.5vw,122px);flex:1 1 96px;min-width:96px;height:var(--ah);max-width:calc(var(--ah) * 520 / 150);margin-bottom:-6px;-webkit-mask-image:linear-gradient(to right,transparent,#000 38%);mask-image:linear-gradient(to right,transparent,#000 38%);-webkit-user-select:none;user-select:none}
 .art .glow{animation:flick 3.6s ease-in-out infinite}
+.art .sun{display:none}
+html.day .art .stars,html.day .art .glow,html.day .art .flame{display:none}
+html.day .art .sun{display:block}
+html.day .art .glass{fill:#cfe7f5}
+#lanternBtn{cursor:pointer;outline:none;-webkit-tap-highlight-color:transparent}
+#lanternBtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @keyframes flick{50%{opacity:.72}}
 @media(prefers-reduced-motion:reduce){.art .glow{animation:none}}
 .strip{display:flex;justify-content:space-between;align-items:center;gap:12px 24px;flex-wrap:wrap;margin-top:16px}
 h1{font:800 clamp(40px,7vw,64px)/1.02 Fraunces,Georgia,serif;letter-spacing:-.02em;margin:0}
 .sub{color:var(--mute);margin:8px 0 0;font-size:17px}
 .score{display:flex;align-items:center;gap:12px}
-.score b{font:800 36px/1 Figtree,sans-serif;color:var(--amber);font-variant-numeric:tabular-nums}
+.score b{font:800 36px/1 Figtree,sans-serif;color:var(--accent);font-variant-numeric:tabular-nums}
 .score span{color:var(--mute);line-height:1.3}
 .dots{display:flex;gap:6px;margin-top:6px}
-.dots i{width:12px;height:12px;border-radius:50%;background:#3a3166}
-.dots i.on{background:var(--amber);box-shadow:0 0 8px rgba(255,195,90,.8)}
+.dots i{width:12px;height:12px;border-radius:50%;background:var(--edge)}
+.dots i.on{background:var(--dot-on);box-shadow:var(--dot-glow)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:clamp(14px,2vw,22px)}
 .card{display:grid;grid-template-rows:auto 1fr;background:var(--bg2);border:1px solid var(--edge);border-radius:16px;overflow:hidden;color:inherit;text-decoration:none;transition:transform .15s,border-color .15s}
-.card:hover{transform:translateY(-3px);border-color:#5b4fa0}
-.card:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
-.card.done{border-color:rgba(255,195,90,.55)}
-.pic{aspect-ratio:16/10;display:grid;place-items:center;background:linear-gradient(160deg,#2a2152,#1b1636);padding:16px}
+.card:hover{transform:translateY(-3px);border-color:var(--edge2)}
+.card:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.card.done{border-color:var(--done-edge)}
+.pic{aspect-ratio:16/10;display:grid;place-items:center;background:var(--pic);padding:16px}
 .pic svg{height:100%;width:auto;max-width:100%;filter:drop-shadow(0 10px 18px rgba(0,0,0,.45))}
 .body{padding:16px 18px 18px;display:grid;gap:4px;align-content:start}
 .body h2{font:800 26px/1.1 Fraunces,Georgia,serif;margin:0;display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 .body p{margin:0;color:var(--mute)}
 .status{margin-top:10px;display:flex;justify-content:space-between;gap:10px;font-size:14px;font-weight:700;flex-wrap:wrap}
 .status .s{color:var(--mute)}
-.done .status .s{color:var(--amber)}
+.done .status .s{color:var(--accent)}
 .status .b{color:var(--mute);font-weight:600;font-variant-numeric:tabular-nums}
 .daybar{display:flex;gap:10px 18px;align-items:center;flex-wrap:wrap;margin-top:24px;color:var(--mute);font-size:14px}
-.daybar input{background:#17132b;color:var(--ink);border:1px solid var(--edge);border-radius:8px;padding:6px 8px;font:inherit;color-scheme:dark;margin-left:6px}
-.daybar a{color:var(--amber)}
-.foot{color:#7d75a0;font-size:13px;margin-top:28px}
+.daybar input{background:var(--bg);color:var(--ink);border:1px solid var(--edge);border-radius:8px;padding:6px 8px;font:inherit;color-scheme:inherit;margin-left:6px}
+.daybar a{color:var(--accent)}
+.foot{color:var(--mute2);font-size:13px;margin-top:28px}
 .right{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end}
 .share{display:inline-flex;align-items:center;gap:7px;font:700 14px Figtree,sans-serif;color:#2a1b05;background:var(--amber);border:0;border-radius:9px;min-height:36px;padding:0 12px;cursor:pointer}
 .share:hover{background:#ffd27f}
-.share:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
+.share:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .share svg{width:14px;height:14px}
-.share.ghostbtn{background:transparent;color:var(--amber);border:1.5px solid var(--amber);text-decoration:none}
-.share.ghostbtn:hover{background:rgba(255,195,90,.12)}
-.card-out{display:grid;gap:8px;margin:0 0 24px;background:var(--bg2);border:1px solid var(--amber);border-radius:14px;padding:16px 18px}
+.share.ghostbtn{background:transparent;color:var(--accent);border:1.5px solid var(--accent);text-decoration:none}
+.share.ghostbtn:hover{background:var(--ghost-h)}
+.card-out{display:grid;gap:8px;margin:0 0 24px;background:var(--bg2);border:1px solid var(--accent);border-radius:14px;padding:16px 18px}
 .card-out p{margin:0;color:var(--mute);font-size:14px}
-.card-out textarea{width:100%;min-height:16em;resize:vertical;background:#17132b;color:var(--ink);border:1px solid var(--edge);border-radius:8px;padding:10px 12px;font:15px/1.5 ui-monospace,Menlo,monospace}
+.card-out textarea{width:100%;min-height:16em;resize:vertical;background:var(--bg);color:var(--ink);border:1px solid var(--edge);border-radius:8px;padding:10px 12px;font:15px/1.5 ui-monospace,Menlo,monospace}
 @media(max-width:600px){
   .strip{flex-wrap:nowrap}
   .right{flex:none;gap:8px}
@@ -73,7 +80,7 @@ h1{font:800 clamp(40px,7vw,64px)/1.02 Fraunces,Georgia,serif;letter-spacing:-.02
 }
 @media(prefers-reduced-motion:reduce){.card{transition:none}}
 </style>
-
+<script>try{if(localStorage.getItem('pp-theme')==='day')document.documentElement.classList.add('day')}catch(e){}</script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -112,18 +119,21 @@ h1{font:800 clamp(40px,7vw,64px)/1.02 Fraunces,Georgia,serif;letter-spacing:-.02
         <p class="sub" id="date">&nbsp;</p>
       </div>
       <svg class="art" viewBox="-280 -20 520 150" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
-      <g fill="#fff6c8" opacity=".55"><circle cx="-178" cy="22" r="1"/><circle cx="-134" cy="14" r="1.3"/><circle cx="-96" cy="28" r=".9"/><circle cx="-54" cy="10" r="1.2"/><circle cx="-18" cy="24" r="1.1"/><circle cx="22" cy="14" r="1.3"/><circle cx="58" cy="30" r="1"/><circle cx="92" cy="10" r="1.2"/><circle cx="214" cy="12" r="1.1"/><circle cx="196" cy="34" r=".9"/></g>
+      <g class="stars" fill="#fff6c8" opacity=".55"><circle cx="-178" cy="22" r="1"/><circle cx="-134" cy="14" r="1.3"/><circle cx="-96" cy="28" r=".9"/><circle cx="-54" cy="10" r="1.2"/><circle cx="-18" cy="24" r="1.1"/><circle cx="22" cy="14" r="1.3"/><circle cx="58" cy="30" r="1"/><circle cx="92" cy="10" r="1.2"/><circle cx="214" cy="12" r="1.1"/><circle cx="196" cy="34" r=".9"/></g>
+      <g class="sun"><circle cx="52" cy="18" r="28" fill="#ffd36b" opacity=".28"/><circle cx="52" cy="18" r="15" fill="#ffd36b"/></g>
       <circle class="glow" cx="170" cy="40" r="54" fill="url(#artglow)"/>
       <defs><radialGradient id="artglow"><stop offset="0" stop-color="#ffc35a" stop-opacity=".42"/><stop offset="1" stop-color="#ffc35a" stop-opacity="0"/></radialGradient></defs>
-      <g fill="#3a3166" stroke="#0f0c1f" stroke-width="2"><rect x="-282" y="88" width="524" height="7" rx="2"/><rect x="-282" y="108" width="524" height="7" rx="2"/></g>
-      <g fill="#2a2350" stroke="#0f0c1f" stroke-width="2" stroke-linejoin="round"><path d="M-282 126V80L-275 71L-268 80V126Z"/><path d="M-258 126V80L-251 71L-244 80V126Z"/><path d="M-234 126V80L-227 71L-220 80V126Z"/><path d="M-210 126V80L-203 71L-196 80V126Z"/><path d="M-186 126V80L-179 71L-172 80V126Z"/><path d="M-162 126V80L-155 71L-148 80V126Z"/><path d="M-138 126V80L-131 71L-124 80V126Z"/><path d="M-114 126V80L-107 71L-100 80V126Z"/><path d="M-90 126V80L-83 71L-76 80V126Z"/><path d="M-66 126V80L-59 71L-52 80V126Z"/><path d="M-42 126V80L-35 71L-28 80V126Z"/><path d="M-18 126V80L-11 71L-4 80V126Z"/><path d="M6 126V80L13 71L20 80V126Z"/><path d="M30 126V80L37 71L44 80V126Z"/><path d="M54 126V80L61 71L68 80V126Z"/><path d="M78 126V80L85 71L92 80V126Z"/><path d="M102 126V80L109 71L116 80V126Z"/><path d="M126 126V80L133 71L140 80V126Z"/><path d="M150 126V80L157 71L164 80V126Z"/><path d="M174 126V80L181 71L188 80V126Z"/><path d="M198 126V80L205 71L212 80V126Z"/><path d="M222 126V80L229 71L236 80V126Z"/></g>
-      <g stroke="#0f0c1f" stroke-width="2" stroke-linejoin="round">
-        <path d="M159 128 163 110H177L181 128Z" fill="#4a3f85"/>
-        <rect x="166.5" y="54" width="7" height="58" rx="2" fill="#4a3f85"/>
-        <rect x="162" y="49" width="16" height="6" rx="2" fill="#4a3f85"/>
-        <path d="M164 48 161 27H179L176 48Z" fill="url(#lg)"/>
+      <g fill="var(--rail)" stroke="var(--outline)" stroke-width="2"><rect x="-282" y="88" width="524" height="7" rx="2"/><rect x="-282" y="108" width="524" height="7" rx="2"/></g>
+      <g fill="var(--fence)" stroke="var(--outline)" stroke-width="2" stroke-linejoin="round"><path d="M-282 126V80L-275 71L-268 80V126Z"/><path d="M-258 126V80L-251 71L-244 80V126Z"/><path d="M-234 126V80L-227 71L-220 80V126Z"/><path d="M-210 126V80L-203 71L-196 80V126Z"/><path d="M-186 126V80L-179 71L-172 80V126Z"/><path d="M-162 126V80L-155 71L-148 80V126Z"/><path d="M-138 126V80L-131 71L-124 80V126Z"/><path d="M-114 126V80L-107 71L-100 80V126Z"/><path d="M-90 126V80L-83 71L-76 80V126Z"/><path d="M-66 126V80L-59 71L-52 80V126Z"/><path d="M-42 126V80L-35 71L-28 80V126Z"/><path d="M-18 126V80L-11 71L-4 80V126Z"/><path d="M6 126V80L13 71L20 80V126Z"/><path d="M30 126V80L37 71L44 80V126Z"/><path d="M54 126V80L61 71L68 80V126Z"/><path d="M78 126V80L85 71L92 80V126Z"/><path d="M102 126V80L109 71L116 80V126Z"/><path d="M126 126V80L133 71L140 80V126Z"/><path d="M150 126V80L157 71L164 80V126Z"/><path d="M174 126V80L181 71L188 80V126Z"/><path d="M198 126V80L205 71L212 80V126Z"/><path d="M222 126V80L229 71L236 80V126Z"/></g>
+      <g id="lanternBtn" role="button" tabindex="0" aria-label="Switch to daytime mode" aria-pressed="false" stroke="var(--outline)" stroke-width="2" stroke-linejoin="round">
+        <title>Switch to daytime mode</title>
+        <rect x="148" y="2" width="44" height="128" fill="transparent" stroke="none"/>
+        <path d="M159 128 163 110H177L181 128Z" fill="var(--post)"/>
+        <rect x="166.5" y="54" width="7" height="58" rx="2" fill="var(--post)"/>
+        <rect x="162" y="49" width="16" height="6" rx="2" fill="var(--post)"/>
+        <path class="glass" d="M164 48 161 27H179L176 48Z" fill="url(#lg)"/>
         <path d="M161 27H179M164 48H176" fill="none"/>
-        <path d="M170 31c3 3.4 3.2 7 0 9.4-3.2-2.4-3-6 0-9.4Z" fill="#fffdf0" stroke="#f08a24" stroke-width="1.2"/>
+        <path class="flame" d="M170 31c3 3.4 3.2 7 0 9.4-3.2-2.4-3-6 0-9.4Z" fill="#fffdf0" stroke="#f08a24" stroke-width="1.2"/>
         <path d="M158 27 170 15 182 27Z" fill="#2a2e36"/>
         <path d="M170 15V10" fill="none"/>
         <circle cx="170" cy="9" r="2.6" fill="#2a2e36"/>
@@ -239,6 +249,7 @@ document.getElementById('share').onclick=async()=>{
   catch(e){msg.textContent='Copy the text below to share it.';ta.focus();ta.select()}
 };document.getElementById('ofN').textContent=`of ${GAMES.length} solved${past?'':' today'}`;
 document.getElementById('dots').innerHTML=GAMES.map((g,i)=>`<i class="${i<solved?'on':''}"></i>`).join('');
+{const lb=document.getElementById('lanternBtn'),sync=()=>{const d=document.documentElement.classList.contains('day'),t=d?'Switch to nighttime mode':'Switch to daytime mode';lb.setAttribute('aria-pressed',d);lb.setAttribute('aria-label',t);lb.querySelector('title').textContent=t},tog=()=>{const d=document.documentElement.classList.toggle('day');try{localStorage.setItem('pp-theme',d?'day':'night')}catch(e){}sync()};sync();lb.addEventListener('mousedown',e=>e.preventDefault());lb.addEventListener('click',tog);lb.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tog()}})}
 }
 </script>
 <script src="legal.js"></script>

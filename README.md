@@ -1,6 +1,6 @@
 # Puzzle Park
 
-Nine original daily logic puzzles in plain HTML, CSS and JavaScript. There is no build step and nothing to install.
+Nine daily logic puzzles in plain HTML, CSS and JavaScript. There is no build step and nothing to install.
 
 ## Games
 
