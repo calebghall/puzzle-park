@@ -21,14 +21,18 @@
 *{box-sizing:border-box;min-width:0}
 body{background:radial-gradient(ellipse at 30% -10%,#2f2560 0%,var(--bg) 55%) no-repeat;background-color:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
 .wrap{max-width:1120px;margin:0 auto;padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
-.top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px 32px;flex-wrap:wrap;margin-bottom:28px}
+.top{margin-bottom:28px}
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px}
+.art{--ah:clamp(72px,13.5vw,122px);flex:1 1 96px;min-width:96px;height:var(--ah);max-width:calc(var(--ah) * 520 / 150);margin-bottom:-6px;-webkit-mask-image:linear-gradient(to right,transparent,#000 38%);mask-image:linear-gradient(to right,transparent,#000 38%)}
+.art .glow{animation:flick 3.6s ease-in-out infinite}
+@keyframes flick{50%{opacity:.72}}
+@media(prefers-reduced-motion:reduce){.art .glow{animation:none}}
+.strip{display:flex;justify-content:space-between;align-items:center;gap:12px 24px;flex-wrap:wrap;margin-top:16px}
 h1{font:800 clamp(40px,7vw,64px)/1.02 Fraunces,Georgia,serif;letter-spacing:-.02em;margin:0}
 .sub{color:var(--mute);margin:8px 0 0;font-size:17px}
-.score{display:flex;align-items:center;gap:14px}
-.score b{font:800 44px/1 Figtree,sans-serif;color:var(--amber);font-variant-numeric:tabular-nums}
+.score{display:flex;align-items:center;gap:12px}
+.score b{font:800 36px/1 Figtree,sans-serif;color:var(--amber);font-variant-numeric:tabular-nums}
 .score span{color:var(--mute);line-height:1.3}
-.tot{display:block;margin-top:6px;font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums}
-.tot b{color:var(--amber)}
 .dots{display:flex;gap:6px;margin-top:6px}
 .dots i{width:12px;height:12px;border-radius:50%;background:#3a3166}
 .dots i.on{background:var(--amber);box-shadow:0 0 8px rgba(255,195,90,.8)}
@@ -50,17 +54,23 @@ h1{font:800 clamp(40px,7vw,64px)/1.02 Fraunces,Georgia,serif;letter-spacing:-.02
 .daybar input{background:#17132b;color:var(--ink);border:1px solid var(--edge);border-radius:8px;padding:6px 8px;font:inherit;color-scheme:dark;margin-left:6px}
 .daybar a{color:var(--amber)}
 .foot{color:#7d75a0;font-size:13px;margin-top:28px}
-.right{display:grid;gap:12px;justify-items:end}
-.share{display:inline-flex;align-items:center;gap:8px;font:700 15px Figtree,sans-serif;color:#2a1b05;background:var(--amber);border:0;border-radius:10px;min-height:44px;padding:0 16px;cursor:pointer}
+.right{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end}
+.share{display:inline-flex;align-items:center;gap:7px;font:700 14px Figtree,sans-serif;color:#2a1b05;background:var(--amber);border:0;border-radius:9px;min-height:36px;padding:0 12px;cursor:pointer}
 .share:hover{background:#ffd27f}
 .share:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
-.share svg{width:16px;height:16px}
-.share.ghostbtn{background:transparent;color:var(--amber);border:2px solid var(--amber);text-decoration:none}
+.share svg{width:14px;height:14px}
+.share.ghostbtn{background:transparent;color:var(--amber);border:1.5px solid var(--amber);text-decoration:none}
 .share.ghostbtn:hover{background:rgba(255,195,90,.12)}
 .card-out{display:grid;gap:8px;margin:0 0 24px;background:var(--bg2);border:1px solid var(--amber);border-radius:14px;padding:16px 18px}
 .card-out p{margin:0;color:var(--mute);font-size:14px}
-.card-out textarea{width:100%;min-height:9.5em;resize:vertical;background:#17132b;color:var(--ink);border:1px solid var(--edge);border-radius:8px;padding:10px 12px;font:15px/1.5 ui-monospace,Menlo,monospace}
-@media(max-width:600px){.right{justify-items:start}}
+.card-out textarea{width:100%;min-height:16em;resize:vertical;background:#17132b;color:var(--ink);border:1px solid var(--edge);border-radius:8px;padding:10px 12px;font:15px/1.5 ui-monospace,Menlo,monospace}
+@media(max-width:600px){
+  .strip{flex-wrap:nowrap}
+  .right{flex:none;gap:8px}
+  .share .lbl{display:none}
+  .share{width:40px;min-height:40px;padding:0;justify-content:center}
+  .share svg{width:18px;height:18px}
+}
 @media(prefers-reduced-motion:reduce){.card{transition:none}}
 </style>
 
@@ -96,20 +106,42 @@ h1{font:800 clamp(40px,7vw,64px)/1.02 Fraunces,Georgia,serif;letter-spacing:-.02
 
 <div class="wrap">
   <div class="top">
-    <div>
-      <h1>Puzzle Park</h1>
-      <p class="sub" id="date">Nine small logic puzzles. A new set every day.</p>
+    <div class="head">
+      <div>
+        <h1>Puzzle Park</h1>
+        <p class="sub" id="date">&nbsp;</p>
+      </div>
+      <svg class="art" viewBox="-280 -20 520 150" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
+      <g fill="#fff6c8" opacity=".55"><circle cx="-178" cy="22" r="1"/><circle cx="-134" cy="14" r="1.3"/><circle cx="-96" cy="28" r=".9"/><circle cx="-54" cy="10" r="1.2"/><circle cx="-18" cy="24" r="1.1"/><circle cx="22" cy="14" r="1.3"/><circle cx="58" cy="30" r="1"/><circle cx="92" cy="10" r="1.2"/><circle cx="214" cy="12" r="1.1"/><circle cx="196" cy="34" r=".9"/></g>
+      <circle class="glow" cx="170" cy="40" r="54" fill="url(#artglow)"/>
+      <defs><radialGradient id="artglow"><stop offset="0" stop-color="#ffc35a" stop-opacity=".42"/><stop offset="1" stop-color="#ffc35a" stop-opacity="0"/></radialGradient></defs>
+      <g fill="#3a3166" stroke="#0f0c1f" stroke-width="2"><rect x="-282" y="88" width="524" height="7" rx="2"/><rect x="-282" y="108" width="524" height="7" rx="2"/></g>
+      <g fill="#2a2350" stroke="#0f0c1f" stroke-width="2" stroke-linejoin="round"><path d="M-282 126V80L-275 71L-268 80V126Z"/><path d="M-258 126V80L-251 71L-244 80V126Z"/><path d="M-234 126V80L-227 71L-220 80V126Z"/><path d="M-210 126V80L-203 71L-196 80V126Z"/><path d="M-186 126V80L-179 71L-172 80V126Z"/><path d="M-162 126V80L-155 71L-148 80V126Z"/><path d="M-138 126V80L-131 71L-124 80V126Z"/><path d="M-114 126V80L-107 71L-100 80V126Z"/><path d="M-90 126V80L-83 71L-76 80V126Z"/><path d="M-66 126V80L-59 71L-52 80V126Z"/><path d="M-42 126V80L-35 71L-28 80V126Z"/><path d="M-18 126V80L-11 71L-4 80V126Z"/><path d="M6 126V80L13 71L20 80V126Z"/><path d="M30 126V80L37 71L44 80V126Z"/><path d="M54 126V80L61 71L68 80V126Z"/><path d="M78 126V80L85 71L92 80V126Z"/><path d="M102 126V80L109 71L116 80V126Z"/><path d="M126 126V80L133 71L140 80V126Z"/><path d="M150 126V80L157 71L164 80V126Z"/><path d="M174 126V80L181 71L188 80V126Z"/><path d="M198 126V80L205 71L212 80V126Z"/><path d="M222 126V80L229 71L236 80V126Z"/></g>
+      <g stroke="#0f0c1f" stroke-width="2" stroke-linejoin="round">
+        <path d="M159 128 163 110H177L181 128Z" fill="#4a3f85"/>
+        <rect x="166.5" y="54" width="7" height="58" rx="2" fill="#4a3f85"/>
+        <rect x="162" y="49" width="16" height="6" rx="2" fill="#4a3f85"/>
+        <path d="M164 48 161 27H179L176 48Z" fill="url(#lg)"/>
+        <path d="M161 27H179M164 48H176" fill="none"/>
+        <path d="M170 31c3 3.4 3.2 7 0 9.4-3.2-2.4-3-6 0-9.4Z" fill="#fffdf0" stroke="#f08a24" stroke-width="1.2"/>
+        <path d="M158 27 170 15 182 27Z" fill="#2a2e36"/>
+        <path d="M170 15V10" fill="none"/>
+        <circle cx="170" cy="9" r="2.6" fill="#2a2e36"/>
+      </g>
+    </svg>
     </div>
-    <div class="right">
+    <div class="strip">
       <div class="score" aria-live="polite">
         <b id="count">0</b>
-        <div><span id="ofN">of 9 solved today</span><div class="dots" id="dots"></div><span id="tot" class="tot" hidden></span></div>
+        <div><span id="ofN">of 9 solved today</span><div class="dots" id="dots"></div></div>
       </div>
-      <button class="share" id="share" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5v8M4.8 4.6 8 1.5l3.2 3.1M3 8.5v5h10v-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Share today's score</button>
-      <a class="share ghostbtn" href="print.html"><svg viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M5 2h10v4H5zM3 7h14a1.5 1.5 0 0 1 1.5 1.5V14H15v-2H5v2H1.5V8.5A1.5 1.5 0 0 1 3 7zM5 13h10v5H5z"/></svg>Print today's puzzles</a>
+    <div class="right">
+      <button class="share" id="share" type="button" aria-label="Share today’s score" title="Share today’s score"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5v8M4.8 4.6 8 1.5l3.2 3.1M3 8.5v5h10v-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="lbl">Share today's score</span></button>
+      <a class="share ghostbtn" href="print.html" aria-label="Print today’s puzzles" title="Print today’s puzzles"><svg viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M5 2h10v4H5zM3 7h14a1.5 1.5 0 0 1 1.5 1.5V14H15v-2H5v2H1.5V8.5A1.5 1.5 0 0 1 3 7zM5 13h10v5H5z"/></svg><span class="lbl">Print today's puzzles</span></a>
+    </div>
     </div>
   </div>
-  <div class="card-out" id="out" hidden>
+<div class="card-out" id="out" hidden>
     <p id="outMsg">Copied to your clipboard. Paste it anywhere.</p>
     <textarea id="outText" readonly aria-label="Today's score"></textarea>
   </div>
@@ -175,7 +207,8 @@ const load=k=>{try{return JSON.parse(localStorage.getItem(k)||'{}')}catch(e){ret
 const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 const fmtT=s=>s>=3600?Math.floor(s/3600)+':'+String(Math.floor(s%3600/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'):fmt(s);
 const cw=n=>`${n} check${n>1?'s':''}`;
-document.getElementById('date').textContent=d.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})+(past?'. An earlier set.':'. Nine small logic puzzles, new every day.');
+const ord=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th');
+document.getElementById('date').textContent=`${d.toLocaleDateString(undefined,{weekday:'long'})}, ${d.toLocaleDateString(undefined,{month:'long'})} ${ord(d.getDate())}, ${d.getFullYear()}`+(past?'. An earlier set.':'');
 const results=[];
 let solved=0,totalSecs=0;
 document.getElementById('grid').innerHTML=GAMES.map(g=>{
@@ -192,7 +225,6 @@ document.getElementById('grid').innerHTML=GAMES.map(g=>{
     </div></a>`;
 }).join('');
 document.getElementById('count').textContent=solved;
-{const t=document.getElementById('tot');if(totalSecs){t.hidden=false;t.innerHTML=`Total time <b>${fmtT(totalSecs)}</b>`}}
 {const y=new Date(now);y.setDate(now.getDate()-1);const iso=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');
   const di=document.getElementById('dayIn');di.max=iso(y);if(past)di.value=iso(d);document.getElementById('toToday').hidden=!past;
   di.onchange=()=>{if(di.value)location.href='index.html?d='+di.value.replace(/-/g,'')};}
@@ -200,7 +232,7 @@ document.getElementById('count').textContent=solved;
 document.getElementById('share').onclick=async()=>{
   const day=d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
   const w=Math.max(...results.map(r=>r.name.length));
-  const text=[`Puzzle Park · ${day}`,`${solved} of ${results.length} solved`+(totalSecs?` · total ${fmtT(totalSecs)}`:''),'',...results.map(r=>`${r.done?'✓':'·'} ${r.name.padEnd(w)}  ${r.done?(r.time||'solved')+(r.hints?` · ${r.hints} hint${r.hints>1?'s':''}`:'')+(r.checks?` · ${cw(r.checks)}`:''):'not yet'}`)].join('\n');
+  const text=[`Puzzle Park · ${day}`,`${solved} of ${results.length} solved`,...(totalSecs?[`Total time ${fmtT(totalSecs)}`]:[]),'',...results.map(r=>`${r.done?'✓':'·'} ${r.name.padEnd(w)}  ${r.done?(r.time||'solved')+(r.hints?` · ${r.hints} hint${r.hints>1?'s':''}`:'')+(r.checks?` · ${cw(r.checks)}`:''):'not yet'}`)].join('\n');
   const out=document.getElementById('out'),ta=document.getElementById('outText'),msg=document.getElementById('outMsg');
   ta.value=text;out.hidden=false;
   try{await navigator.clipboard.writeText(text);msg.textContent='Copied to your clipboard. Paste it anywhere.'}
