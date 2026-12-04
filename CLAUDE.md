@@ -4,6 +4,7 @@ Puzzle Park: static HTML puzzle hub, published as a multi-file claude.ai artifac
 
 ## Layout
 - `legal.js` — Privacy and Acknowledgements dialogs, footer links and "Delete saved data". Loaded by every page. Add any new localStorage key to its `KEYS` list and update its text if data handling changes (fonts, storage, network calls).
+- `favicon.svg`, `favicon-32.png`, `apple-touch-icon.png` — site icon, linked in every page head.
 - `common.js` — shared `PZ` API: seeded RNG, `boot(cfg)`, clock, start veil, hints, puzzle codes, difficulty, print cards.
 - `common.css` — shared theme (purple night; Fraunces + Figtree).
 - One page per game; `lanterns.html` has its own boot code and inline copies of the shared CSS.
