@@ -163,8 +163,10 @@ window.PZ=(()=>{
     shell(cfg);
     const st=load(cfg.key);
     const dailyLvl=()=>cfg.levels[typeof cfg.daily==='function'?cfg.daily():cfg.daily];
-    let elapsed=0,started=false,paused=false,solved=false,daily=true,cur=dailyLvl(),code=null,hints=0,waiting=false,diff=null,build=0;
-    const showHints=()=>{const e=$('hintCt');e.hidden=!hints;e.textContent=hintWord(hints)};
+    let elapsed=0,started=false,paused=false,solved=false,daily=true,cur=dailyLvl(),code=null,hints=0,checks=0,waiting=false,diff=null,build=0;
+    const checkWord=n=>`${n} check${n===1?'':'s'}`;
+    /* the counter beside the clock: hints used, then checks that found mistakes */
+    const showHints=()=>{const e=$('hintCt');e.hidden=!hints&&!checks;e.textContent=[hints&&hintWord(hints),checks&&checkWord(checks)].filter(Boolean).join(' · ')};
     const keyHash=[...cfg.key].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7);
     const show=()=>{$('timer').textContent=fmt(elapsed)};
     setInterval(()=>{if(started&&!paused&&!solved&&!document.hidden){elapsed++;show()}},1000);
@@ -188,18 +190,18 @@ window.PZ=(()=>{
         /* best times count only solves made without hints */
         const prev=st.best[cur.name],rec=!hints&&(prev==null||elapsed<prev);
         if(rec)st.best[cur.name]=elapsed;
-        if(daily&&isPast()){st.past=st.past||{};st.pastHints=st.pastHints||{};const k=dayNum(playDate());
-          const ph=st.pastHints[k]||0;if(st.past[k]==null||hints<ph||(hints===ph&&elapsed<st.past[k])){st.past[k]=elapsed;st.pastHints[k]=hints}}
-        else if(daily){st.daily=todaySeed();st.dailyTime=elapsed;st.dailyHints=hints}
+        if(daily&&isPast()){st.past=st.past||{};st.pastHints=st.pastHints||{};st.pastChecks=st.pastChecks||{};const k=dayNum(playDate());
+          const ph=st.pastHints[k]||0;if(st.past[k]==null||hints<ph||(hints===ph&&elapsed<st.past[k])){st.past[k]=elapsed;st.pastHints[k]=hints;st.pastChecks[k]=checks}}
+        else if(daily){st.daily=todaySeed();st.dailyTime=elapsed;st.dailyHints=hints;st.dailyChecks=checks}
         save(cfg.key,st);
         $('winTitle').textContent=title||'Solved.';
-        $('winText').textContent=`${cur.name} in ${fmt(elapsed)}`+(hints?` with ${hintWord(hints)}`+(prev!=null?` · best without hints ${fmt(prev)}`:''):rec?' · no hints · a new best':` · no hints · best ${fmt(prev)}`);
+        $('winText').textContent=`${cur.name} in ${fmt(elapsed)}`+(hints?` with ${hintWord(hints)}`+(prev!=null?` · best without hints ${fmt(prev)}`:''):rec?' · no hints · a new best':` · no hints · best ${fmt(prev)}`)+(checks?` · ${checkWord(checks)} that found mistakes`:'');
         if(daily)setNext($('winNew'),cfg.key);else{$('winNew').textContent='Next puzzle';$('winNew').onclick=()=>api.go(cur,false)}
         $('win').hidden=false;stats();
         },0);
       },
       go:async(lvl,isDaily,given,want)=>{
-        unflash();cur=lvl;daily=isDaily;elapsed=0;started=false;solved=false;hints=0;showHints();
+        unflash();cur=lvl;daily=isDaily;elapsed=0;started=false;solved=false;hints=0;checks=0;showHints();
         const raw=given!=null?given:Math.floor(Math.random()*SEEDS),my=++build,lv=cfg.levels.indexOf(lvl);
         const seed=isDaily?dayNum(playDate())*13+Math.abs(keyHash)%9973:raw+1;
         if(want==null&&!isDaily)want=diffPref(cfg.key);
@@ -231,7 +233,7 @@ window.PZ=(()=>{
       hint:(h,g)=>{hints++;started=true;showHints();api.say(h.msg);if(g)flash(g,h.reason,h.target)},
       hints:()=>hints,
       /* Check: points out squares that disagree with the answer. It is free: it does not add to the hint count. */
-      checked:(wrong,g,msg)=>{api.say(msg||(wrong.length?`${wrong.length} square${wrong.length>1?'s':''} ${wrong.length>1?'do':'does'} not match the answer.`:'No mistakes so far.'));if(g&&wrong.length)flash(g,[],[],wrong);else unflash()}
+      checked:(wrong,g,msg)=>{if(wrong.length){checks++;started=true;showHints()}api.say(msg||(wrong.length?`${wrong.length} square${wrong.length>1?'s':''} ${wrong.length>1?'do':'does'} not match the answer.`:'No mistakes so far.'));if(g&&wrong.length)flash(g,[],[],wrong);else unflash()}
     };
     function sizes(){
       $('sizes').innerHTML=`<button data-d="1" aria-pressed="${daily}">${isPast()?'This day\'s puzzle':'Today\'s puzzle'}</button>`+(isPast()?`<button data-t="1">Back to today</button>`:'')+

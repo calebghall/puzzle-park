@@ -17,6 +17,7 @@ Puzzle Park: static HTML puzzle hub, published as a multi-file claude.ai artifac
 - Game pages give `boot` `make(lvl,r,want)`, `rate(p)` (returns 0–2) and `use(p)`; `cfg.start` is the fallback.
 - Puzzles must be reproducible from `(level, difficulty, seed)`; codes are `TAG-<level><S|W|J>-<5 base32><check>`.
 - Hints must be logical next steps (`C.hint(h,g)` with reason and target cells); they add to the hint count, not to time.
+- Check is free and never blocks a best time. A Check that finds mistakes adds to a separate "checks" count (`api.checked`, saved as `dailyChecks`/`pastChecks`), shown beside the hint count and on the hub and share card. The hub also sums the day's solved times.
 - Best times record only hint-free solves.
 - Game names in `index.html`, `print.html` and the `ORDER` list in `common.js` must match.
 

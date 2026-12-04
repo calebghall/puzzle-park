@@ -354,8 +354,9 @@ function makeLanterns(n,r,want){const seedOf=()=>Math.floor(r()*2147483646)+1;
 const COLORS=['#86acdf','#e8a0b8','#97cd9d','#c6a8ea','#f1c787','#7fd0c8','#ec8f7a','#c2cc72','#aeb2c6','#e7b3e0'];
 const $=id=>document.getElementById(id);
 const boardEl=$('board');
-let fut=[],cur=0,kbd=false,P,marks,hist,elapsed,started,solved,label,seedUsed,autoX=false,tick=null,hints=0;
-const showHints=()=>{const e=$('hintCt');e.hidden=!hints;e.textContent=PZ.hintWord(hints)};
+let fut=[],cur=0,kbd=false,P,marks,hist,elapsed,started,solved,label,seedUsed,autoX=false,tick=null,hints=0,checks=0;
+const checkWord=n=>`${n} check${n===1?'':'s'}`;
+const showHints=()=>{const e=$('hintCt');e.hidden=!hints&&!checks;e.textContent=[hints&&PZ.hintWord(hints),checks&&checkWord(checks)].filter(Boolean).join(' · ')};
 let store={};try{store=JSON.parse(localStorage.getItem('lanterns')||'{}')}catch(e){}
 const save=()=>{try{localStorage.setItem('lanterns',JSON.stringify(store))}catch(e){}};
 const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
@@ -366,7 +367,7 @@ function start(data){
   try{autoX=!!store.auto}catch(e){}
   $('auto').checked=autoX;
   if(PZ.isPast())data=null;
-  if(data&&data.P&&data.marks){P=data.P;marks=data.marks;hist=data.hist||[];fut=[];elapsed=data.elapsed||0;hints=data.hints||0;showHints();solved=!!data.solved;label=data.label;seedUsed=data.seed;started=elapsed>0}
+  if(data&&data.P&&data.marks){P=data.P;marks=data.marks;hist=data.hist||[];fut=[];elapsed=data.elapsed||0;hints=data.hints||0;checks=data.checks||0;showHints();solved=!!data.solved;label=data.label;seedUsed=data.seed;started=elapsed>0}
   else dailyPuzzle(true);
   const pc=PZ.codeParam()&&PZ.readCode(PZ.codeParam());
   buildSizes();render();runTimer();
@@ -389,7 +390,7 @@ async function randomPuzzle(n,raw,want){if(raw==null)raw=Math.floor(Math.random(
   return c}
 const codeOf=()=>{const m=/^Puzzle (\S+)/.exec(label||'');return m?m[1]:null};
 function newPuzzle(n,seed,lbl,quiet,p){
-  build++;P=p||generate(n,seed);marks=Array(n*n).fill(0);hist=[];fut=[];cur=0;kbd=false;elapsed=0;started=false;solved=false;label=lbl;seedUsed=seed;hints=0;showHints();
+  build++;P=p||generate(n,seed);marks=Array(n*n).fill(0);hist=[];fut=[];cur=0;kbd=false;elapsed=0;started=false;solved=false;label=lbl;seedUsed=seed;hints=0;checks=0;showHints();
   setPaused(false);wait(true);
   if(!quiet){render();runTimer()}
 }
@@ -462,10 +463,10 @@ function onWin(){
   const prev=store.best[P.n],rec=!hints&&(prev==null||elapsed<prev);
   if(rec)store.best[P.n]=elapsed;
   const isDay=label.startsWith('Daily')||label.startsWith('Earlier');
-  if(isDay&&PZ.isPast()){store.past=store.past||{};store.pastHints=store.pastHints||{};const k=todaySeed(),ph=store.pastHints[k]||0;if(store.past[k]==null||hints<ph||(hints===ph&&elapsed<store.past[k])){store.past[k]=elapsed;store.pastHints[k]=hints}}
-  else if(isDay){store.daily=PZ.dayNum(new Date());store.dailyTime=elapsed;store.dailyHints=hints}save();
+  if(isDay&&PZ.isPast()){store.past=store.past||{};store.pastHints=store.pastHints||{};store.pastChecks=store.pastChecks||{};const k=todaySeed(),ph=store.pastHints[k]||0;if(store.past[k]==null||hints<ph||(hints===ph&&elapsed<store.past[k])){store.past[k]=elapsed;store.pastHints[k]=hints;store.pastChecks[k]=checks}}
+  else if(isDay){store.daily=PZ.dayNum(new Date());store.dailyTime=elapsed;store.dailyHints=hints;store.dailyChecks=checks}save();
   if(isDay)PZ.setNext($('winNew'),'lanterns');else{$('winNew').textContent='Next puzzle';$('winNew').onclick=randomNext}
-  $('winText').textContent=`${P.n}×${P.n} in ${fmt(elapsed)}`+(hints?` with ${PZ.hintWord(hints)}`+(prev!=null?` · best without hints ${fmt(prev)}`:''):rec?' · no hints · a new best':` · no hints · best ${fmt(prev)}`);
+  $('winText').textContent=`${P.n}×${P.n} in ${fmt(elapsed)}`+(hints?` with ${PZ.hintWord(hints)}`+(prev!=null?` · best without hints ${fmt(prev)}`:''):rec?' · no hints · a new best':` · no hints · best ${fmt(prev)}`)+(checks?` · ${checkWord(checks)} that found mistakes`:'');
 }
 function setMark(i,v){
   if(solved||paused||marks[i]===v)return false;
@@ -520,7 +521,7 @@ $('check').onclick=()=>{
   const wrong=marks.reduce((a,m,i)=>a+(m===2&&P.sol[Math.floor(i/n)]!==i%n?1:0),0);
   const xWrong=marks.reduce((a,m,i)=>a+(m===1&&P.sol[Math.floor(i/n)]===i%n?1:0),0);
   say(wrong+xWrong===0?'No mistakes so far.':`${wrong} lantern${wrong===1?'':'s'} and ${xWrong} × mark${xWrong===1?'':'s'} are in the wrong place.`);
-  if(bad.length)PZ.flash(geo(),[],[],bad);else PZ.unflash();
+  if(bad.length){checks++;started=true;showHints();PZ.flash(geo(),[],[],bad)}else PZ.unflash();
 };
 /* board geometry for the hint overlay: the grid sits inside the board's border */
 const geo=()=>{const bx=boardEl.clientLeft/boardEl.offsetWidth,by=boardEl.clientTop/boardEl.offsetHeight;return {el:boardEl,n:P.n,box:[bx,by,1-bx,1-by]}};
@@ -571,7 +572,7 @@ document.addEventListener('keydown',e=>{
 });
 $('winNew').onclick=randomNext;
 
-window.claude?.hot?.snapshot?.(()=>({P,marks,hist,elapsed,hints,solved,label,seed:seedUsed}));
+window.claude?.hot?.snapshot?.(()=>({P,marks,hist,elapsed,hints,checks,solved,label,seed:seedUsed}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>

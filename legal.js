@@ -1,9 +1,12 @@
 /* Privacy and Acknowledgements for every page: a small footer, two modal dialogs and a "Delete saved data" button.
    Self-contained: injects its own CSS and markup. Edit the text and constants below, nothing else needs to change. */
 (()=>{
-  const UPDATED='December 3, 2026';
+  const UPDATED='2026-12-03';
   /* who serves the files */
   const HOST='GitHub';
+  /* the public source repository, as owner/name; leave empty to hide the link */
+  const REPO='calebghall/puzzle-park';
+  const SRC=REPO?`<a href="https://github.com/${REPO}" target="_blank" rel="noopener noreferrer">github.com/${REPO}</a>`:'';
   /* every localStorage key the site writes: one per game, plus shared settings */
   const KEYS=['lanterns','path','flower-patch','acorn-stash','word-garden','number-playground','water-works','pigeon-plotter','pond-boats','pz-fold','pz-diff'];
 
@@ -18,10 +21,14 @@ dialog.pz-dlg::backdrop{background:rgba(10,7,24,.72)}
 .pz-dlg header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:20px 22px 12px;border-bottom:1px solid #3a3166}
 .pz-dlg h2{margin:0;font:800 26px/1.1 Fraunces,Georgia,serif;letter-spacing:-.01em}
 .pz-dlg header p{margin:4px 0 0;color:#b9b0d4;font-size:13px}
+.pz-dlg header p a{color:#ffc35a}
 .pz-x{all:unset;box-sizing:border-box;cursor:pointer;width:40px;height:40px;flex:none;display:grid;place-items:center;border-radius:50%;color:#b9b0d4;font-size:18px}
 .pz-x:hover{background:#2c2452;color:#f6efe2}
 .pz-x:focus-visible,.pz-dlg footer button:focus-visible{outline:2px solid #ffc35a;outline-offset:2px}
 .pz-body{padding:6px 22px 14px;overflow-y:auto;overscroll-behavior:contain}
+.pz-body .pz-box{background:rgba(0,0,0,.22);border-radius:12px;padding:12px 16px 6px;margin:0 0 10px}
+.pz-body h4{margin:0 0 6px;font:700 15px/1.3 Figtree,system-ui,sans-serif;color:#f6efe2}
+.pz-body strong{color:#f6efe2}
 .pz-body h3{margin:18px 0 4px;font:700 17px/1.2 Fraunces,Georgia,serif;color:#ffc35a}
 .pz-body p,.pz-body ul{margin:0 0 8px}
 .pz-body ul{padding-left:20px}
@@ -43,29 +50,43 @@ dialog.pz-dlg::backdrop{background:rgba(10,7,24,.72)}
 @media print{.pz-legal,dialog.pz-dlg{display:none!important}}`;
 
   const PRIVACY=`
-<h3>Short version</h3>
-<p>Puzzle Park has no accounts, no ads and no analytics. Your progress and best times stay in this browser and are never sent anywhere by this site.</p>
+<h3>Summary</h3>
+<p>Puzzle Park has no accounts, no ads and no analytics. Your progress and best times stay in your browser and are never sent anywhere by this site.${SRC?' The full source code is public, so these statements can be checked.':''}</p>
 
-<h3>Technical log data (GitHub)</h3>
-<p>Puzzle Park is hosted as a static site using GitHub Pages. ${HOST} may collect User Personal Information, including logs of visitor IP addresses, to comply with legal obligations and to maintain the security and integrity of its Service and this website. Typical data includes IP address, device information, session details, date and time of requests, and device type and ID. ${HOST} acts as a data processor on behalf of Puzzle Park. This site cannot read those logs.</p>
+<h3>1. Website</h3>
+<p>Puzzle Park by Caleb G. Hall</p>${SRC?`
+<p>${SRC}</p>`:''}
 
-<h3>Fonts</h3>
+<h3>2. Types of data collected</h3>
+<div class="pz-box">
+<h4>a. Technical log data (GitHub)</h4>
+<p>Puzzle Park is hosted as a static ${HOST} Pages site. When you visit this site, ${HOST} may collect User Personal Information, including logs of visitor IP addresses, to comply with legal obligations, and to maintain the security and integrity of their Service and this Website. This site cannot read those logs.</p>
+<p><strong>What is collected:</strong> Data about your interactions with ${HOST} Services and Puzzle Park, such as IP address, device information, session details, date and time of requests, device type and ID, operating system and application version, and data about your Website interactions including referring site, pages viewed, and links clicked.</p>
+<p><strong>Purpose:</strong> ${HOST} Business Operations, Inference, Safety and Security, Service Provision, Troubleshooting, Ongoing Service Performance, Complying with and resolving legal obligations, Delivering Professional Services, Improving Professional Services</p>
+<p><strong>Relationship:</strong> ${HOST} acts as a Data Processor on behalf of Puzzle Park. For more information, including GDPR and US State specific information, please see the <a href="https://docs.github.com/en/site-policy/privacy-policies/github-privacy-statement" target="_blank" rel="noopener noreferrer">${HOST} Privacy Statement</a>.</p>
+</div>
+<div class="pz-box">
+<h4>b. Fonts (Google Fonts)</h4>
 <p>The pages load their typefaces (Fraunces and Figtree) from Google Fonts. Google receives standard request data such as your IP address and browser type when that happens. If the fonts fail to load, the pages fall back to your system fonts.</p>
-
-<h3>Puzzles and what you enter</h3>
+</div>
+<div class="pz-box">
+<h4>c. Puzzles and what you enter</h4>
 <p>Every puzzle is generated inside your web browser from a date, a level, a difficulty and a seed. Nothing you place, type or draw on a board, and no puzzle code you enter, is sent to this site or to anyone else. The share button copies a plain-text score card to your clipboard only when you press it.</p>
+</div>
 
-<h3>Local storage</h3>
-<p>This site uses <code>localStorage</code>, a standard browser technology that stores data on your own device. It saves, for each game: puzzles solved, best times, today's solved state, hints used and the difficulty you last picked. It also remembers which side panels you left open. No names, accounts or personal identifiers are stored, and the data never leaves your device. It stays until you clear your browser's site data or use <strong>Delete saved data</strong> below.</p>
+<h3>3. Local storage (persistent settings)</h3>
+<p>This site uses <code>localStorage</code>, a standard web technology that allows us to store data locally on your own device.</p>
+<p><strong>What is stored:</strong> For each game: puzzles solved, best times, today's solved state, hints used, checks that found mistakes and the difficulty you last picked. It also remembers which side panels you left open. No names, accounts or personal identifiers are stored.</p>
+<p><strong>Your control:</strong> This data stays on your device indefinitely until you manually clear your browser's cache/site data or use the <strong>Delete saved data</strong> button below. This data cannot be accessed, seen, or deleted from any other system because it never leaves your device.</p>
 
-<h3>Cookies and tracking</h3>
-<p>This website does not use cookies, advertising pixels or third-party analytics.</p>
+<h3>4. Cookies</h3>
+<p>This website does not use cookies, advertising pixels or third-party analytics. Its only third-party request is Google Fonts, described above.</p>
 
-<h3>Data retention</h3>
-<p>Because your progress is not stored remotely, there is no retention period for it. GitHub and Google Fonts logs follow their own standard retention policies.</p>
+<h3>5. Data retention</h3>
+<p>Because your progress and settings are not stored remotely, there is no "retention" period. Technical logs managed by ${HOST} are subject to ${HOST}'s own retention policies for security logs, and font request logs to Google's.</p>
 
-<h3>Your rights and choices</h3>
-<p>No accounts or identifiable databases are maintained, so you keep full control over deleting saved data with the button below. For requests about technical logs, contact GitHub or Google directly.</p>`;
+<h3>6. Your rights</h3>
+<p>Depending on the jurisdiction, you may have the right to access, rectify, or erase your personal data, the right to restrict or object to processing, the right to withdraw consent, and the right to file a complaint with the relevant authorities. Since Puzzle Park does not store any of your data remotely, you are in full control of deleting the localStorage data with the <strong>Delete saved data</strong> button below. For requests regarding technical logs, you may contact ${HOST} (or Google, for font requests) for additional information.</p>`;
 
   const ACK=`
 <h3>Typefaces</h3>
@@ -80,10 +101,7 @@ dialog.pz-dlg::backdrop{background:rgba(10,7,24,.72)}
 <p>Puzzle Park is plain HTML, CSS and JavaScript with no build step and no third-party code libraries. The puzzle generators, solvers, hint logic, drawings and interface are original to this project. The games are inspired by the daily puzzle games on LinkedIn and by the puzzles of Krazydad (krazydad.com), and they build on classic pencil-puzzle ideas such as sudoku, rectangle division and hidden-fleet puzzles. Only the general ideas are shared: no puzzles, text, artwork or code were copied from any of them. Puzzle Park is an independent project and is not affiliated with, sponsored by or endorsed by LinkedIn, Krazydad or any other maker of similar puzzles. All product names belong to their owners.</p>
 
 <h3>Artwork</h3>
-<p>The lanterns, acorns, flowers, pigeons, boats, pipes and board drawings are inline graphics made for this project.</p>
-
-<h3>Thank you</h3>
-<p>Thanks to everyone who plays, and to the people who keep open fonts and static hosting free to use.</p>`;
+<p>The lanterns, acorns, flowers, pigeons, boats, pipes and board drawings are inline graphics made for this project.</p>`;
 
   const el=(h)=>{const t=document.createElement('template');t.innerHTML=h.trim();return t.content.firstElementChild};
   let deleted=false;
@@ -126,7 +144,7 @@ dialog.pz-dlg::backdrop{background:rgba(10,7,24,.72)}
     };
     priv.addEventListener('close',disarm);
 
-    const ack=dialog('pz-ack','Acknowledgements','Fonts, ideas and thanks',ACK);
+    const ack=dialog('pz-ack','Acknowledgements','Fonts, ideas and artwork',ACK);
 
     const foot=el(`<footer class="pz-legal" aria-label="Site information">
       <button type="button" data-open="pz-privacy">Privacy</button>
