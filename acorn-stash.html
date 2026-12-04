@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Acorn Stash Puzzle</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,800&family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="common.css">
+<style>
+#tg{display:grid;gap:clamp(4px,1.2vw,8px);padding:clamp(6px,1.6vw,12px);background:#1d1838}
+.slot{position:relative;border-radius:10px;background:#2a2350;box-shadow:inset 0 2px 0 rgba(0,0,0,.35);min-height:0}
+.tile{position:absolute;inset:0;border-radius:10px;display:grid;place-items:center;font:800 clamp(18px,4.6vw,34px)/1 Figtree,sans-serif;color:#17132b;cursor:grab;box-shadow:0 3px 0 rgba(0,0,0,.35),inset 0 2px 0 rgba(255,255,255,.45);transition:transform .12s}
+.tile.sm{font-size:clamp(14px,3.4vw,26px)}
+.tile.xs{font-size:clamp(11px,2.6vw,20px)}
+/* each tile is an acorn: cap on top, the number on the nut; nuts ripen from green to deep brown as they grow */
+.tile.acorn{color:#2b1a0c;overflow:hidden}
+.tile.sel{transform:scale(.9);outline:3px solid #fff;outline-offset:-3px}
+.tile.target{outline:3px dashed #fff;outline-offset:-5px}
+.tile.hint{outline:4px solid var(--amber);outline-offset:2px}
+.tile.hintT{outline:3px dashed var(--amber);outline-offset:2px}
+.tile.pop{animation:pop .28s}
+.slot.kcur{outline:3px solid #ffc35a;outline-offset:2px;z-index:2}
+</style></head>
+<body>
+<script src="common.js"></script>
+<script>
+{
+/*GEN*/
+/* Build backwards from one number: split a tile v into v/2 + v/2 on an empty neighbour. Playing forwards always works. */
+function makeAcornStash(n,t,r){
+  const starts=t<=6?[12,16,24]:t<=9?[24,32,48]:[48,64,96];
+  for(let k=0;k<500;k++){
+    const g=Array(n*n).fill(0);g[Math.floor(r()*n*n)]=PZ.pick(starts,r);let cnt=1;
+    while(cnt<t){
+      const c=[];for(let i=0;i<n*n;i++)if(g[i]>=2&&g[i]%2===0)for(const j of PZ.nb(n,i))if(!g[j])c.push([i,j,g[i]]);
+      if(!c.length)break;
+      let tot=c.reduce((a,x)=>a+x[2],0)*r(),q=0;while((tot-=c[q][2])>0)q++;
+      const [i,j]=c[q];g[i]/=2;g[j]=g[i];cnt++;
+    }
+    if(cnt===t)return {n,start:g};
+  }
+  return null;
+}
+function moves(g,n){const m=[];for(let i=0;i<g.length;i++)if(g[i])for(const j of PZ.nb(n,i))if(g[j]===g[i])m.push([i,j]);return m}
+function solvable(g,n,memo=new Map()){
+  const key=g.join(',');if(memo.has(key))return memo.get(key);
+  let tiles=0;for(const v of g)if(v)tiles++;
+  let res=tiles===1;
+  if(!res)for(const [i,j] of moves(g,n)){const h=g.slice();h[j]*=2;h[i]=0;if(solvable(h,n,memo)){res=true;break}}
+  memo.set(key,res);return res;
+}
+/* ---- logical hints: which merge to make next, and why ----
+   Search finds the merges that still let the board finish. Reasons, plainest first:
+   1 only one merge keeps the board finishable; 2 a tile with a single matching neighbour, merged the safe way;
+   3 a safe merge (counted against all merges). Returns {i,j,rule,safe,total} or {broken:true}. */
+function acornStashStep(g,n){
+  const memo=new Map(),all=moves(g,n),safe=all.filter(([i,j])=>{const h=g.slice();h[j]*=2;h[i]=0;return solvable(h,n,memo)});
+  if(!safe.length)return {broken:true};
+  const pick=(m,rule)=>({i:m[0],j:m[1],rule,safe:safe.length,total:all.length});
+  if(safe.length===1)return pick(safe[0],1);
+  /* a tile whose only partner is one neighbour: they have to meet, so merge them in a safe direction */
+  const partners=i=>PZ.nb(n,i).filter(j=>g[j]===g[i]);
+  const lone=safe.find(([i,j])=>partners(i).length===1&&partners(j).length===1);
+  if(lone)return pick(lone,2);
+  return pick(safe[0],3);
+}
+/* ---- difficulty: the chance that someone merging at random still finishes (exact, by search over every position).
+   A forgiving stash is Stroll, one with few safe ways through is Jog. Cut-offs are log10 of that chance per size,
+   set so puzzles split roughly in thirds; a search too big to finish counts as Jog. */
+const ACORN_CUT={4:[-1.25,-1.46],5:[-2.45,-2.63],6:[-4.1,-4.33]};
+function winChance(g,n,cap=60000){const memo=new Map();let nodes=0;
+  const p=g=>{const k=g.join(',');if(memo.has(k))return memo.get(k);if(++nodes>cap)throw 0;
+    let tiles=0;for(const v of g)if(v)tiles++;if(tiles===1){memo.set(k,1);return 1}
+    const m=moves(g,n);let s=0;for(const [i,j] of m){const h=g.slice();h[j]*=2;h[i]=0;s+=p(h)}const v=m.length?s/m.length:0;memo.set(k,v);return v};
+  try{return p(g)}catch(e){return null}}
+function rateAcornStash(G){const p=winChance(G.start,G.n),[g,f]=ACORN_CUT[G.n]||ACORN_CUT[6];if(p==null||p<=0)return 2;const L=Math.log10(p);return L>=g?0:L<f?2:1}
+/*ENDGEN*/
+
+let G,g,hist=[],redo=[],cur=-1,kbd=false,sel=-1,hintPair=null,popAt=-1,drag=null;
+const $=PZ.$;
+const C=PZ.boot({
+  key:'acorn-stash',title:'Acorn Stash',
+  sub:'Merge matching neighbours until a single number is left.',
+  stage:'<div class="board" id="tg" role="grid" aria-label="Acorn Stash board"></div>',
+  rules:['Drag a number onto a matching number beside it, up, down, left or right.','The two add together and land where you dropped. The square you moved from empties.','Finish with one number on the board. Order matters, so plan ahead.'],
+  buttons:[['undo','Undo'],['reset','Restart'],['hint','Hint']],
+  levels:[{name:'4×4',n:4,t:6},{name:'5×5',n:5,t:9},{name:'6×6',n:6,t:13}],daily:1,
+  intro:'Tap one tile, then a matching neighbour, or drag between them.',
+  keys:'<kbd>←↑↓→</kbd> move · <kbd>Space</kbd> pick, then merge',
+  print:()=>printIt(),
+  make:(lvl,r)=>makeAcornStash(lvl.n,lvl.t,r),
+  rate:p=>rateAcornStash(p),
+  use:p=>{G=p;g=G.start.slice();hist=[];redo=[];cur=-1;kbd=false;sel=-1;hintPair=null;render()}
+});
+function shade(v){const k=Math.log2(v),hues=['#86acdf','#97cd9d','#c6a8ea','#e8a0b8','#7fd0c8','#f1c787','#ec8f7a','#ffc35a'];return hues[Math.floor(k)%hues.length]}
+/* nut colours by size: 2 is a young green acorn, big stashes are dark and glossy */
+const NUT=['#c3df73','#e3e06a','#f2c94c','#eea94a','#e0823c','#c8602e','#a94a26','#8c3f22','#6f3a24','#55301f','#3f2418'];
+const CAP=['#b3a467','#a99a5c','#9c8550','#8f6a3c','#86603a','#7a5432','#6e4a2a','#634226','#583a22','#4c321e','#422b1a'];
+const nutIdx=v=>Math.min(NUT.length-1,Math.max(0,Math.round(Math.log2(v))-1)),nutOf=v=>NUT[nutIdx(v)],capOf=v=>CAP[nutIdx(v)];
+/* the corner badge stands out from its tile: a riper nut on light tiles, a paler one on dark tiles */
+const badgeNut=v=>{const k=nutIdx(v);return NUT[k>=6?k-4:Math.min(NUT.length-1,k+3)]};
+const inkOf=v=>Math.log2(v)>=6?'#fbf1dc':'#2b1a0c';
+const ACORN=(fill,cap)=>`<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 17c0-5 3-8 8-9" fill="none" stroke="#4a2d16" stroke-width="5" stroke-linecap="round"/><path d="M14 34C14 60 29 81 45 90Q50 98 55 90C71 81 86 60 86 34Z" fill="${fill}" stroke="#3a2412" stroke-width="3.5" stroke-linejoin="round"/><path d="M23 46c1 14 6 25 14 32" fill="none" stroke="#fff" stroke-opacity=".38" stroke-width="4.5" stroke-linecap="round"/><path d="M9 33C9 22 27 16 50 16S91 22 91 33C91 37 88 39 84 39H16C12 39 9 37 9 33Z" fill="${cap}" stroke="#3a2412" stroke-width="3.5" stroke-linejoin="round"/><path d="M18 36 27 23M30 37 40 19M44 37 53 18M58 37 66 19M71 37 79 24M17 25 29 37M30 19 46 37M47 17 64 37M63 18 82 36" stroke="#3a2412" stroke-width="2.2" stroke-linecap="round" opacity=".45"/></svg>`;
+function render(){
+  const n=G.n;const tg=$('tg');tg.style.gridTemplateColumns=tg.style.gridTemplateRows=`repeat(${n},minmax(0,1fr))`;
+  const targets=sel>=0?PZ.nb(n,sel).filter(j=>g[j]===g[sel]):[];
+  tg.innerHTML=g.map((v,i)=>`<div class="slot${kbd&&i===cur?' kcur':''}" data-i="${i}">${v?`<div class="tile acorn${v>=1000?' xs':v>=100?' sm':''}${i===sel?' sel':''}${targets.includes(i)?' target':''}${hintPair&&hintPair[0]===i?' hint':''}${hintPair&&hintPair[1]===i?' hintT':''}${i===popAt?' pop':''}" data-i="${i}" style="background:${nutOf(v)};color:${inkOf(v)}">${v}</div>`:''}</div>`).join('');
+  popAt=-1;$('undo').disabled=!hist.length;$('redo').disabled=!redo.length;
+  const tiles=g.filter(Boolean).length;
+  if(tiles===1)C.win(`Down to ${g.find(Boolean)}.`);
+  else if(!moves(g,n).length)C.say('No matching neighbours left. Undo or restart.');
+}
+/* every move goes through rec(): it saves the board for Undo and forgets anything set aside for Redo */
+const rec=()=>{hist.push(g.slice());redo=[]};
+function merge(i,j){
+  if(C.locked()||!g[i]||g[i]!==g[j]||!PZ.nb(G.n,i).includes(j))return false;
+  rec();g[j]*=2;g[i]=0;sel=-1;hintPair=null;popAt=j;C.touch();C.say('');render();return true;
+}
+const tg=$('tg');
+tg.addEventListener('pointerdown',e=>{
+  kbd=false;if(C.locked())return;const c=PZ.cellFrom(tg,e,G.n);if(c<0)return;e.preventDefault();
+  if(sel>=0&&c!==sel&&merge(sel,c))return;
+  if(g[c]){sel=c===sel?-1:c;drag={from:c};render()}else{sel=-1;render()}
+});
+window.addEventListener('pointerup',e=>{
+  if(!drag)return;const from=drag.from;drag=null;const c=PZ.cellFrom(tg,e,G.n);
+  if(c>=0&&c!==from)merge(from,c);
+});
+$('undo').onclick=()=>{if(C.locked()||!hist.length)return;redo.push(g.slice());g=hist.pop();sel=-1;hintPair=null;C.say('');render()};
+$('redo').onclick=()=>{if(C.locked()||!redo.length)return;hist.push(g.slice());g=redo.pop();sel=-1;hintPair=null;C.say('');render()};
+/* keyboard: arrows move a cursor; Space picks the tile under it, then Space on a matching neighbour merges into it */
+document.addEventListener('keydown',e=>{
+  if(C.locked()||e.metaKey||e.ctrlKey||e.altKey||!G)return;const t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'))return;
+  const n=G.n,d={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];
+  if(d){e.preventDefault();if(cur<0)cur=sel>=0?sel:0;else if(kbd){const x=Math.min(n-1,Math.max(0,cur%n+d[0])),y=Math.min(n-1,Math.max(0,Math.floor(cur/n)+d[1]));cur=y*n+x}kbd=true;render();return}
+  if(e.key===' '||e.code==='Space'){e.preventDefault();if(cur<0){cur=0;kbd=true;render();return}kbd=true;
+    if(sel>=0&&cur!==sel&&merge(sel,cur))return;
+    sel=g[cur]&&cur!==sel?cur:-1;render()}
+});
+$('reset').onclick=()=>{if(C.locked()||!hist.length)return;rec();g=G.start.slice();sel=-1;hintPair=null;C.say('Back to the start. Undo returns you.');render()};
+/* board geometry for the hint overlay: tiles sit inside the padding, with gaps between them */
+const geo=(el,n)=>{const r=el.getBoundingClientRect(),cs=getComputedStyle(el),f=v=>parseFloat(v)||0,gx=f(cs.columnGap)/2,gy=f(cs.rowGap)/2,L=f(cs.borderLeftWidth)+f(cs.paddingLeft)-gx,T=f(cs.borderTopWidth)+f(cs.paddingTop)-gy,R=f(cs.borderRightWidth)+f(cs.paddingRight)-gx,B=f(cs.borderBottomWidth)+f(cs.paddingBottom)-gy;return {el,n,box:[L/r.width,T/r.height,1-R/r.width,1-B/r.height]}};
+/* Check is free: it says whether the board can still be finished, and if not, outlines the last merge */
+$('check').onclick=()=>{
+  if(C.locked())return;const n=G.n;
+  if(g.filter(Boolean).length<2){C.checked([],null);return}
+  if(!acornStashStep(g,n).broken){C.checked([],null,'No mistakes so far: the board can still be finished.');return}
+  let back=0;for(let k=hist.length-1;k>=0;k--){back++;if(!acornStashStep(hist[k],n).broken)break}
+  const last=hist.length?g.map((v,i)=>v!==hist[hist.length-1][i]?i:-1).filter(i=>i>=0):[];
+  C.checked(last,geo(tg,n),`The board can no longer be finished. Undo ${back>1?back+' merges':'the last merge'} to get back on track.`)};
+$('hint').onclick=()=>{
+  if(C.locked()||g.filter(Boolean).length<2)return;const n=G.n;
+  let st=acornStashStep(g,n),back=0;
+  /* merges that made the board unfinishable are undone first */
+  if(st.broken){redo=[];while(st.broken&&hist.length){g=hist.pop();back++;st=acornStashStep(g,n)}
+    sel=-1;hintPair=null;C.hint({msg:`The last ${back>1?back+' merges':'merge'} left the board unfinishable, so ${back>1?'they were':'it was'} undone.`,target:[]},geo(tg,n));render();return}
+  const v=g[st.i];
+  const msg=st.rule===1?`Of the ${st.total} merges on the board, only this one still lets you finish: every other one strands a tile.`:
+    st.rule===2?`These two ${v}s are each other’s only matching neighbour, and merging them this way keeps the board finishable.`:
+    `This merge keeps the board finishable (${st.safe} of the ${st.total} possible merges do).`;
+  rec();g[st.j]*=2;g[st.i]=0;sel=-1;hintPair=null;popAt=st.j;
+  C.hint({msg,reason:[st.i],target:[st.j]},geo(tg,n));render();
+};
+function printIt(){const {n,start}=G,S=PZ.S;let b=PZ.prGrid(n,n);
+  start.forEach((v,i)=>{if(v)b+=PZ.prText((i%n+.5)*S,(Math.floor(i/n)+.5)*S,v,{sz:v>99?3.8:4.8,w:800})});
+  return {svg:PZ.prSvg(n*S,n*S,b),rules:['Merge a number into an equal neighbour (up, down, left or right). It doubles there and its old square empties.','Keep merging until only one number is left. Order matters.','Tip: write each merge as an arrow and number your moves.']}}
+C.begin();
+}
+</script>
+<script src="legal.js"></script>
+</body></html>

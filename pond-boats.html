@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pond Boats Puzzle</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,800&family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="common.css">
+<style>
+#fb{background:#17132b;cursor:pointer}
+#fb svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.boats{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.ship{display:flex;gap:2px;opacity:.4}
+.ship.done{opacity:1}
+.ship i{width:16px;height:14px;background:#f6efe2;border-radius:2px}
+.ship i:first-child{border-radius:7px 2px 2px 7px}
+.ship i:last-child{border-radius:2px 7px 7px 2px}
+.ship i:only-child{border-radius:50%;width:14px}
+.ship.done i{background:var(--amber)}
+</style></head>
+<body>
+<script src="common.js"></script>
+<script>
+{
+/*GEN*/
+function placements(n,len){const o=[];for(let i=0;i<n*n;i++){const x=i%n,y=Math.floor(i/n);
+  if(x+len<=n)o.push({c:[...Array(len)].map((_,k)=>i+k),h:1});
+  if(len>1&&y+len<=n)o.push({c:[...Array(len)].map((_,k)=>i+k*n),h:0})}return o}
+const ringOf=(n,c)=>{const s=new Set();for(const i of c){const x=i%n,y=Math.floor(i/n);for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const xx=x+dx,yy=y+dy;if(xx>=0&&yy>=0&&xx<n&&yy<n)s.add(yy*n+xx)}}return [...s]};
+/* the shape code of square k in a ship of length L lying across (h=1) or down */
+const segCode=(L,k,h)=>L===1?2:k===0?4+(h?1:2):k===L-1?4+(h?3:0):3;
+/* shape code of square i in a finished layout */
+function codeAt(n,sol,i){const x=i%n,up=i>=n&&sol[i-n],dn=i<n*n-n&&sol[i+n],lf=x>0&&sol[i-1],rt=x<n-1&&sol[i+1],k=[up,rt,dn,lf].filter(Boolean).length;
+  return k===0?2:k===2?3:4+[up,rt,dn,lf].findIndex(Boolean)}
+function solveF(n,ships,rowC,colC,reveal,lim,cap,r){
+  /* reveal: Map cell -> 0 water, 1 ship of unknown shape (wildcard), 2 one-square ship, 3 middle piece,
+     4+d an end whose ship carries on toward d (N E S W). Without counts (rowC null) it just finds a random layout. */
+  const N=n*n,occ=new Int8Array(N),block=new Int8Array(N),ru=Array(n).fill(0),cu=Array(n).fill(0),sols=[];let nodes=0;
+  const P={};for(const L of new Set(ships)){P[L]=placements(n,L).filter(p=>p.c.every((i,k)=>{const v=reveal.get(i);return v!==0&&(!(v>=2)||v===segCode(L,k,p.h))&&(!rowC||(rowC[Math.floor(i/n)]>0&&colC[i%n]>0))}));if(r)PZ.shuffle(P[L],r);P[L].forEach(p=>p.ring=ringOf(n,p.c))}
+  const must=[...reveal].filter(([,v])=>v>=1).map(([i])=>i);
+  const fits=p=>{if(!rowC)return true;const L=p.c.length,i0=p.c[0];
+    if(p.h){const y=Math.floor(i0/n);if(ru[y]+L>rowC[y])return false;for(const i of p.c)if(cu[i%n]+1>colC[i%n])return false}
+    else{const x=i0%n;if(cu[x]+L>colC[x])return false;for(const i of p.c)if(ru[Math.floor(i/n)]+1>rowC[Math.floor(i/n)])return false}
+    return true};
+  const add=(p,d)=>{for(const i of p.c){ru[Math.floor(i/n)]+=d;cu[i%n]+=d;occ[i]=d>0?1:0}for(const i of p.ring)block[i]+=d};
+  const go=(s,minIdx)=>{
+    if(++nodes>cap)return true;
+    if(s===ships.length){
+      if((!rowC||(ru.every((v,i)=>v===rowC[i])&&cu.every((v,i)=>v===colC[i])))&&must.every(i=>occ[i])){sols.push(Array.from(occ));return sols.length>=lim}
+      return false;
+    }
+    const L=ships[s],list=P[L];
+    for(let p=(s>0&&ships[s-1]===L?minIdx:0);p<list.length;p++){
+      const q=list[p];if(q.c.some(i=>block[i])||!fits(q))continue;
+      add(q,1);if(go(s+1,p+1))return true;add(q,-1);
+    }
+    return false;
+  };
+  go(0,0);
+  return {sols,aborted:nodes>cap};
+}
+function makePondBoats(n,ships,r){
+  for(let t=0;t<60;t++){
+    const sol=solveF(n,ships,null,null,new Map(),1,50000,r).sols[0];if(!sol)continue;
+    const rowC=[...Array(n)].map((_,y)=>sol.slice(y*n,y*n+n).reduce((a,b)=>a+b,0)),colC=[...Array(n)].map((_,x)=>sol.filter((v,i)=>v&&i%n===x).length);
+    const reveal=new Map(),shipCells=sol.map((v,i)=>v?i:-1).filter(i=>i>=0);
+    /* a ship square is shown either with its shape or as a wildcard (ship, shape unknown) */
+    const show=i=>sol[i]?(r()<.4?1:codeAt(n,sol,i)):0;
+    {const c0=PZ.pick(shipCells,r);reveal.set(c0,show(c0))}
+    let ok=false;
+    for(let it=0;it<40;it++){
+      const {sols,aborted}=solveF(n,ships,rowC,colC,reveal,2,200000);
+      if(aborted){const i=Math.floor(r()*n*n);reveal.set(i,show(i));continue}
+      if(sols.length===1){ok=true;break}
+      const alt=sols.find(s=>s.some((v,i)=>v!==sol[i]));const diff=alt.map((v,i)=>v!==sol[i]?i:-1).filter(i=>i>=0);
+      const i=PZ.pick(diff,r);reveal.set(i,show(i));
+    }
+    if(!ok)continue;
+    const uniq=()=>{const s=solveF(n,ships,rowC,colC,reveal,2,120000);return !s.aborted&&s.sols.length===1};
+    const removed=[];
+    for(const i of PZ.shuffle([...reveal.keys()],r)){if(reveal.size<=1)break;const v=reveal.get(i);reveal.delete(i);if(uniq()){removed.push([i,v>=1?codeAt(n,sol,i):0]);continue}
+      /* cannot drop it: try showing less, a wildcard instead of a shape */
+      if(v>=2&&r()<.35){reveal.set(i,1);if(uniq())continue}reveal.set(i,v)}
+    /* spare reveals, easiest to give back first: the shaped pieces pruning took out, then other boat squares with their shape */
+    const used=new Set([...reveal.keys(),...removed.map(([i])=>i)]);
+    const spare=[...removed,...PZ.shuffle(shipCells.filter(i=>!used.has(i)),r).map(i=>[i,codeAt(n,sol,i)])];
+    return {n,ships,sol,rowC,colC,reveal,spare};
+  }
+  return null;
+}
+/*ENDGEN*/
+/*HINT*/
+/* Logical hints. Every step is reasoned from the board as it stands, never from the answer.
+   st: 0 open, 1 boat, 2 water. pondBoatsStep returns {tier,msg,reason,target,set:[[square,value]]} or null when solved. */
+function pondBoatsStep(F,st){
+  const {n,ships,rowC,colC,reveal}=F,N=n*n,maxL=Math.max(...ships);
+  const rc=i=>`row ${Math.floor(i/n)+1}, column ${i%n+1}`,pl=(x,w)=>`${x} ${w}${x===1?'':'s'}`,cap=t=>t[0].toUpperCase()+t.slice(1);
+  const DX=[0,1,0,-1],DY=[-1,0,1,0],SIDE=['above','to the right of','below','to the left of'];
+  const nb=(i,d)=>{const x=i%n+DX[d],y=Math.floor(i/n)+DY[d];return x<0||y<0||x>=n||y>=n?-1:y*n+x};
+  const diagN=i=>{const x=i%n,y=Math.floor(i/n),o=[];for(const [dx,dy] of [[-1,-1],[1,-1],[-1,1],[1,1]]){const xx=x+dx,yy=y+dy;if(xx>=0&&yy>=0&&xx<n&&yy<n)o.push(yy*n+xx)}return o};
+  const lines=[];for(let y=0;y<n;y++)lines.push({cells:[...Array(n)].map((_,x)=>y*n+x),want:rowC[y],name:`row ${y+1}`});
+  for(let x=0;x<n;x++)lines.push({cells:[...Array(n)].map((_,y)=>y*n+x),want:colC[x],name:`column ${x+1}`});
+  const wat=(s,j)=>j<0||s[j]===2,boat=(s,j)=>j>=0&&s[j]===1;
+  const lstat=(l,s)=>{let have=0;const open=[];for(const i of l.cells){if(s[i]===1)have++;else if(s[i]===0)open.push(i)}return {have,open,r:l.want-have}};
+  /* straight runs of boat squares; a run is finished when both ends meet water or the edge */
+  const runs=s=>{const seen=new Set(),out=[];
+    for(let i=0;i<N;i++){if(s[i]!==1||seen.has(i))continue;
+      const h=boat(s,nb(i,1))||boat(s,nb(i,3))?1:boat(s,nb(i,0))||boat(s,nb(i,2))?0:-1;
+      if(h<0){seen.add(i);out.push({cells:[i],h,closed:reveal.get(i)===2||[0,1,2,3].every(d=>wat(s,nb(i,d))),ends:[0,1,2,3]});continue}
+      const d1=h?3:0,d2=h?1:2;let a=i;while(boat(s,nb(a,d1)))a=nb(a,d1);
+      const cells=[a];let b=a;while(boat(s,nb(b,d2))){b=nb(b,d2);cells.push(b)}cells.forEach(c=>seen.add(c));
+      out.push({cells,h,closed:wat(s,nb(a,d1))&&wat(s,nb(b,d2)),a,b,d1,d2})}
+    return out};
+  const countRuns=s=>{const R=runs(s),need={};ships.forEach(L=>need[L]=(need[L]||0)+1);R.forEach(r=>{if(r.closed)need[r.cells.length]=(need[r.cells.length]||0)-1});
+    const left=Object.keys(need).map(Number).filter(L=>need[L]>0);return {R,need,maxNeed:left.length?Math.max(...left):0}};
+  const fix=(s,cells,v)=>cells.filter(i=>i>=0&&s[i]===0).map(i=>[i,v]);
+  const boatName=r=>r.cells.length===1?`the boat square at ${rc(r.cells[0])}`:`the boat at ${rc(r.cells[0])}`;
+
+  /* tier 1: one fact on its own */
+  const simple=s=>{
+    for(const l of lines){const t=lstat(l,s);if(t.open.length&&t.r===0)return {set:fix(s,t.open,2),reason:l.cells,msg:l.want?`${cap(l.name)} already has its ${pl(l.want,'boat square')}, so the rest of it is water.`:`${cap(l.name)} has no boat squares, so it is all water.`}}
+    for(const l of lines){const t=lstat(l,s);if(t.open.length&&t.r===t.open.length)return {set:fix(s,t.open,1),reason:l.cells,msg:`${cap(l.name)} still needs ${pl(t.r,'boat square')} and has exactly ${pl(t.r,'open square')}.`}}
+    for(let i=0;i<N;i++){if(s[i]!==1)continue;const set=fix(s,diagN(i),2);if(set.length)return {set,reason:[i],msg:`Boats never touch, not even at a corner, so the squares diagonal to ${rc(i)} are water.`}}
+    for(const [i,v] of reveal){if(v<2)continue;const o=[0,1,2,3].map(d=>nb(i,d));
+      if(v===2){const set=fix(s,o,2);if(set.length)return {set,reason:[i],msg:`The round piece at ${rc(i)} is a one-square boat, so the squares beside it are water.`}}
+      else if(v>=4){const d=v-4,set=[...fix(s,[o[d]],1),...fix(s,o.filter((_,e)=>e!==d),2)];
+        if(set.length)return {set,reason:[i],msg:`The end piece at ${rc(i)} is flat on the side its boat continues, so the square ${SIDE[d]} it is boat and its other sides are water.`}}
+      else{const H=[o[1],o[3]],V=[o[0],o[2]];let dir=null;
+        if(H.some(j=>wat(s,j))||V.some(j=>boat(s,j)))dir='V';else if(V.some(j=>wat(s,j))||H.some(j=>boat(s,j)))dir='H';
+        if(dir){const set=[...fix(s,dir==='V'?V:H,1),...fix(s,dir==='V'?H:V,2)];if(set.length)return {set,reason:[i],msg:`The middle piece at ${rc(i)} ${dir==='V'?'cannot run across':'cannot run up and down'}, so its boat runs ${dir==='V'?'up and down':'across'}: boat on both ends, water on both sides.`}}}}
+    const {R,maxNeed}=countRuns(s);
+    for(const r of R){if(r.h<0)continue;const side=r.h?[0,2]:[1,3],set=fix(s,r.cells.flatMap(c=>side.map(d=>nb(c,d))),2);
+      if(set.length)return {set,reason:r.cells,msg:`Boats are straight: ${boatName(r)} runs ${r.h?'across':'up and down'}, so the squares ${r.h?'above and below':'either side of'} it are water.`}}
+    for(const r of R){if(r.closed||!maxNeed||r.cells.length<maxNeed)continue;
+      if(r.h<0){const set=fix(s,[0,1,2,3].map(d=>nb(r.cells[0],d)),2);if(set.length)return {set,reason:r.cells,msg:`Only one-square boats are still missing, so the squares beside ${rc(r.cells[0])} are water.`}}
+      else{const set=fix(s,[nb(r.a,r.d1),nb(r.b,r.d2)],2);if(set.length)return {set,reason:r.cells,msg:`The longest boat still missing has ${pl(maxNeed,'square')}, and ${boatName(r)} already has ${r.cells.length}, so both its ends are water.`}}}
+    return null};
+
+  /* where a boat of length L could still go, given everything on the board */
+  const PL={};for(const L of new Set(ships)){PL[L]=placements(n,L);PL[L].forEach(p=>{p.ring=ringOf(n,p.c);p.L=L})}
+  const fitsAll=(s,closed)=>{const rh=Array(n).fill(0),ch=Array(n).fill(0);for(let i=0;i<N;i++)if(s[i]===1){rh[Math.floor(i/n)]++;ch[i%n]++}
+    return p=>{if(p.c.some((c,k)=>{const v=reveal.get(c);return s[c]===2||closed.has(c)||(v>=2&&v!==segCode(p.L,k,p.h))}))return false;
+      const own=new Set(p.c);if(p.ring.some(c=>!own.has(c)&&s[c]===1))return false;
+      const ar={},ac={};for(const c of p.c)if(s[c]===0){const y=Math.floor(c/n),x=c%n;ar[y]=(ar[y]||0)+1;ac[x]=(ac[x]||0)+1}
+      for(const y in ar)if(rh[y]+ar[y]>rowC[y])return false;for(const x in ac)if(ch[x]+ac[x]>colC[x])return false;return true}};
+  const options=s=>{const {R,need,maxNeed}=countRuns(s),closed=new Set(R.filter(r=>r.closed).flatMap(r=>r.cells)),ok=fitsAll(s,closed),P={};
+    for(const L in need)if(need[L]>0)P[L]=PL[L].filter(ok);return {R,need,maxNeed,P}};
+  const inter=list=>list.length?list.map(p=>p.c).reduce((a,c)=>a.filter(x=>c.includes(x))):[];
+  /* tier 2: where the boats can still fit */
+  const fitting=s=>{const {R,need,maxNeed,P}=options(s),all=Object.values(P).flat();
+    for(const r of R){if(r.closed)continue;const cand=all.filter(p=>r.cells.every(c=>p.c.includes(c)));if(!cand.length)continue;
+      const set=fix(s,inter(cand),1);
+      if(set.length)return {set,reason:r.cells,msg:cand.length===1?`${cap(boatName(r))} can only be finished one way, so these squares are boat.`:`${cap(boatName(r))} can be finished in ${cand.length} ways, and every one of them covers these squares.`};
+      const own=new Set(cand.flatMap(p=>p.c)),wet=cand.map(p=>p.ring.filter(c=>!p.c.includes(c))).reduce((a,c)=>a.filter(x=>c.includes(x))).filter(c=>!own.has(c)),ws=fix(s,wet,2);
+      if(ws.length)return {set:ws,reason:r.cells,msg:`Every way to finish ${boatName(r)} puts water on these squares beside it.`}}
+    if(maxNeed>1){const cand=P[maxNeed]||[],k=need[maxNeed];
+      if(k===1&&cand.length){const set=fix(s,inter(cand),1);if(set.length)return {set,reason:cand.flatMap(p=>p.c),msg:`The ${maxNeed}-square boat only fits in ${pl(cand.length,'place')}, and every one covers these squares.`}}
+      if(cand.length===k&&k>1&&cand.every((p,a)=>cand.every((q,b)=>a===b||!q.c.some(c=>p.ring.includes(c))))){const set=fix(s,cand.flatMap(p=>p.c),1);
+        if(set.length)return {set,reason:cand.flatMap(p=>p.c),msg:`There are exactly ${k} places left for the ${maxNeed}-square boats, so they go there.`}}}
+    const cover=new Set(all.flatMap(p=>p.c)),set=fix(s,[...Array(N).keys()].filter(i=>!cover.has(i)),2);
+    if(set.length)return {set,reason:[],msg:`None of the boats still missing can fit through ${set.length===1?'this square, so it is':'these squares, so they are'} water.`};
+    return null};
+
+  /* what would make the board impossible */
+  const broken=(s,deep)=>{
+    for(const l of lines){const t=lstat(l,s);if(t.r<0)return {why:`${l.name} would have too many boat squares`,cells:l.cells};if(t.open.length<t.r)return {why:`${l.name} could not get its ${pl(l.want,'boat square')}`,cells:l.cells}}
+    for(let i=0;i<N;i++){if(s[i]!==1)continue;const d=diagN(i).find(j=>s[j]===1);if(d!=null)return {why:'two boats would touch at a corner',cells:[i,d]};
+      if((boat(s,nb(i,0))||boat(s,nb(i,2)))&&(boat(s,nb(i,1))||boat(s,nb(i,3))))return {why:'a boat would bend',cells:[i]}}
+    for(const [i,v] of reveal){if(v<2)continue;const o=[0,1,2,3].map(d=>nb(i,d));
+      const bad=v===2?o.some(j=>boat(s,j)):v>=4?(wat(s,o[v-4])||o.some((j,e)=>e!==v-4&&boat(s,j))):((wat(s,o[0])||wat(s,o[2]))&&(wat(s,o[1])||wat(s,o[3])));
+      if(bad)return {why:`the piece at ${rc(i)} would not match its shape`,cells:[i]}}
+    const {R,need}=countRuns(s);
+    for(const r of R){if(r.cells.length>maxL)return {why:'a boat would be longer than any in the list',cells:r.cells}}
+    for(const L in need)if(need[L]<0)return {why:`there would be too many ${L}-square boats`,cells:R.filter(r=>r.closed&&r.cells.length==L).flatMap(r=>r.cells)};
+    for(const r of R)if(r.closed&&!(r.cells.length in need))return {why:`there would be a ${r.cells.length}-square boat, which the list does not have`,cells:r.cells};
+    if(deep){const {R:R2,need:nd,P}=options(s),all=Object.values(P).flat();
+      for(const r of R2)if(!r.closed&&!all.some(p=>r.cells.every(c=>p.c.includes(c))))return {why:`${boatName(r)} could not be finished`,cells:r.cells};
+      for(const L in nd)if(nd[L]>0&&!(P[L]||[]).length)return {why:`there would be no room left for the ${L}-square boat`,cells:[]}}
+    return null};
+
+  if(st.every(v=>v!==0))return null;
+  let h=simple(st);if(h)return {tier:1,msg:h.msg,reason:h.reason,target:h.set.map(([i])=>i),set:h.set};
+  h=fitting(st);if(h)return {tier:2,msg:h.msg,reason:h.reason,target:h.set.map(([i])=>i),set:h.set};
+  /* tier 3: suppose a value, follow the forced moves; if the board breaks, the other value is right */
+  const follow=(s,deep)=>{for(let steps=0;steps<80;steps++){const b=broken(s,deep);if(b)return {b,steps};
+      const f=simple(s)||(deep?fitting(s):null);if(!f)return null;f.set.forEach(([i,v])=>s[i]=v)}return null};
+  for(const deep of [false,true]){let best=null;
+    for(let i=0;i<N;i++){if(st[i]!==0)continue;
+      for(const v of [1,2]){const s=st.slice();s[i]=v;const r=follow(s,deep);if(r&&(!best||r.steps<best.steps))best={i,v,...r}}}
+    if(best){const {i,v,b,steps}=best;
+      return {tier:3,msg:`If ${rc(i)} ${v===1?'were boat':'were water'}, ${steps?'then after the moves that forces, ':''}${b.why}, so that square is ${v===1?'water':'boat'}.`,reason:b.cells,target:[i],set:[[i,v===1?2:1]]}}}
+  /* tier 4: nothing short found; reveal one square */
+  const open=[...Array(N).keys()].filter(i=>st[i]===0),i=open.find(j=>F.sol[j])??open[0];
+  return {tier:4,msg:`No short step found here, so this one is revealed: ${rc(i)} is ${F.sol[i]?'boat':'water'}.`,reason:[],target:[i],set:[[i,F.sol[i]?1:2]]};
+}
+/* ---- difficulty: solve with the hints from the start and score the harder steps (fitting 1, what-if 4, reveal 8).
+   Stroll / Walk / Jog bands depend on the grid size. Solving stops once the score reaches the Jog band. ---- */
+const FBAND={6:[3,20],8:[7,36],10:[9,50]};
+function pondBoatsScore(F,stop){const st=Array(F.n*F.n).fill(0);F.reveal.forEach((v,i)=>st[i]=v>=1?1:2);let sc=0,h;
+  while((h=pondBoatsStep(F,st))){sc+=h.tier===2?1:h.tier===3?4:h.tier>=4?8:0;if(sc>=stop)return sc;h.set.forEach(([i,v])=>st[i]=v)}return sc}
+const pondBoatsClass=(F,sc)=>{const [a,b]=FBAND[F.n]||FBAND[10];return sc<a?0:sc<b?1:2};
+function pondBoatsRate(F){if(F.diff==null)F.diff=pondBoatsClass(F,pondBoatsScore(F,(FBAND[F.n]||FBAND[10])[1]));return F.diff}
+/* aim for a difficulty: start from the fewest given squares, then give spare pieces back until it is no harder than wanted */
+function pondBoatsMake(L,r,want){
+  const F=makePondBoats(L.n,L.ships,r);if(!F||want==null||want<0)return F;
+  const base=new Map(F.reveal),spare=F.spare,stop=(FBAND[F.n]||FBAND[10])[1];
+  const at=m=>{const v=new Map(base);spare.slice(0,m).forEach(([i,c])=>v.set(i,c));const Q={...F,reveal:v,diff:null};Q.diff=pondBoatsClass(Q,pondBoatsScore(Q,stop));return Q};
+  let Q=at(0);if(Q.diff<=want)return Q;
+  let lo=1,hi=spare.length,best=null;
+  while(lo<=hi){const m=(lo+hi)>>1,T=at(m);if(T.diff<=want){best=T;hi=m-1}else lo=m+1}
+  return best||at(spare.length);
+}
+/*ENDHINT*/
+
+let F,st,hist=[],redo=[],drag=null,cur=-1,kbd=false;
+const $=PZ.$;
+const C=PZ.boot({
+  key:'pond-boats',title:'Pond Boats',
+  sub:'Find the hidden boats from the counts along each row and column.',
+  stage:'<div class="board" id="fb" role="application" aria-label="Pond board"><svg id="fsvg"></svg></div>',
+  extra:'<div class="panel"><h2>The boats</h2><div class="boats" id="fl"></div></div>',
+  rules:['The boats listed below is hidden in the grid, each boat in a straight line.','Numbers give how many boat squares sit in each row and column. Once a number turns gold, tap it to fill the rest of its line with water.','Boats never touch, not even at a corner.','Given squares show their shape: a round one-square boat, a square middle piece, or an end that is flat on the side its boat continues. A ? square is part of a boat, but it could be an end or a middle.','Tap once for boat, twice for water, three times to clear; drag to paint water.'],
+  buttons:[['undo','Undo'],['water','Fill water'],['clear','Clear'],['hint','Hint']],
+  levels:[{name:'6×6',n:6,ships:[3,2,2,1,1,1]},{name:'8×8',n:8,ships:[4,3,3,2,2,1,1,1]},{name:'10×10',n:10,ships:[4,3,3,2,2,2,1,1,1,1]}],daily:1,
+  intro:'Every puzzle has exactly one solution. Outlined squares are given.',
+  keys:'<kbd>←↑↓→</kbd> move · <kbd>Space</kbd> cycle',
+  print:()=>printIt(),
+  /* difficulty-aware building: make a puzzle (aiming at want), rate it, then put it on the board */
+  make:(lvl,r,want)=>pondBoatsMake(lvl,r,want),
+  rate:p=>pondBoatsRate(p),
+  use:p=>{F=p;st=Array(F.n*F.n).fill(0);F.reveal.forEach((v,i)=>st[i]=v>=1?1:2);hist=[];redo=[];cur=-1;kbd=false;render()},
+  start:(lvl,r)=>{F=makePondBoats(lvl.n,lvl.ships,r);st=Array(F.n*F.n).fill(0);F.reveal.forEach((v,i)=>st[i]=v>=1?1:2);hist=[];redo=[];cur=-1;kbd=false;render()}
+});
+const isShip=i=>st[i]===1;
+/* every move goes through rec(): it saves the board for Undo and forgets anything Undo had set aside for Redo */
+const rec=()=>{hist.push(st.slice());redo=[]};
+const syncUR=()=>{$('undo').disabled=!hist.length;$('redo').disabled=!redo.length};
+function shipShape(x,y,i,has,fill,stroke,rx){
+  const n=F.n,up=y>1&&has(i-n),dn=y<n&&has(i+n),lf=x>1&&i%n&&has(i-1),rt=(i%n)<n-1&&has(i+1);
+  let s=`<rect x="${x+.13}" y="${y+.13}" width=".74" height=".74" rx="${rx||.37}" fill="${fill}"${stroke?` stroke="${stroke}" stroke-width=".06"`:''}/>`;
+  if(up)s+=`<rect x="${x+.13}" y="${y}" width=".74" height=".5" fill="${fill}"/>`;
+  if(dn)s+=`<rect x="${x+.13}" y="${y+.5}" width=".74" height=".5" fill="${fill}"/>`;
+  if(lf)s+=`<rect x="${x}" y="${y+.13}" width=".5" height=".74" fill="${fill}"/>`;
+  if(rt)s+=`<rect x="${x+.5}" y="${y+.13}" width=".5" height=".74" fill="${fill}"/>`;
+  return s;
+}
+/* a given square drawn with its true shape: whole ship, middle piece, or an end */
+function givenShape(x,y,v){const f='#ffc35a';
+  if(v===2)return `<circle cx="${x+.5}" cy="${y+.5}" r=".37" fill="${f}"/>`;
+  if(v===3)return `<rect x="${x+.13}" y="${y+.13}" width=".74" height=".74" rx=".06" fill="${f}"/>`;
+  const d=v-4;let s=`<rect x="${x+.13}" y="${y+.13}" width=".74" height=".74" rx=".37" fill="${f}"/>`;
+  s+=d===0?`<rect x="${x+.13}" y="${y}" width=".74" height=".5" fill="${f}"/>`:d===2?`<rect x="${x+.13}" y="${y+.5}" width=".74" height=".5" fill="${f}"/>`:d===3?`<rect x="${x}" y="${y+.13}" width=".5" height=".74" fill="${f}"/>`:`<rect x="${x+.5}" y="${y+.13}" width=".5" height=".74" fill="${f}"/>`;
+  return s}
+function render(){
+  const n=F.n,W=n+1;let s='';
+  const rows=[...Array(n)].map((_,y)=>st.slice(y*n,y*n+n).filter(v=>v===1).length),cols=[...Array(n)].map((_,x)=>st.filter((v,i)=>v===1&&i%n===x).length);
+  const col=(have,want)=>have===want?'#ffc35a':have>want?'#ff6b6b':'#f6efe2',fs=n>8?.4:.44;
+  for(let i=0;i<n;i++){
+    s+=`<text x="${i+1.5}" y=".68" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800" font-size="${fs}" fill="${col(cols[i],F.colC[i])}">${F.colC[i]}</text>`;
+    s+=`<text x=".5" y="${i+1.65}" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800" font-size="${fs}" fill="${col(rows[i],F.rowC[i])}">${F.rowC[i]}</text>`;
+  }
+  /* sea first, then ships drawn joined to their neighbours */
+  for(let i=0;i<n*n;i++){const x=i%n+1,y=Math.floor(i/n)+1,v=st[i],given=F.reveal.has(i);
+    s+=`<rect x="${x}" y="${y}" width="1" height="1" fill="${v===2?'#203a5e':'#2a2350'}" stroke="#0f0c1f" stroke-width=".03"/>`;
+    if(v===2)s+=`<path d="M${x+.22} ${y+.55}q.14 -.12 .28 0t.28 0" fill="none" stroke="${given?'#f6efe2':'#7fa9d6'}" stroke-width=".06" stroke-linecap="round"/>`;
+    if(given)s+=`<rect x="${x+.04}" y="${y+.04}" width=".92" height=".92" rx=".1" fill="none" stroke="#ffc35a" stroke-width=".05" stroke-dasharray=".12 .08"/>`;}
+  for(let i=0;i<n*n;i++){if(!isShip(i))continue;const x=i%n+1,y=Math.floor(i/n)+1;
+    const v=F.reveal.get(i);s+=v>=2?givenShape(x,y,v):v===1?shipShape(x,y,i,isShip,'#ffc35a',null,.16)+`<text x="${x+.5}" y="${y+.53}" text-anchor="middle" dominant-baseline="central" font-family="Figtree,sans-serif" font-weight="800" font-size=".5" fill="#17132b">?</text>`:shipShape(x,y,i,isShip,'#f6efe2');}
+  if(kbd&&cur>=0)s+=`<rect x="${cur%n+1+.04}" y="${Math.floor(cur/n)+1+.04}" width=".92" height=".92" rx=".12" fill="none" stroke="#ffc35a" stroke-width=".09"/>`;
+  syncUR();
+  const sv=$('fsvg');sv.setAttribute('viewBox',`0 0 ${W} ${W}`);sv.innerHTML=s;
+  /* boat list: count finished ships (straight runs closed by water or the edge) */
+  const done={},seen=new Set();
+  for(let i=0;i<n*n;i++){if(!isShip(i)||seen.has(i))continue;const run=[i];seen.add(i);
+    const horiz=i%n<n-1&&isShip(i+1),step=horiz?1:n;let j=i;
+    while(true){const k=j+step;if(horiz?(k%n===0):k>=n*n)break;if(!isShip(k))break;run.push(k);seen.add(k);j=k}
+    const closed=run.every(c=>[c-n,c+n,c%n?c-1:-1,(c%n<n-1)?c+1:-1].every(q=>q<0||q>=n*n||run.includes(q)||st[q]===2||(F.reveal.get(q)===0)));
+    if(closed)done[run.length]=(done[run.length]||0)+1;}
+  const used={},whole=st.every((v,i)=>(v===1)===(F.sol[i]===1));
+  $('fl').innerHTML=F.ships.map(L=>{used[L]=(used[L]||0)+1;const ok=whole||used[L]<=(done[L]||0);return `<span class="ship${ok?' done':''}">${'<i></i>'.repeat(L)}</span>`}).join('');
+  if(st.every((v,i)=>(v===1)===(F.sol[i]===1)))C.win('Every boat found.');
+}
+const fb=$('fb');
+const cellAt=e=>{const b=fb.getBoundingClientRect(),W=F.n+1,x=Math.floor((e.clientX-b.left)/b.width*W)-1,y=Math.floor((e.clientY-b.top)/b.height*W)-1;return x<0||y<0||x>=F.n||y>=F.n?-1:y*F.n+x};
+/* a count that is already met turns every other empty square in its line to water */
+function waterLine(e){const b=fb.getBoundingClientRect(),n=F.n,W=n+1,x=Math.floor((e.clientX-b.left)/b.width*W)-1,y=Math.floor((e.clientY-b.top)/b.height*W)-1;
+  const L=x===-1&&y>=0&&y<n?{row:y}:y===-1&&x>=0&&x<n?{col:x}:null;if(!L)return false;
+  const cells=[...Array(n)].map((_,k)=>L.row!=null?L.row*n+k:k*n+L.col),have=cells.filter(isShip).length,want=L.row!=null?F.rowC[L.row]:F.colC[L.col];
+  if(have!==want){C.say(have<want?'That line still needs more boat squares.':'That line has too many boat squares.');return true}
+  const todo=cells.filter(i=>st[i]===0);if(!todo.length)return true;
+  rec();todo.forEach(i=>st[i]=2);C.touch();render();return true}
+fb.addEventListener('pointerdown',e=>{
+  kbd=false;if(C.locked())return;if(waterLine(e)){e.preventDefault();return}const c=cellAt(e);if(c<0||F.reveal.has(c))return;e.preventDefault();
+  rec();st[c]=(st[c]+1)%3;drag={paint:st[c],seen:new Set([c])};C.touch();render();
+});
+window.addEventListener('pointermove',e=>{
+  if(!drag||C.locked())return;const c=cellAt(e);if(c<0||drag.seen.has(c)||F.reveal.has(c))return;drag.seen.add(c);
+  if(st[c]===0||drag.paint===0){st[c]=drag.paint;render()}
+});
+window.addEventListener('pointerup',()=>{drag=null});
+$('undo').onclick=()=>{if(C.locked()||!hist.length)return;redo.push(st.slice());st=hist.pop();render()};
+$('redo').onclick=()=>{if(C.locked()||!redo.length)return;hist.push(st.slice());st=redo.pop();render()};
+/* keyboard: arrows move a cursor over the grid, Space cycles the square like a tap */
+document.addEventListener('keydown',e=>{
+  if(C.locked()||e.metaKey||e.ctrlKey||e.altKey||!F)return;const t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'))return;
+  const n=F.n,d={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];
+  if(d){e.preventDefault();if(cur<0)cur=0;else if(kbd){const x=Math.min(n-1,Math.max(0,cur%n+d[0])),y=Math.min(n-1,Math.max(0,Math.floor(cur/n)+d[1]));cur=y*n+x}kbd=true;render();return}
+  if(e.key===' '||e.code==='Space'){e.preventDefault();if(cur<0){cur=0;kbd=true;render();return}kbd=true;
+    if(F.reveal.has(cur)){render();return}rec();st[cur]=(st[cur]+1)%3;C.touch();render()}
+});
+$('water').onclick=()=>{
+  if(C.locked())return;const n=F.n;rec();let k=0;
+  for(let i=0;i<n*n;i++){if(st[i])continue;const y=Math.floor(i/n),x=i%n;
+    const rowShips=st.slice(y*n,y*n+n).filter(v=>v===1).length,colShips=st.filter((v,j)=>v===1&&j%n===x).length;
+    const diag=[-n-1,-n+1,n-1,n+1].some(d=>{const j=i+d,jx=j%n;return j>=0&&j<n*n&&Math.abs(jx-x)===1&&st[j]===1});
+    if(rowShips>=F.rowC[y]||colShips>=F.colC[x]||diag){st[i]=2;k++}}
+  C.say(k?`Marked ${k} square${k>1?'s':''} as water: full rows and columns, and corners next to boats.`:'Nothing to fill yet.');render();
+};
+$('clear').onclick=()=>{if(C.locked())return;rec();st=st.map((v,i)=>F.reveal.has(i)?v:0);render();C.say('Cleared. Undo brings it back.')};
+/* the grid sits inside the board's border, below and right of the one-square count margin */
+const geom=()=>{const r=fb.getBoundingClientRect(),bw=fb.clientLeft,W=F.n+1,iw=r.width-2*bw,ih=r.height-2*bw;
+  return {el:fb,n:F.n,box:[(bw+iw/W)/r.width,(bw+ih/W)/r.height,(bw+iw)/r.width,(bw+ih)/r.height]}};
+const wrongMarks=()=>st.map((v,i)=>!F.reveal.has(i)&&((v===1&&!F.sol[i])||(v===2&&F.sol[i]))?i:-1).filter(i=>i>=0);
+/* Check is free: it only points out boat or water marks that disagree with the answer */
+$('check').onclick=()=>{if(C.locked())return;C.checked(wrongMarks(),geom())};
+$('hint').onclick=()=>{
+  if(C.locked())return;
+  const geo=geom();
+  const wrong=wrongMarks();
+  if(wrong.length){rec();wrong.forEach(i=>st[i]=0);C.hint({msg:`Cleared ${wrong.length} wrong mark${wrong.length>1?'s':''}.`,reason:[],target:wrong},geo);render();return}
+  const h=pondBoatsStep(F,st);if(!h)return;
+  if(h.set.some(([i,v])=>(v===1)!==(F.sol[i]===1)))console.error('Pond Boats hint disagrees with the answer',h);
+  rec();h.set.forEach(([i,v])=>st[i]=v);C.hint(h,geo);render();
+};
+function printIt(){const {n,ships,rowC,colC,reveal}=F,S=PZ.S,o=S;let b='';
+  reveal.forEach((v,i)=>{const x=o+(i%n)*S,y=o+Math.floor(i/n)*S,cx=x+S/2,cy=y+S/2;
+    if(v===0)b+=`<path d="M${x+2} ${y+4.4}q1.5 -1.6 3 0t3 0M${x+2} ${y+6.6}q1.5 -1.6 3 0t3 0" fill="none" stroke="#000" stroke-width=".5"/>`;
+    else if(v===1)b+=`<rect x="${x+2}" y="${y+2}" width="${S-4}" height="${S-4}" rx="1.2" fill="#fff" stroke="#000" stroke-width=".7"/>`+PZ.prText(cx,cy+.2,'?',{sz:5,w:800});
+    else if(v===2)b+=`<circle cx="${cx}" cy="${cy}" r="3.2" fill="#000"/>`;
+    else if(v===3)b+=`<rect x="${x+1.8}" y="${y+1.8}" width="${S-3.6}" height="${S-3.6}" fill="#000"/>`;
+    else{const d=v-4;b+=`<rect x="${x+1.8}" y="${y+1.8}" width="${S-3.6}" height="${S-3.6}" rx="3.2" fill="#000"/>`+
+      (d===0?`<rect x="${x+1.8}" y="${y}" width="${S-3.6}" height="${S/2}" fill="#000"/>`:d===2?`<rect x="${x+1.8}" y="${cy}" width="${S-3.6}" height="${S/2}" fill="#000"/>`:d===3?`<rect x="${x}" y="${y+1.8}" width="${S/2}" height="${S-3.6}" fill="#000"/>`:`<rect x="${cx}" y="${y+1.8}" width="${S/2}" height="${S-3.6}" fill="#000"/>`)}});
+  b+=PZ.prGrid(n,n,null,o,o);
+  for(let i=0;i<n;i++){b+=PZ.prText(o+(i+.5)*S,S*.5,colC[i],{sz:4.8,w:800})+PZ.prText(S*.45,o+(i+.5)*S,rowC[i],{sz:4.8,w:800})}
+  const foot='<b>Boats:</b> '+[...ships].sort((a,c)=>c-a).map(L=>`<svg viewBox="0 0 ${L*10} 10" style="height:12px;width:${L*12}px"><rect x="1" y="1" width="${L*10-2}" height="8" rx="4" fill="#000"/></svg>`).join(' ');
+  return {svg:PZ.prSvg(o+n*S,o+n*S,b),foot,rules:['Hide every boat in the grid, each boat in a straight line across or down. Numbers count boat squares per row and column.','Boats never touch, not even at a corner. Waves are water.','Black pieces show their shape: round = one-square boat, square = middle, flat side = the boat continues that way. A ? square is boat, shape unknown.']}}
+C.begin();
+}
+</script>
+<script src="legal.js"></script>
+</body></html>

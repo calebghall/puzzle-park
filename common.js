@@ -1,0 +1,262 @@
+/* Shared helpers for every puzzle page: seeded random, page shell, timer, pause, records. */
+window.PZ=(()=>{
+  const $=id=>document.getElementById(id);
+  const rng=seed=>{let s=Math.abs(Math.floor(seed))%2147483647;if(s<=0)s+=2147483646;return()=>(s=s*16807%2147483647)/2147483647};
+  const shuffle=(a,r)=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+  const pick=(a,r)=>a[Math.floor(r()*a.length)];
+  const nb=(n,i,m)=>{const y=Math.floor(i/n),x=i%n,o=[],h=m||n;if(y>0)o.push(i-n);if(y<h-1)o.push(i+n);if(x>0)o.push(i-1);if(x<n-1)o.push(i+1);return o};
+  const todaySeed=()=>{const d=new Date();return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()};
+  const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+  /* the day being played: today, or an earlier day picked with ?d=YYYYMMDD (never a future one) */
+  const dayNum=d=>d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate();
+  const playDate=(()=>{const q=/[?&]d=(\d{8})/.exec(location.search);if(!q)return ()=>new Date();
+    const v=+q[1],d=new Date(Math.floor(v/10000),Math.floor(v/100)%100-1,v%100);
+    return dayNum(d)===v&&v<dayNum(new Date())?()=>d:()=>new Date()})();
+  const isPast=()=>dayNum(playDate())<dayNum(new Date());
+  const dayQ=()=>isPast()?'?d='+dayNum(playDate()):'';
+  const dailyLabel=()=>(isPast()?'Earlier puzzle · ':'Daily puzzle · ')+playDate().toLocaleDateString(undefined,{month:'short',day:'numeric'})+(isPast()&&playDate().getFullYear()!==new Date().getFullYear()?', '+playDate().getFullYear():'');
+  /* hub order, so a finished daily can lead on to the next unsolved one */
+  const ORDER=[['lanterns','lanterns.html','Lanterns'],['path','path.html','Path'],['flower-patch','flower-patch.html','Flower Patch'],['acorn-stash','acorn-stash.html','Acorn Stash'],['word-garden','word-garden.html','Word Garden'],['number-playground','number-playground.html','Number Playground'],['water-works','water-works.html','Water Works'],['pigeon-plotter','pigeon-plotter.html','Pigeon Plotter'],['pond-boats','pond-boats.html','Pond Boats']];
+  const doneOn=(k)=>{const st=load(k);return isPast()?!!(st.past&&st.past[dayNum(playDate())]!=null):st.daily===dayNum(new Date())};
+  const nextDaily=key=>{const i=ORDER.findIndex(g=>g[0]===key);for(let k=1;k<ORDER.length;k++){const g=ORDER[(i+k)%ORDER.length];if(!doneOn(g[0]))return {href:g[1]+dayQ(),name:g[2]}}return null};
+  /* after a daily: go on to the next unsolved game of the same day, or back to the hub */
+  const setNext=(btn,key)=>{const nx=nextDaily(key);btn.textContent=nx?`Next: ${nx.name}`:'All done · back to puzzles';btn.onclick=()=>{location.href=nx?nx.href:'index.html'+dayQ()}};
+  /* the day picker shown under New puzzle */
+  const dayPicker=()=>{const t=new Date(),y=new Date(t);y.setDate(t.getDate()-1);const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+    return `<label class="daypick">Earlier day <input type="date" max="${iso(y)}" value="${isPast()?iso(playDate()):''}" onchange="if(this.value)location.href=location.pathname.split('/').pop()+'?d='+this.value.replace(/-/g,'')"></label>`};
+  const load=k=>{try{return JSON.parse(localStorage.getItem(k)||'{}')}catch(e){return {}}};
+  const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+  const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  /* hints used, shown as a small count beside the clock */
+  const hintWord=h=>`${h} hint${h===1?'':'s'}`;
+  const PAUSE='M5 3.5h3.5v13H5zM11.5 3.5H15v13h-3.5z',PLAY='M6 3.5l10 6.5-10 6.5z';
+  /* stroked icons for the top bar: undo and redo are arched arrows, clear is a full looped arrow */
+  const ICON={undo:'<path d="M7.5 4 3.5 8l4 4"/><path d="M4 8h8a4.5 4.5 0 0 1 0 9H9"/>',
+    redo:'<path d="M12.5 4l4 4-4 4"/><path d="M16 8H8a4.5 4.5 0 0 0 0 9h3"/>',
+    clear:'<path d="M4 10a6 6 0 1 0 2-4.5"/><path d="M4 3v4h4"/>'};
+  const iconBtn=(id,label,keys,ic)=>`<button class="pausebtn iconbtn" id="${id}" aria-label="${label}" title="${label}${keys?` (${keys})`:''}"><svg viewBox="0 0 20 20" aria-hidden="true">${ICON[ic||id]}</svg></button>`;
+  const MOD=/Mac|iPhone|iPad/.test(typeof navigator!=='undefined'?navigator.platform||'':'')?'⌘':'Ctrl+';
+  /* the shared keys: undo, redo, hint and check. Board keys (arrows, space) belong to each game. */
+  const shortcuts=(board)=>`<p class="keys"><kbd>${MOD}Z</kbd> undo · <kbd>${MOD}⇧Z</kbd> redo · <kbd>H</kbd> hint · <kbd>C</kbd> check${board?' · '+board:''}</p>`;
+  const bindKeys=()=>document.addEventListener('keydown',e=>{
+    const t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.isContentEditable))return;
+    const click=id=>{const b=document.getElementById(id);if(b&&!b.hidden&&!b.disabled){e.preventDefault();b.click()}};
+    const k=e.key.toLowerCase();
+    if((e.metaKey||e.ctrlKey)&&!e.altKey){if(k==='z')click(e.shiftKey?'redo':'undo');else if(k==='y')click('redo');return}
+    if(e.altKey||e.metaKey||e.ctrlKey)return;
+    if(k==='h')click('hint');else if(k==='c')click('check');
+  });
+  /* collapsible side panels remember whether they are open */
+  const fold=(key,title,body)=>`<details class="panel fold" data-fold="${key}"><summary><h2>${title}</h2></summary>${body}</details>`;
+  const bindFolds=()=>{const o=load('pz-fold');document.querySelectorAll('details[data-fold]').forEach(d=>{if(o[d.dataset.fold])d.open=true;
+    d.addEventListener('toggle',()=>{const v=load('pz-fold');v[d.dataset.fold]=d.open;save('pz-fold',v)})})};
+  const PRINTER='M5 2h10v4H5zM3 7h14a1.5 1.5 0 0 1 1.5 1.5V14H15v-2H5v2H1.5V8.5A1.5 1.5 0 0 1 3 7zM5 13h10v5H5z';
+
+  /* ---- puzzle codes: GAME-<level><difficulty>-SEED+CHECK, e.g. WATER-2W-K3QF7X.
+     Difficulty letters: S Stroll, W Walk, J Jog. Base 32 without I, O, 0 or 1 so codes read aloud cleanly. ---- */
+  const B32='23456789ABCDEFGHJKLMNPQRSTUVWXYZ',SEEDS=32**5;
+  const DIFF=['Stroll','Walk','Jog'],DL='SWJ';
+  const TAG={lanterns:'LANTERN','path':'PATH','flower-patch':'FLOWER','acorn-stash':'ACORN','word-garden':'GARDEN','number-playground':'NUMBER','water-works':'WATER','pigeon-plotter':'PIGEON','pond-boats':'POND'};
+  const PAGE={lanterns:'lanterns.html','path':'path.html','flower-patch':'flower-patch.html','acorn-stash':'acorn-stash.html','word-garden':'word-garden.html','number-playground':'number-playground.html','water-works':'water-works.html','pigeon-plotter':'pigeon-plotter.html','pond-boats':'pond-boats.html'};
+  const keyOf=tag=>Object.keys(TAG).find(k=>TAG[k]===tag);
+  const check=(tag,mid,body)=>{let h=7;for(const c of tag+mid+body)h=(h*31+c.charCodeAt(0))%1000003;return B32[h%32]};
+  /* d: 0..2 difficulty, or null for a game without ratings */
+  const makeCode=(key,lv,d,seed)=>{let b='';for(let k=0;k<5;k++){b=B32[seed%32]+b;seed=Math.floor(seed/32)}const t=TAG[key],mid=(lv+1)+(d!=null?DL[d]:'');return `${t}-${mid}-${b}${check(t,mid,b)}`};
+  /* -> {key,lv,d,seed} or null; lv is the 0-based level index */
+  const readCode=txt=>{const m=/^([A-Z]+)-(\d{1,2})([SWJ]?)-([2-9A-HJ-NP-Z]{5})([2-9A-HJ-NP-Z])$/.exec(String(txt).toUpperCase().replace(/\s+/g,''));
+    if(!m||!keyOf(m[1]))return null;const lv=+m[2]-1,body=m[4];if(lv<0||check(m[1],m[2]+m[3],body)!==m[5])return null;
+    let seed=0;for(const c of body)seed=seed*32+B32.indexOf(c);return {key:keyOf(m[1]),lv,d:m[3]?DL.indexOf(m[3]):null,seed}};
+  const codeParam=()=>{const q=/[?&]p=([^&#]+)/.exec(location.search);return q?decodeURIComponent(q[1]):null};
+  const codeBox=()=>`<form class="codebox" id="codeForm"><label for="codeIn">Have a puzzle code?</label><span><input id="codeIn" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. WATER-2W-K3QF7X"><button type="submit">Play</button></span></form>`;
+  /* open a code: play(c) here if it belongs to this game (returns an error text or ''), otherwise go to its own page */
+  const openCode=(txt,key,play)=>{const c=readCode(txt);if(!c)return 'That code was not recognised. Check it for typos.';
+    if(c.key!==key){location.href=PAGE[c.key]+'?p='+makeCode(c.key,c.lv,c.d,c.seed);return ''}
+    return play(c)};
+  /* difficulty picker for new random puzzles; the choice is kept per game in this browser */
+  const diffPref=key=>{const v=load('pz-diff')[key];return v==null?-1:v};
+  const setDiffPref=(key,v)=>{const o=load('pz-diff');o[key]=v;save('pz-diff',o)};
+  const diffPicker=key=>{const v=diffPref(key);return `<div class="diffpick" role="group" aria-label="Difficulty for new puzzles"><span>Difficulty</span>${['Any',...DIFF].map((n,i)=>`<button type="button" data-df="${i-1}" aria-pressed="${v===i-1}">${n}</button>`).join('')}</div>`};
+  /* build a puzzle of the wanted difficulty: attempt a uses its own seed from raw, and the first attempt that matches wins,
+     so the same code always rebuilds the same puzzle. If none match within the cap, the first attempt of the closest
+     difficulty is used (and the code then names that difficulty, which rebuilds it exactly). Yields between attempts. */
+  const attemptSeed=(raw,a)=>a===0?raw+1:((raw+1)*7919+a*104729)%2147483646+1;
+  const buildPuzzle=async(make,rate,lvl,raw,want,cap=14)=>{
+    let best=null;
+    for(let a=0;a<cap;a++){
+      if(a)await new Promise(r=>setTimeout(r,0));
+      const p=make(lvl,rng(attemptSeed(raw,a)),want);if(!p)continue;const d=rate(p);
+      if(want==null||want<0||d===want)return {p,d};
+      if(!best||Math.abs(d-want)<Math.abs(best.d-want))best={p,d};
+    }
+    return best};
+  const copyText=async t=>{try{await navigator.clipboard.writeText(t);return true}catch(e){return false}};
+
+  /* ---- printing: plain black-and-white drawings of a puzzle, one card each ---- */
+  const S=10;/* drawing units per square */
+  /* grid lines; heavy(a,b) says whether the border between squares a and b is thick */
+  const prGrid=(n,m,heavy,ox=0,oy=0)=>{let t='',h='';
+    for(let y=0;y<m;y++)for(let x=0;x<n;x++){const i=y*n+x;
+      if(x<n-1){const L=`M${ox+(x+1)*S} ${oy+y*S}v${S}`;if(heavy&&heavy(i,i+1))h+=L;else t+=L}
+      if(y<m-1){const L=`M${ox+x*S} ${oy+(y+1)*S}h${S}`;if(heavy&&heavy(i,i+n))h+=L;else t+=L}}
+    return `<path d="${t}" stroke="#000" stroke-width=".3" fill="none"/><path d="${h}" stroke="#000" stroke-width="1.3" stroke-linecap="square" fill="none"/><rect x="${ox}" y="${oy}" width="${n*S}" height="${m*S}" fill="none" stroke="#000" stroke-width="1.3"/>`};
+  const prText=(x,y,t,o={})=>`<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" font-family="Figtree,Arial,sans-serif" font-weight="${o.w||700}" font-size="${o.sz||5.4}" fill="${o.fill||'#000'}">${t}</text>`;
+  const prSvg=(w,h,body)=>`<svg viewBox="-1.5 -1.5 ${w+3} ${h+3}" xmlns="http://www.w3.org/2000/svg" role="img">${body}</svg>`;
+  const sheet=c=>`<section class="pz-card"><header><h3>${c.title}</h3><span>${c.label}</span></header><div class="pz-art">${c.svg}</div>${c.foot?`<div class="pz-foot">${c.foot}</div>`:''}<ol>${c.rules.map(r=>`<li>${r}</li>`).join('')}</ol><p class="pz-time">Time ______ &nbsp; Puzzle Park</p></section>`;
+  /* print the given cards on their own; everything else on the page is hidden while printing */
+  const printCards=(cards,cls)=>{
+    let el=$('pz-print');if(!el){el=document.createElement('div');el.id='pz-print';document.body.appendChild(el)}
+    el.className=cls||'single';el.innerHTML=cards.join('');document.body.classList.add('pz-printing');
+    const done=()=>{document.body.classList.remove('pz-printing');window.removeEventListener('afterprint',done)};
+    window.addEventListener('afterprint',done);setTimeout(()=>window.print(),60);
+  };
+
+  /* ---- logical hints: outline the squares a deduction is based on (reason) and fill the squares it settles (target) ----
+     g = {el: board element, n: columns, m: rows, box: [x0,y0,x1,y1] fractions of el's box that the grid covers}
+     The overlay lives in the board's .bw wrapper, so re-rendering the board leaves it alone; the next tap on the board clears it. */
+  const unflash=()=>{document.querySelectorAll('.pz-flash').forEach(e=>e.remove())};
+  const flash=(g,reason=[],target=[],bad=[])=>{
+    unflash();const host=g.el.closest('.bw')||g.el.parentElement;if(!host)return;
+    const hr=host.getBoundingClientRect(),r=g.el.getBoundingClientRect(),[x0,y0,x1,y1]=g.box||[0,0,1,1],n=g.n,m=g.m||g.n;
+    const L=r.left-hr.left+x0*r.width,T=r.top-hr.top+y0*r.height,cw=(x1-x0)*r.width/n,ch=(y1-y0)*r.height/m;
+    const lay=document.createElement('div');lay.className='pz-flash';lay.setAttribute('aria-hidden','true');
+    const pct=(v,w)=>(v/w*100).toFixed(3)+'%';
+    const box=(i,cls)=>{const x=i%n,y=Math.floor(i/n);return `<i class="${cls}" style="left:${pct(L+x*cw,hr.width)};top:${pct(T+y*ch,hr.height)};width:${pct(cw,hr.width)};height:${pct(ch,hr.height)}"></i>`};
+    const ts=new Set(target);
+    lay.innerHTML=[...new Set(reason)].filter(i=>!ts.has(i)).map(i=>box(i,'fr')).join('')+[...ts].map(i=>box(i,'ft')).join('')+[...new Set(bad)].map(i=>box(i,'fb')).join('');
+    host.appendChild(lay);
+    if(!host.__pzf){host.__pzf=1;host.addEventListener('pointerdown',unflash,true)}
+  };
+
+  function shell(cfg){
+    const root=document.createElement('div');root.className='wrap';
+    root.innerHTML=`
+      <a class="back" href="index.html">‹ All puzzles</a>
+      <h1>${cfg.title}</h1>
+      <p class="sub">${cfg.sub}</p>
+      <div class="game">
+        <div class="boardbox">
+          <div class="bar">
+            <span class="tagwrap"><span class="tag" id="label"></span><button class="codecopy" id="codeCopy" hidden title="Copy this puzzle code">Copy code</button></span>
+            <span class="clock"><span class="hintct" id="hintCt" hidden></span><span class="timer" id="timer">0:00</span>
+              <button class="pausebtn" id="pause" aria-label="Pause" title="Pause" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path id="pauseIcon" d="${PAUSE}"/></svg></button>${iconBtn('undo','Undo',MOD+'Z')}${iconBtn('redo','Redo',MOD+'⇧Z')}${cfg.buttons.some(b=>b[0]==='clear'||b[0]==='reset')?iconBtn(cfg.buttons.some(b=>b[0]==='reset')?'reset':'clear',cfg.buttons.some(b=>b[0]==='reset')?'Restart':'Clear','','clear'):''}</span>
+          </div>
+          <div class="bw"><div id="stage">${cfg.stage}</div>
+            <div class="startveil" id="startVeil" hidden><strong id="startTitle">Ready?</strong><p id="startInfo"></p><button class="primary" id="startBtn">Begin</button></div>
+            <div class="veil" id="veil" hidden><strong>Paused</strong><p>The board is hidden and the clock has stopped.</p><button class="primary" id="resume">Resume</button></div>
+          </div>
+          ${cfg.below||''}
+          <div class="win" id="win" hidden><div><strong id="winTitle">Solved.</strong><p id="winText"></p></div><button class="primary" id="winNew">Next puzzle</button></div>
+        </div>
+        <div class="side">
+          <div class="panel"><div class="btns">${[['check','Check'],...cfg.buttons.filter(b=>!['undo','redo','clear','reset','check'].includes(b[0]))].map(([id,l])=>`<button id="${id}">${l}</button>`).join('')}</div><p class="hint" id="msg"></p>${shortcuts(cfg.keys)}</div>
+          ${cfg.extra||''}
+          ${fold('rules','How to play',`<ol class="rules">${cfg.rules.map(r=>`<li>${r}</li>`).join('')}</ol>`)}
+          ${fold('new','New puzzle','<div class="sizes" id="sizes"></div>')}
+          ${fold('stats','Stats','<div class="stats" id="stats"></div>')}
+        </div>
+      </div>`;
+    document.body.prepend(root);bindFolds();bindKeys();
+  }
+
+  /* boot: builds the page, runs the clock, and starts puzzles. The page calls api.begin() once its own code is ready. */
+  function boot(cfg){
+    shell(cfg);
+    const st=load(cfg.key);
+    const dailyLvl=()=>cfg.levels[typeof cfg.daily==='function'?cfg.daily():cfg.daily];
+    let elapsed=0,started=false,paused=false,solved=false,daily=true,cur=dailyLvl(),code=null,hints=0,waiting=false,diff=null,build=0;
+    const showHints=()=>{const e=$('hintCt');e.hidden=!hints;e.textContent=hintWord(hints)};
+    const keyHash=[...cfg.key].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7);
+    const show=()=>{$('timer').textContent=fmt(elapsed)};
+    setInterval(()=>{if(started&&!paused&&!solved&&!document.hidden){elapsed++;show()}},1000);
+    const api={
+      say:t=>{$('msg').textContent=t},
+      touch:()=>{started=true},
+      locked:()=>paused||solved||waiting,
+      solved:()=>solved,
+      penalty:s=>{elapsed+=s;started=true;show()},
+      setPaused:v=>{
+        paused=!!v&&!solved;$('veil').hidden=!paused;$('stage').style.visibility=paused?'hidden':'';
+        $('pauseIcon').setAttribute('d',paused?PLAY:PAUSE);
+        $('pause').setAttribute('aria-pressed',paused);$('pause').setAttribute('aria-label',paused?'Resume':'Pause');$('pause').title=paused?'Resume':'Pause';
+        $('timer').style.opacity=paused?.5:'';
+      },
+      win:title=>{
+        if(solved)return;solved=true;
+        /* record a moment later, so a hint that just finished the puzzle is counted first */
+        setTimeout(()=>{
+        st.solved=(st.solved||0)+1;st.best=st.best||{};
+        /* best times count only solves made without hints */
+        const prev=st.best[cur.name],rec=!hints&&(prev==null||elapsed<prev);
+        if(rec)st.best[cur.name]=elapsed;
+        if(daily&&isPast()){st.past=st.past||{};st.pastHints=st.pastHints||{};const k=dayNum(playDate());
+          const ph=st.pastHints[k]||0;if(st.past[k]==null||hints<ph||(hints===ph&&elapsed<st.past[k])){st.past[k]=elapsed;st.pastHints[k]=hints}}
+        else if(daily){st.daily=todaySeed();st.dailyTime=elapsed;st.dailyHints=hints}
+        save(cfg.key,st);
+        $('winTitle').textContent=title||'Solved.';
+        $('winText').textContent=`${cur.name} in ${fmt(elapsed)}`+(hints?` with ${hintWord(hints)}`+(prev!=null?` · best without hints ${fmt(prev)}`:''):rec?' · no hints · a new best':` · no hints · best ${fmt(prev)}`);
+        if(daily)setNext($('winNew'),cfg.key);else{$('winNew').textContent='Next puzzle';$('winNew').onclick=()=>api.go(cur,false)}
+        $('win').hidden=false;stats();
+        },0);
+      },
+      go:async(lvl,isDaily,given,want)=>{
+        unflash();cur=lvl;daily=isDaily;elapsed=0;started=false;solved=false;hints=0;showHints();
+        const raw=given!=null?given:Math.floor(Math.random()*SEEDS),my=++build,lv=cfg.levels.indexOf(lvl);
+        const seed=isDaily?dayNum(playDate())*13+Math.abs(keyHash)%9973:raw+1;
+        if(want==null&&!isDaily)want=diffPref(cfg.key);
+        /* "Any" picks a target from the seed, so the code can always name the difficulty that was asked for */
+        const asked=want>=0;if(!isDaily&&cfg.make&&cfg.rate&&!asked)want=raw%3;
+        api.setPaused(false);$('win').hidden=true;$('codeCopy').hidden=true;
+        show();sizes();stats();api.say(cfg.intro||'');
+        /* the board stays blurred behind Begin; the clock starts when the player does */
+        waiting=true;$('stage').classList.add('waiting');$('startVeil').hidden=false;
+        if(cfg.make&&cfg.rate){
+          $('startTitle').textContent='Building…';$('startBtn').disabled=true;
+          $('startInfo').textContent=isDaily?dailyLabel():asked?`Looking for a ${lvl.name} ${DIFF[want]} puzzle`:`A ${lvl.name} puzzle`;
+          await new Promise(r=>setTimeout(r,30));
+          const got=isDaily?(()=>{const p=cfg.make(lvl,rng(seed),null);return {p,d:cfg.rate(p)}})():await buildPuzzle(cfg.make,cfg.rate,lvl,raw,want);
+          if(my!==build)return;/* a newer puzzle was asked for meanwhile */
+          diff=got.d;cfg.use(got.p);
+        }else{diff=null;cfg.start(lvl,PZ.rng(seed))}
+        code=isDaily?null:makeCode(cfg.key,lv,diff==null?null:want,raw);/* the asked-for difficulty rebuilds the same puzzle */
+        /* the print page waits for this, so it only appears once a puzzle exists */
+        if(cfg.print)window.PZ_SHEET=api.sheet;
+        const dn=diff!=null?` · ${DIFF[diff]}`:'';
+        $('label').textContent=isDaily?dailyLabel()+` · ${lvl.name}${dn}`:`Puzzle ${code} · ${lvl.name}${dn}`;$('codeCopy').hidden=isDaily;
+        $('startTitle').textContent='Ready?';$('startBtn').disabled=false;
+        $('startInfo').textContent=$('label').textContent+(!isDaily&&asked&&diff!==want?` (no ${DIFF[want]} puzzle turned up, so this is the closest)`:'');
+      },
+      begin:()=>{const c=codeParam()&&readCode(codeParam());if(c&&c.key===cfg.key&&cfg.levels[c.lv]){api.go(cfg.levels[c.lv],false,c.seed,c.d);return}api.go(dailyLvl(),true)},
+      code:()=>code,
+      /* show a logical hint: h={msg, reason:[cells], target:[cells]}; g = board geometry for flash() */
+      hint:(h,g)=>{hints++;started=true;showHints();api.say(h.msg);if(g)flash(g,h.reason,h.target)},
+      hints:()=>hints,
+      /* Check: points out squares that disagree with the answer. It is free: it does not add to the hint count. */
+      checked:(wrong,g,msg)=>{api.say(msg||(wrong.length?`${wrong.length} square${wrong.length>1?'s':''} ${wrong.length>1?'do':'does'} not match the answer.`:'No mistakes so far.'));if(g&&wrong.length)flash(g,[],[],wrong);else unflash()}
+    };
+    function sizes(){
+      $('sizes').innerHTML=`<button data-d="1" aria-pressed="${daily}">${isPast()?'This day\'s puzzle':'Today\'s puzzle'}</button>`+(isPast()?`<button data-t="1">Back to today</button>`:'')+
+        cfg.levels.map((l,i)=>`<button data-i="${i}" aria-pressed="${!daily&&l===cur}">${l.name}</button>`).join('')+(cfg.rate?diffPicker(cfg.key):'')+dayPicker()+codeBox();
+    }
+    function stats(){
+      const b=st.best||{};
+      $('stats').innerHTML=`<div class="stat"><b>${st.solved||0}</b><span>Solved</span></div>`+
+        cfg.levels.map(l=>`<div class="stat"><b>${b[l.name]!=null?fmt(b[l.name]):'–'}</b><span>Best ${l.name}</span></div>`).join('');
+    }
+    $('sizes').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.df!=null){setDiffPref(cfg.key,+b.dataset.df);sizes();return}if(b.dataset.t){location.href=location.pathname.split('/').pop();return}if(b.dataset.d)api.go(dailyLvl(),true);else if(b.dataset.i!=null&&cfg.levels[+b.dataset.i])api.go(cfg.levels[+b.dataset.i],false)};
+    $('sizes').onsubmit=e=>{e.preventDefault();const v=$('codeIn').value.trim();if(!v)return;
+      const r=openCode(v,cfg.key,c=>{if(!cfg.levels[c.lv])return 'That code was not recognised. Check it for typos.';api.go(cfg.levels[c.lv],false,c.seed,c.d);return ''});if(r)api.say(r)};
+    $('codeCopy').onclick=async()=>{if(!code)return;api.say(await copyText(code)?`Copied ${code}. Anyone can enter it under New puzzle to play this exact puzzle.`:`This puzzle's code is ${code}.`)};
+    $('pause').onclick=()=>api.setPaused(!paused);
+    /* the current puzzle as a printable card (blank, no progress) */
+    api.sheet=()=>{const p=cfg.print();return sheet({title:cfg.title,label:$('label').textContent,...p})};
+    $('resume').onclick=()=>api.setPaused(false);
+    $('startBtn').onclick=()=>{waiting=false;started=true;$('stage').classList.remove('waiting');$('startVeil').hidden=true};
+    document.addEventListener('visibilitychange',()=>{if(document.hidden&&started&&!solved&&!waiting)api.setPaused(true)});
+    return api;
+  }
+
+  /* map a pointer position to a cell index on a square board element */
+  const cellFrom=(el,e,n,m)=>{const r=el.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)/r.width*n),y=Math.floor((e.clientY-r.top)/r.height*(m||n));return x<0||y<0||x>=n||y>=(m||n)?-1:y*n+x};
+
+  return {ICON,shortcuts,fold,DIFF,diffPref,setDiffPref,diffPicker,buildPuzzle,hintWord,makeCode,readCode,codeParam,codeBox,openCode,copyText,TAG,dayNum,playDate,isPast,dayQ,nextDaily,setNext,dayPicker,$,rng,shuffle,pick,nb,todaySeed,fmt,load,save,esc,boot,cellFrom,S,prGrid,prText,prSvg,sheet,printCards,flash,unflash};
+})();

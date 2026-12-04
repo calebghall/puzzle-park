@@ -1,0 +1,577 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Lanterns Logic Puzzle</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,800&family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="print.css">
+<style>
+/* VOICE occasion: a quiet evening puzzle
+   IDEA a night garden of coloured plots, each waiting for one paper lantern
+   PICTURE the board itself: patchwork of plots, glowing lanterns, bold plot borders
+   COLOUR deep plum night ground, cream ink, amber lantern glow, nine soft plot tints
+   TYPE Fraunces display + Figtree text
+   LAYOUT laptop: board left, rules and controls right; phone: title, board, controls */
+:root{color-scheme:dark;--bg:#17132b;--bg2:#211b3d;--ink:#f6efe2;--mute:#b9b0d4;--amber:#ffc35a;--line:#0f0c1f;--bad:#ff5d5d}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:radial-gradient(ellipse at 30% -10%,#2f2560 0%,var(--bg) 55%);background-color:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+.wrap{max-width:1040px;margin:0 auto;padding-block:clamp(20px,4vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+h1{font:800 clamp(34px,6vw,52px)/1.05 Fraunces,Georgia,serif;letter-spacing:-.02em;margin:0}
+.sub{color:var(--mute);margin:6px 0 0}
+.game{display:grid;gap:clamp(20px,3vw,40px);margin-top:24px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:820px){.game{grid-template-columns:minmax(0,560px) minmax(0,1fr);align-items:start}}
+.boardbox{position:relative}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px;flex-wrap:wrap}
+.tag{font-weight:700;font-size:15px}
+.timer{font:700 22px/1 Figtree,sans-serif;font-variant-numeric:tabular-nums;color:var(--amber)}
+.clock{display:flex;align-items:center;gap:10px}
+.hintct{font:700 13px Figtree,sans-serif;color:var(--mute);border:1.5px solid var(--edge);border-radius:999px;padding:3px 10px;white-space:nowrap}
+.pausebtn{width:40px;height:40px;min-height:40px;padding:0;border-radius:50%;display:grid;place-items:center}
+.pausebtn svg{width:16px;height:16px;fill:var(--amber)}
+.bw{position:relative}
+/* logical hint overlay (this page does not load common.css): dashed = reason squares, gold = squares the step settles */
+.pz-flash{position:absolute;inset:0;pointer-events:none;z-index:6}
+.pz-flash i{position:absolute;box-sizing:border-box;border-radius:6px}
+.pz-flash .fr{border:2.5px dashed #ffc35a;background:rgba(255,195,90,.10)}
+.pz-flash .ft{border:3px solid #ffc35a;background:rgba(255,195,90,.32);box-shadow:0 0 10px rgba(255,195,90,.7);animation:pzf 1.2s ease-in-out 2}
+@keyframes pzf{50%{background:rgba(255,195,90,.55)}}
+@media(prefers-reduced-motion:reduce){.pz-flash .ft{animation:none}}
+/* start screen: the new puzzle waits, blurred, until Begin */
+#stage.waiting{filter:blur(14px) saturate(.7);pointer-events:none;user-select:none}
+.startveil{position:absolute;inset:0;border-radius:10px;display:grid;place-content:center;justify-items:center;gap:8px;text-align:center;padding:16px;z-index:7;background:rgba(23,19,43,.45)}
+.startveil strong{font:800 clamp(30px,5vw,44px)/1 Fraunces,Georgia,serif;color:var(--amber)}
+.startveil p{margin:0 0 8px;color:var(--ink);font-weight:600}
+.startveil button{min-width:140px;font-size:17px}
+#board.waiting{filter:blur(14px) saturate(.7);pointer-events:none;user-select:none}
+.veil{position:absolute;inset:0;border-radius:10px;border:4px solid var(--line);background:var(--bg2);display:grid;place-content:center;justify-items:center;gap:8px;text-align:center;padding:16px}
+.veil strong{font:800 clamp(30px,5vw,44px)/1 Fraunces,Georgia,serif;color:var(--amber)}
+.veil p{margin:0 0 8px;color:var(--mute)}
+.board{display:grid;aspect-ratio:1;width:100%;border:4px solid var(--line);border-radius:10px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:0 0 0 1px #3a2f6a,0 18px 50px -20px #000}
+.cell{position:relative;display:grid;place-items:center;cursor:pointer;border:0 solid var(--line);min-height:0;overflow:hidden}
+.cell:hover{filter:brightness(1.08)}
+.cell svg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:76%;height:76%;pointer-events:none}
+.cell .x{width:26%;height:26%;opacity:.55}
+.cell .x.auto{opacity:.28}
+.cell.bad::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(135deg,rgba(255,60,60,.55) 0 5px,transparent 5px 10px);pointer-events:none}
+.lan{filter:drop-shadow(0 0 6px rgba(255,190,80,.85))}
+.won .lan{animation:glow 1.6s ease-in-out infinite alternate}
+@keyframes glow{from{filter:drop-shadow(0 0 4px rgba(255,190,80,.6))}to{filter:drop-shadow(0 0 14px rgba(255,210,110,1))}}
+@media(prefers-reduced-motion:reduce){.won .lan{animation:none}}
+.side{display:grid;gap:18px}
+.panel{background:var(--bg2);border:1px solid #3a3166;border-radius:12px;padding:18px}
+.panel h2{font:700 20px/1.2 Fraunces,Georgia,serif;margin:0 0 10px}
+.rules{margin:0;padding-left:20px;display:grid;gap:6px}
+.rules li::marker{color:var(--amber)}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+button{font:600 15px Figtree,sans-serif;color:var(--ink);background:#2c2452;border:1px solid #4a3f85;border-radius:9px;min-height:44px;padding:0 16px;cursor:pointer}
+button:hover{background:#372d66}
+button:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+button:active{transform:translateY(1px)}
+button.primary{background:var(--amber);color:#2a1b05;border-color:var(--amber)}
+button.primary:hover{background:#ffd27f}
+button[aria-pressed=true]{background:#4a3f85;border-color:var(--amber)}
+/* puzzle codes */
+.tagwrap{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+.codecopy{font:700 12px Figtree,sans-serif;color:var(--amber);background:transparent;border:1.5px solid rgba(255,195,90,.6);border-radius:999px;padding:3px 10px;cursor:pointer;min-height:28px}
+.codecopy:hover{background:rgba(255,195,90,.12)}
+.diffpick{display:flex;align-items:center;gap:6px;flex-wrap:wrap;width:100%;margin-top:10px;font-size:14px;color:var(--mute)}
+.diffpick span{margin-right:4px}
+.diffpick button{min-height:34px;padding:0 12px;font-size:14px}
+.codebox{display:grid;gap:6px;margin-top:12px;width:100%;font-size:13px;color:var(--mute)}
+.codebox span{display:flex;gap:6px}
+.codebox input{flex:1;min-width:0;background:#17132b;color:var(--ink);border:1px solid var(--edge);border-radius:8px;padding:8px 10px;font:600 14px ui-monospace,Menlo,monospace;text-transform:uppercase}
+.codebox input::placeholder{text-transform:none;color:#6f6898}
+.sizes{display:flex;gap:6px;flex-wrap:wrap}
+.sizes button{min-width:52px;padding:0 10px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+label.tog{display:flex;align-items:center;gap:10px;cursor:pointer}
+label.tog input{width:20px;height:20px;accent-color:var(--amber)}
+.hint{color:var(--mute);font-size:14px;margin:8px 0 0}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(7em,1fr));gap:10px}
+.stat b{display:block;font:700 22px/1.1 Figtree,sans-serif;font-variant-numeric:tabular-nums;color:var(--amber)}
+.stat span{font-size:13px;color:var(--mute)}
+.win{position:absolute;inset:auto 12px 12px 12px;background:rgba(23,19,43,.94);border:1px solid var(--amber);border-radius:12px;padding:16px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;backdrop-filter:blur(4px)}
+.win strong{font:800 24px/1.1 Fraunces,Georgia,serif;color:var(--amber)}
+.win p{margin:2px 0 0;color:var(--mute);font-size:14px}
+/* top-bar controls: undo, redo and clear sit beside pause as icon buttons (mirrors common.css) */
+.iconbtn svg{fill:none!important;stroke:var(--amber);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;width:18px;height:18px}
+.iconbtn:disabled{opacity:.4;cursor:default}
+.pz-flash .fb{border:3px solid #ff6b81;background:rgba(255,107,129,.22);box-shadow:0 0 10px rgba(255,107,129,.6)}
+.veil:not([hidden]) ~ .pz-flash{display:none}
+.keys{color:var(--mute);font-size:12.5px;margin:8px 0 0;line-height:1.7}
+.keys kbd{font:600 11.5px Figtree,sans-serif;background:#2c2452;border:1px solid #4a3f85;border-bottom-width:2px;border-radius:5px;padding:0 5px;color:var(--ink)}
+@media(hover:none){.keys{display:none}}
+details.fold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:28px}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary h2{margin:0}
+details.fold>summary::after{content:'';width:9px;height:9px;border-right:2px solid var(--amber);border-bottom:2px solid var(--amber);transform:rotate(45deg) translateY(-3px);transition:transform .15s}
+details.fold[open]>summary::after{transform:rotate(-135deg) translateY(-2px)}
+details.fold[open]>summary{margin-bottom:12px}
+details.fold>summary:focus-visible{outline:2px solid var(--amber);outline-offset:4px;border-radius:6px}
+/* keyboard cursor, shown only after arrow keys are used */
+.cell.kcur{box-shadow:inset 0 0 0 3px #ffc35a;z-index:1}
+</style>
+</head>
+<body>
+
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <radialGradient id="lg" cx="50%" cy="62%" r="70%"><stop offset="0" stop-color="#fff6c8"/><stop offset=".5" stop-color="#ffd36b"/><stop offset="1" stop-color="#e99a3a"/></radialGradient>
+    <linearGradient id="lm" x1="0" x2="1"><stop offset="0" stop-color="#4a505c"/><stop offset=".45" stop-color="#2a2e36"/><stop offset="1" stop-color="#16181d"/></linearGradient>
+    <symbol id="lantern" viewBox="0 0 40 48">
+      <circle cx="20" cy="3.2" r="2.3" fill="none" stroke="#16181d" stroke-width="1.6"/>
+      <path d="M20 5.5v1.5" stroke="#16181d" stroke-width="1.6"/>
+      <path d="M9 13 20 6.5 31 13Z" fill="url(#lm)" stroke="#0e0f13" stroke-width="1.2" stroke-linejoin="round"/>
+      <rect x="8.5" y="12.5" width="23" height="3" rx="1" fill="url(#lm)" stroke="#0e0f13" stroke-width="1"/>
+      <path d="M11 15.5h18l-2.2 21.5H13.2Z" fill="url(#lg)"/>
+      <path d="M13.5 17 15 35" stroke="#fffbe6" stroke-width="1.2" opacity=".55" stroke-linecap="round"/>
+      <path d="M20 22c3.6 4 3.8 8.6 0 11-3.8-2.4-3.6-7 0-11Z" fill="#fffdf0" stroke="#f08a24" stroke-width="1"/>
+      <rect x="17.5" y="33" width="5" height="2.6" rx=".6" fill="#2a2e36"/>
+      <path d="M11 15.5h18l-2.2 21.5H13.2Z" fill="none" stroke="#16181d" stroke-width="1.8" stroke-linejoin="round"/>
+      <path d="M20 15.5v6.3" stroke="#16181d" stroke-width="1.1"/>
+      <rect x="11.5" y="37" width="17" height="3" rx="1" fill="url(#lm)" stroke="#0e0f13" stroke-width="1"/>
+      <path d="M15 40h10l-1.6 4.5h-6.8Z" fill="url(#lm)" stroke="#0e0f13" stroke-width="1" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="xmark" viewBox="0 0 10 10"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="#130f26" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  </defs>
+</svg>
+
+<div class="wrap">
+  <a href="index.html" style="display:inline-flex;color:var(--mute);text-decoration:none;font-weight:600;font-size:15px;margin-bottom:12px;min-height:32px;align-items:center">‹ All puzzles</a>
+  <h1>Lanterns</h1>
+  <p class="sub">Hang one lantern in every row, every column and every garden plot.</p>
+
+  <div class="game">
+    <div class="boardbox">
+      <div class="bar">
+        <span class="tagwrap"><span class="tag" id="label">Daily puzzle</span><button class="codecopy" id="codeCopy" hidden title="Copy this puzzle code">Copy code</button></span>
+        <span class="clock">
+          <span class="hintct" id="hintCt" hidden></span><span class="timer" id="timer" aria-live="off">0:00</span>
+          <button class="pausebtn" id="pause" aria-label="Pause" aria-pressed="false" title="Pause">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path id="pauseIcon" d="M5 3.5h3.5v13H5zM11.5 3.5H15v13h-3.5z"/></svg>
+          </button>
+          <button class="pausebtn iconbtn" id="undo" aria-label="Undo" title="Undo"><svg viewBox="0 0 20 20" aria-hidden="true"></svg></button>
+          <button class="pausebtn iconbtn" id="redo" aria-label="Redo" title="Redo"><svg viewBox="0 0 20 20" aria-hidden="true"></svg></button>
+          <button class="pausebtn iconbtn" id="clear" aria-label="Clear" title="Clear (no shortcut)"><svg viewBox="0 0 20 20" aria-hidden="true"></svg></button>
+        </span>
+      </div>
+      <div class="bw">
+        <div class="board" id="board" role="grid" aria-label="Puzzle board"></div>
+        <div class="startveil" id="startVeil" hidden><strong id="startTitle">Ready?</strong><p id="startInfo"></p><button class="primary" id="startBtn">Begin</button></div>
+        <div class="veil" id="veil" hidden><strong>Paused</strong><p>The board is hidden and the clock has stopped.</p><button class="primary" id="resume">Resume</button></div>
+      </div>
+      <div class="win" id="win" hidden>
+        <div><strong>All lit.</strong><p id="winText"></p></div>
+        <button class="primary" id="winNew">Next puzzle</button>
+      </div>
+    </div>
+
+    <div class="side">
+      <div class="panel">
+        <div class="btns">
+          <button id="check">Check</button>
+          <button id="hint">Hint</button>
+        </div>
+        <p class="hint" id="msg">Every puzzle has exactly one solution.</p>
+        <p class="keys" id="keysSlot"></p>
+      </div>
+
+      <details class="panel fold" data-fold="rules"><summary><h2>How to play</h2></summary>
+        <ol class="rules">
+          <li>Each row, column and coloured plot holds exactly one lantern.</li>
+          <li>Lanterns may not touch, not even at the corners.</li>
+          <li>Tap once to mark ×, twice for a lantern, three times to clear. Drag across cells to mark many ×.</li>
+        </ol>
+      </details>
+
+      <details class="panel fold" data-fold="new"><summary><h2>New puzzle</h2></summary>
+        <button id="daily" style="margin-bottom:12px">Today's 8×8</button>
+        <div class="sizes" id="sizes"></div>
+        <label class="tog" style="margin-top:14px"><input type="checkbox" id="auto"> Auto-mark cells a lantern rules out</label>
+      </details>
+
+      <details class="panel fold" data-fold="stats"><summary><h2>Stats</h2></summary>
+        <div class="stats" id="stats"></div>
+      </details>
+    </div>
+  </div>
+</div>
+
+<script src="common.js"></script>
+<script>
+{
+/*GEN*/
+function rng(seed){let s=Math.abs(Math.floor(seed))%2147483647;if(s<=0)s+=2147483646;return()=>(s=s*16807%2147483647)/2147483647}
+function shuffle(a,r){for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function nb(n,i){const y=Math.floor(i/n),x=i%n,o=[];if(y>0)o.push(i-n);if(y<n-1)o.push(i+n);if(x>0)o.push(i-1);if(x<n-1)o.push(i+1);return o}
+function placeLanterns(n,r){
+  const cols=Array(n),used=Array(n).fill(false);
+  const go=row=>{if(row===n)return true;for(const c of shuffle([...Array(n).keys()],r)){if(used[c])continue;if(row>0&&Math.abs(cols[row-1]-c)<=1)continue;cols[row]=c;used[c]=true;if(go(row+1))return true;used[c]=false}return false};
+  go(0);return cols;
+}
+function growPlots(n,cols,r){
+  const reg=Array(n*n).fill(-1);cols.forEach((c,i)=>{reg[i*n+c]=i});
+  let left=n*n-n;
+  while(left>0){
+    const cand=[];
+    for(let i=0;i<n*n;i++)if(reg[i]<0)for(const j of nb(n,i))if(reg[j]>=0)cand.push([i,reg[j]]);
+    const [i,g]=cand[Math.floor(r()*cand.length)];reg[i]=g;left--;
+  }
+  return reg;
+}
+function solve(n,reg,limit){
+  const sols=[];const col=Array(n).fill(false),rg=Array(n).fill(false),pos=Array(n);
+  const go=(row,pc)=>{
+    if(row===n){sols.push(pos.slice());return sols.length>=limit}
+    for(let c=0;c<n;c++){
+      const g=reg[row*n+c];
+      if(col[c]||rg[g]||Math.abs(c-pc)<=1)continue;
+      col[c]=rg[g]=true;pos[row]=c;
+      if(go(row+1,c))return true;
+      col[c]=rg[g]=false;
+    }
+    return false;
+  };
+  go(0,-9);return {count:sols.length,sols};
+}
+function connected(n,reg,g){
+  const cells=[];for(let i=0;i<n*n;i++)if(reg[i]===g)cells.push(i);
+  const seen=new Set([cells[0]]),q=[cells[0]];
+  while(q.length){const i=q.pop();for(const j of nb(n,i))if(reg[j]===g&&!seen.has(j)){seen.add(j);q.push(j)}}
+  return seen.size===cells.length;
+}
+/* break a rival solution by moving one of its lantern cells into a neighbouring plot */
+function repair(n,reg,cols,alt,r){
+  const cells=shuffle(alt.map((c,y)=>y*n+c).filter(i=>cols[Math.floor(i/n)]!==i%n),r);
+  for(const i of cells){
+    const A=reg[i];
+    for(const j of shuffle(nb(n,i),r)){
+      const B=reg[j];if(B===A)continue;
+      reg[i]=B;if(connected(n,reg,A))return true;reg[i]=A;
+    }
+  }
+  return false;
+}
+function generate(n,seed){
+  const r=rng(seed);
+  for(let t=0;t<200;t++){
+    const cols=placeLanterns(n,r),reg=growPlots(n,cols,r);
+    for(let k=0;k<n*n*2;k++){
+      const s=solve(n,reg,2);
+      if(s.count===1)return {n,reg,sol:cols,tries:t+1};
+      const alt=s.sols.find(p=>p.some((c,y)=>c!==cols[y]));
+      if(!repair(n,reg,cols,alt,r))break;
+    }
+  }
+  return null;
+}
+/*ENDGEN*/
+/*HINT*/
+/* logical hints: the easiest step from the board as it stands (never peeking at the answer).
+   marks: 0 open, 1 ×, 2 lantern. A square a lantern rules out counts as × even when it is not marked. */
+const PLOTN=['blue','pink','green','purple','yellow','teal','coral','olive','grey','mauve'];
+function lanternStep(P,marks,autoX){
+  const n=P.n,N=n*n,reg=P.reg,Y=i=>Math.floor(i/n),X=i=>i%n;
+  const hits=(i,j)=>i!==j&&(Y(i)===Y(j)||X(i)===X(j)||reg[i]===reg[j]||(Math.abs(Y(i)-Y(j))<=1&&Math.abs(X(i)-X(j))<=1));
+  const where=i=>`row ${Y(i)+1}, column ${X(i)+1}`;
+  const units=[];
+  for(let g=0;g<n;g++)units.push({name:`the ${PLOTN[g%PLOTN.length]} plot`,kind:'plot',cells:[...Array(N).keys()].filter(i=>reg[i]===g)});
+  for(let k=0;k<n;k++)units.push({name:`row ${k+1}`,kind:'row',k,cells:[...Array(n)].map((_,x)=>k*n+x)});
+  for(let k=0;k<n;k++)units.push({name:`column ${k+1}`,kind:'col',k,cells:[...Array(n)].map((_,y)=>y*n+k)});
+  const plots=units.slice(0,n),rows=units.slice(n,2*n),cols=units.slice(2*n);
+  /* state: 2 lantern, 1 ruled out, 0 open */
+  const stateOf=m=>{const s=m.map(v=>v===2?2:v===1?1:0);m.forEach((v,j)=>{if(v===2)for(let i=0;i<N;i++)if(s[i]===0&&hits(i,j))s[i]=1});return s};
+  const S=stateOf(marks);
+  const has=(u,s)=>u.cells.some(i=>s[i]===2),open=(u,s)=>u.cells.filter(i=>s[i]===0);
+  /* 1: squares a lantern rules out, when they are not shown as × yet */
+  if(!autoX)for(let j=0;j<N;j++){if(marks[j]!==2)continue;const t=[...Array(N).keys()].filter(i=>marks[i]===0&&hits(i,j));
+    if(t.length)return {tier:'ruled out',reason:[j],x:t,msg:`The lantern at ${where(j)} rules out the rest of its row, column and plot, and every square touching it.`}}
+  /* 2: a row, column or plot with one open square left */
+  for(const u of units){if(has(u,S))continue;const o=open(u,S);
+    if(o.length===1)return {tier:'last square',reason:u.cells,lantern:o[0],msg:`Only one square in ${u.name} can still hold its lantern.`}}
+  /* 3: groups of k plots squeezed into k rows (or columns), and k rows (or columns) squeezed into k plots */
+  const combos=(arr,k,f)=>{const pick=(s,c)=>{if(c.length===k)return f(c);for(let a=s;a<arr.length;a++){const r=pick(a+1,[...c,arr[a]]);if(r)return r}return null};return pick(0,[])};
+  const joinNames=a=>a.length<2?a[0]:a.slice(0,-1).join(', ')+' and '+a[a.length-1];
+  for(let k=1;k<=3;k++)for(const [A,B,line] of [[plots,rows,'row'],[plots,cols,'column'],[rows,plots,'plot'],[cols,plots,'plot']]){
+    const free=A.filter(u=>!has(u,S)&&open(u,S).length),lines=B.filter(u=>!has(u,S));
+    const r=combos(lines,k,ls=>{const inside=new Set(ls.flatMap(l=>l.cells));
+      const fit=free.filter(u=>open(u,S).every(i=>inside.has(i)));if(fit.length!==k)return null;
+      const own=new Set(fit.flatMap(u=>u.cells)),t=[...inside].filter(i=>S[i]===0&&!own.has(i));if(!t.length)return null;
+      const group=us=>us[0].kind==='plot'?'the '+joinNames(us.map(u=>u.name.replace(/^the | plot$/g,'')))+' plots':(us[0].kind==='row'?'rows ':'columns ')+joinNames(us.map(u=>u.k+1));
+      const an=fit.map(u=>u.name),ln=ls.map(u=>u.name);
+      const msg=k===1?`Every open square in ${an[0]} lies in ${ln[0]}, so ${ln[0]}'s lantern belongs to ${an[0]}; its other squares are empty.`
+        :`The open squares of ${group(fit)} all lie in ${group(ls)}, so those ${k} lanterns use up ${group(ls)}; their other squares are empty.`;
+      return {tier:k===1?'squeeze':'squeeze '+k,reason:[...fit.flatMap(u=>open(u,S))],x:t,msg}});
+    if(r)return r;
+    if(k===1){/* after the single squeezes: a square whose lantern would leave a row, column or plot with nowhere to go */
+      for(let c=0;c<N;c++){if(S[c]!==0)continue;
+        for(const u of units){if(has(u,S)||u.cells.includes(c))continue;const o=open(u,S);if(o.length&&o.every(i=>hits(i,c)))
+          {/* every open square that would do the same to this line or plot goes in one step */
+            const all=[...Array(N).keys()].filter(d=>S[d]===0&&!u.cells.includes(d)&&o.every(i=>hits(i,d)));
+            return {tier:'would empty',reason:o,x:all,msg:all.length>1?`A lantern on any of the ${all.length} gold squares would leave ${u.name} with no open square, so they stay empty.`:`A lantern at ${where(c)} would leave ${u.name} with no open square, so it stays empty.`}}}}}
+  }
+  /* 4: try a lantern (or an empty) in one square, follow the forced moves, and see whether something breaks */
+  const run=s0=>{const s=s0.slice();
+    for(let k=0;k<N;k++){
+      for(let i=0;i<N;i++)if(s[i]===2)for(let j=i+1;j<N;j++)if(s[j]===2&&hits(i,j))return `two lanterns would touch or share a line`;
+      for(const u of units){if(u.cells.filter(i=>s[i]===2).length>1)return `${u.name} would hold two lanterns`;if(!has(u,s)&&!open(u,s).length)return `${u.name} would have no place for its lantern`}
+      const u=units.find(u=>!has(u,s)&&open(u,s).length===1);if(!u)return null;
+      const i=open(u,s)[0];s[i]=2;for(let j=0;j<N;j++)if(s[j]===0&&hits(i,j))s[j]=1}
+    return null};
+  const cand=[...Array(N).keys()].filter(i=>S[i]===0);
+  for(const c of cand){const t=S.slice();t[c]=2;for(let j=0;j<N;j++)if(t[j]===0&&hits(c,j))t[j]=1;const br=run(t);
+    if(br)return {tier:'contradiction',reason:[],x:[c],msg:`If ${where(c)} held a lantern, then once the forced lanterns are placed, ${br}. So it stays empty.`}}
+  for(const c of cand){const t=S.slice();t[c]=1;const br=run(t);
+    if(br)return {tier:'contradiction',reason:[],lantern:c,msg:`If ${where(c)} were empty, then once the forced lanterns are placed, ${br}. So it holds a lantern.`}}
+  /* last resort */
+  const y=[...Array(n).keys()].find(y=>marks[y*n+P.sol[y]]!==2);if(y==null)return null;
+  return {tier:'reveal',reason:[],lantern:y*n+P.sol[y],msg:`No short step is open from here, so the lantern in row ${y+1} was placed.`}}
+/* ---- difficulty: solve from scratch with the hint steps (auto-mark on) and weigh the rules needed.
+   Stroll: last squares, single squeezes and at most 2 "would empty" steps. Walk: a squeeze of 2 lines or 3+ "would empty".
+   Jog: a squeeze of 3, a what-if, two or more squeezes of 2, or 7+ "would empty" steps. ---- */
+function rateLanterns(P){const n=P.n,marks=Array(n*n).fill(0);let we=0,s2=0;
+  for(let k=0;k<400;k++){if(marks.filter(v=>v===2).length===n)break;const h=lanternStep(P,marks,true);if(!h)break;
+    if(h.tier==='squeeze 3'||h.tier==='contradiction'||h.tier==='reveal')return 2;
+    if(h.tier==='would empty')we++;else if(h.tier==='squeeze 2')s2++;
+    if(s2>=2||we>=7)return 2;
+    if(h.lantern!=null)marks[h.lantern]=2;(h.x||[]).forEach(i=>marks[i]=1)}
+  return s2||we>=3?1:0}
+/* a puzzle for a wanted difficulty: a few candidates from the same random stream (fewer on big boards, which are slow to make) */
+function makeLanterns(n,r,want){const seedOf=()=>Math.floor(r()*2147483646)+1;
+  if(want==null||want<0)return generate(n,seedOf());
+  const k=n>=10?1:n===9?2:[3,4,6][want];let best=null;
+  for(let t=0;t<k;t++){const p=generate(n,seedOf());if(!p)continue;const d=rateLanterns(p);if(d===want)return p;
+    if(!best||Math.abs(d-want)<best.dist)best={p,dist:Math.abs(d-want)}}
+  return best&&best.p}
+/*ENDHINT*/
+
+const COLORS=['#86acdf','#e8a0b8','#97cd9d','#c6a8ea','#f1c787','#7fd0c8','#ec8f7a','#c2cc72','#aeb2c6','#e7b3e0'];
+const $=id=>document.getElementById(id);
+const boardEl=$('board');
+let fut=[],cur=0,kbd=false,P,marks,hist,elapsed,started,solved,label,seedUsed,autoX=false,tick=null,hints=0;
+const showHints=()=>{const e=$('hintCt');e.hidden=!hints;e.textContent=PZ.hintWord(hints)};
+let store={};try{store=JSON.parse(localStorage.getItem('lanterns')||'{}')}catch(e){}
+const save=()=>{try{localStorage.setItem('lanterns',JSON.stringify(store))}catch(e){}};
+const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+const todaySeed=()=>PZ.dayNum(PZ.playDate());
+const dayLabel=()=>(PZ.isPast()?'Earlier puzzle · ':'Daily puzzle · ')+PZ.playDate().toLocaleDateString(undefined,{month:'short',day:'numeric'})+' · 8×8';
+
+function start(data){
+  try{autoX=!!store.auto}catch(e){}
+  $('auto').checked=autoX;
+  if(PZ.isPast())data=null;
+  if(data&&data.P&&data.marks){P=data.P;marks=data.marks;hist=data.hist||[];fut=[];elapsed=data.elapsed||0;hints=data.hints||0;showHints();solved=!!data.solved;label=data.label;seedUsed=data.seed;started=elapsed>0}
+  else dailyPuzzle(true);
+  const pc=PZ.codeParam()&&PZ.readCode(PZ.codeParam());
+  buildSizes();render();runTimer();
+  if(pc&&pc.key==='lanterns'&&pc.lv>=0&&pc.lv<=4){randomPuzzle(pc.lv+6,pc.seed,pc.d);return}
+  if(!solved)wait(true,elapsed>0);
+}
+/* a random puzzle of size n, from a code's seed or a fresh one; sizes 6..10 are levels 1..5 */
+/* today's puzzle, labelled with its difficulty */
+function dailyPuzzle(quiet){const p=generate(8,todaySeed());newPuzzle(8,todaySeed(),dayLabel()+' · '+PZ.DIFF[rateLanterns(p)],quiet,p)}
+/* a random puzzle of size n, from a code's seed or a fresh one; sizes 6..10 are levels 1..5. want is the difficulty
+   (from a code, or the picker when null; -1 = any). Built behind the start veil, a few attempts at a time. */
+let build=0;
+async function randomPuzzle(n,raw,want){if(raw==null)raw=Math.floor(Math.random()*32**5);if(want==null)want=PZ.diffPref('lanterns');
+  const my=++build;wait(true);$('startTitle').textContent='Building…';$('startBtn').disabled=true;
+  $('startInfo').textContent=want>=0?`Looking for a ${PZ.DIFF[want]} ${n}×${n} puzzle`:`A ${n}×${n} puzzle`;
+  await new Promise(r=>setTimeout(r,30));
+  const got=await PZ.buildPuzzle(makeLanterns,rateLanterns,n,raw,want);if(my!==build)return;/* a newer puzzle was asked for meanwhile */
+  const c=PZ.makeCode('lanterns',n-6,got.d,raw);newPuzzle(n,raw+1,`Puzzle ${c} · ${n}×${n} · ${PZ.DIFF[got.d]}`,false,got.p);buildSizes();
+  if(want>=0&&got.d!==want)$('startInfo').textContent+=` (no ${PZ.DIFF[want]} one turned up, so this is the closest)`;
+  return c}
+const codeOf=()=>{const m=/^Puzzle (\S+)/.exec(label||'');return m?m[1]:null};
+function newPuzzle(n,seed,lbl,quiet,p){
+  build++;P=p||generate(n,seed);marks=Array(n*n).fill(0);hist=[];fut=[];cur=0;kbd=false;elapsed=0;started=false;solved=false;label=lbl;seedUsed=seed;hints=0;showHints();
+  setPaused(false);wait(true);
+  if(!quiet){render();runTimer()}
+}
+let paused=false,waiting=false;
+/* the board waits, blurred, behind Begin (or Continue for a saved game); the clock starts when the player does */
+function wait(on,resume){waiting=on;paused=on;boardEl.classList.toggle('waiting',on);$('startVeil').hidden=!on;
+  if(on){$('startBtn').disabled=false;$('startTitle').textContent=resume?'Welcome back':'Ready?';$('startBtn').textContent=resume?'Continue':'Begin';$('startInfo').textContent=label||''}}
+function setPaused(v){
+  paused=!!v&&!solved;
+  $('veil').hidden=!paused;boardEl.style.visibility=paused?'hidden':'';
+  $('pauseIcon').setAttribute('d',paused?'M6 3.5l10 6.5-10 6.5z':'M5 3.5h3.5v13H5zM11.5 3.5H15v13h-3.5z');
+  $('pause').setAttribute('aria-pressed',paused);$('pause').setAttribute('aria-label',paused?'Resume':'Pause');$('pause').title=paused?'Resume':'Pause';
+  $('timer').style.opacity=paused?.5:'';
+}
+function buildSizes(){
+  $('sizes').innerHTML=[6,7,8,9,10].map(n=>`<button data-n="${n}" aria-pressed="${!label.startsWith('Daily')&&!label.startsWith('Earlier')&&P.n===n}">${n}×${n}</button>`).join('')+PZ.diffPicker('lanterns')+PZ.dayPicker()+PZ.codeBox();
+}
+function runTimer(){
+  clearInterval(tick);
+  tick=setInterval(()=>{if(started&&!solved&&!paused){elapsed++;$('timer').textContent=fmt(elapsed)}},1000);
+}
+function implied(){
+  const n=P.n,out=new Set();
+  marks.forEach((m,i)=>{if(m!==2)return;const y=Math.floor(i/n),x=i%n,g=P.reg[i];
+    for(let j=0;j<n*n;j++){if(j===i)continue;const yy=Math.floor(j/n),xx=j%n;
+      if(yy===y||xx===x||P.reg[j]===g||(Math.abs(yy-y)<=1&&Math.abs(xx-x)<=1))out.add(j)}});
+  return out;
+}
+function conflicts(){
+  const n=P.n,bad=new Set(),L=[];marks.forEach((m,i)=>{if(m===2)L.push(i)});
+  for(let a=0;a<L.length;a++)for(let b=a+1;b<L.length;b++){
+    const i=L[a],j=L[b],y1=Math.floor(i/n),x1=i%n,y2=Math.floor(j/n),x2=j%n;
+    if(y1===y2||x1===x2||P.reg[i]===P.reg[j]||(Math.abs(y1-y2)<=1&&Math.abs(x1-x2)<=1)){bad.add(i);bad.add(j)}
+  }
+  return {bad,count:L.length};
+}
+function render(){
+  const n=P.n,reg=P.reg,{bad,count}=conflicts(),imp=autoX?implied():new Set();
+  boardEl.style.gridTemplateColumns=`repeat(${n},minmax(0,1fr))`;
+  boardEl.style.gridTemplateRows=`repeat(${n},minmax(0,1fr))`;
+  boardEl.classList.toggle('won',solved);
+  const T=n>8?2.5:3;
+  boardEl.innerHTML=reg.map((g,i)=>{
+    const y=Math.floor(i/n),x=i%n;
+    const bt=y>0&&reg[i-n]!==g?T:(y>0?.5:0),bl=x>0&&reg[i-1]!==g?T:(x>0?.5:0);
+    const m=marks[i];
+    let inner='';
+    if(m===2)inner='<svg class="lan" viewBox="0 0 40 48"><use href="#lantern"/></svg>';
+    else if(m===1)inner='<svg class="x" viewBox="0 0 10 10"><use href="#xmark"/></svg>';
+    else if(imp.has(i))inner='<svg class="x auto" viewBox="0 0 10 10"><use href="#xmark"/></svg>';
+    const state=m===2?'lantern':m===1?'marked':'empty';
+    return `<div class="cell${bad.has(i)?' bad':''}${kbd&&i===cur?' kcur':''}" role="gridcell" data-i="${i}" aria-label="Row ${y+1} column ${x+1}, ${state}" style="background:${COLORS[g%COLORS.length]};border-top-width:${bt}px;border-left-width:${bl}px">${inner}</div>`;
+  }).join('');
+  $('label').textContent=label;$('codeCopy').hidden=!codeOf();
+  $('timer').textContent=fmt(elapsed);
+  if(!solved&&count===n&&bad.size===0){solved=true;onWin()}
+  $('win').hidden=!solved;
+  $('undo').disabled=!hist.length;$('redo').disabled=!fut.length;
+  renderStats();
+}
+function renderStats(){
+  const b=store.best||{},s=store.solved||0;
+  $('stats').innerHTML=`<div class="stat"><b>${s}</b><span>Puzzles solved</span></div>`+
+    [6,8,10].map(n=>`<div class="stat"><b>${b[n]!=null?fmt(b[n]):'–'}</b><span>Best ${n}×${n}</span></div>`).join('');
+}
+function onWin(){
+  boardEl.classList.add('won');
+  store.solved=(store.solved||0)+1;store.best=store.best||{};
+  /* best times count only solves made without hints */
+  const prev=store.best[P.n],rec=!hints&&(prev==null||elapsed<prev);
+  if(rec)store.best[P.n]=elapsed;
+  const isDay=label.startsWith('Daily')||label.startsWith('Earlier');
+  if(isDay&&PZ.isPast()){store.past=store.past||{};store.pastHints=store.pastHints||{};const k=todaySeed(),ph=store.pastHints[k]||0;if(store.past[k]==null||hints<ph||(hints===ph&&elapsed<store.past[k])){store.past[k]=elapsed;store.pastHints[k]=hints}}
+  else if(isDay){store.daily=PZ.dayNum(new Date());store.dailyTime=elapsed;store.dailyHints=hints}save();
+  if(isDay)PZ.setNext($('winNew'),'lanterns');else{$('winNew').textContent='Next puzzle';$('winNew').onclick=randomNext}
+  $('winText').textContent=`${P.n}×${P.n} in ${fmt(elapsed)}`+(hints?` with ${PZ.hintWord(hints)}`+(prev!=null?` · best without hints ${fmt(prev)}`:''):rec?' · no hints · a new best':` · no hints · best ${fmt(prev)}`);
+}
+function setMark(i,v){
+  if(solved||paused||marks[i]===v)return false;
+  hist.push([i,marks[i]]);fut=[];marks[i]=v;started=true;return true;
+}
+function say(t){$('msg').textContent=t}
+
+/* pointer: tap cycles, drag paints × on empty cells */
+let down=null;
+const cellAt=(x,y)=>{const el=document.elementFromPoint(x,y);return el&&el.closest?el.closest('.cell'):null};
+boardEl.addEventListener('pointerdown',e=>{
+  const c=e.target.closest('.cell');if(!c||solved)return;cur=+c.dataset.i;kbd=false;
+  e.preventDefault();down={i:+c.dataset.i,drag:false,seen:new Set([+c.dataset.i]),batch:hist.length};
+});
+window.addEventListener('pointermove',e=>{
+  if(!down)return;const c=cellAt(e.clientX,e.clientY);if(!c)return;const i=+c.dataset.i;
+  if(down.seen.has(i))return;
+  if(!down.drag){down.drag=true;if(marks[down.i]===0)setMark(down.i,1)}
+  down.seen.add(i);if(marks[i]===0)setMark(i,1);render();
+});
+window.addEventListener('pointerup',()=>{
+  if(!down)return;
+  if(!down.drag){const i=down.i;setMark(i,(marks[i]+1)%3)}
+  else if(hist.length>down.batch+1){const grp=hist.splice(down.batch);hist.push({group:grp})}
+  down=null;render();
+});
+boardEl.addEventListener('pointercancel',()=>{down=null});
+
+$('pause').onclick=()=>{if(!waiting)setPaused(!paused)};
+$('startBtn').onclick=()=>{wait(false);if(!solved)started=true};
+$('resume').onclick=()=>setPaused(false);
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&started&&!solved&&!waiting)setPaused(true)});
+/* history entries are [cell, previous value] or {group:[...]}; applying one returns its inverse for the other stack */
+function applyEntry(h){const g=h.group||[h],inv={group:g.map(([i])=>[i,marks[i]])};
+  for(let k=g.length-1;k>=0;k--){const [i,v]=g[k];marks[i]=v}return inv}
+$('undo').onclick=()=>{
+  if(solved||paused||waiting||!hist.length)return;
+  fut.push(applyEntry(hist.pop()));PZ.unflash();render();
+};
+$('redo').onclick=()=>{
+  if(solved||paused||waiting||!fut.length)return;
+  hist.push(applyEntry(fut.pop()));PZ.unflash();render();
+};
+$('clear').onclick=()=>{
+  if(solved||paused||!marks.some(m=>m))return;
+  hist.push({group:marks.map((v,i)=>[i,v]).filter(p=>p[1])});fut=[];marks=marks.map(()=>0);render();say('Board cleared. Undo brings it back.');
+};
+/* Check points out wrong lanterns and × marks in red; it is free and never counts as a hint */
+$('check').onclick=()=>{
+  if(solved||paused||waiting)return;
+  const n=P.n,bad=[];marks.forEach((m,i)=>{const on=P.sol[Math.floor(i/n)]===i%n;if((m===2&&!on)||(m===1&&on))bad.push(i)});
+  const wrong=marks.reduce((a,m,i)=>a+(m===2&&P.sol[Math.floor(i/n)]!==i%n?1:0),0);
+  const xWrong=marks.reduce((a,m,i)=>a+(m===1&&P.sol[Math.floor(i/n)]===i%n?1:0),0);
+  say(wrong+xWrong===0?'No mistakes so far.':`${wrong} lantern${wrong===1?'':'s'} and ${xWrong} × mark${xWrong===1?'':'s'} are in the wrong place.`);
+  if(bad.length)PZ.flash(geo(),[],[],bad);else PZ.unflash();
+};
+/* board geometry for the hint overlay: the grid sits inside the board's border */
+const geo=()=>{const bx=boardEl.clientLeft/boardEl.offsetWidth,by=boardEl.clientTop/boardEl.offsetHeight;return {el:boardEl,n:P.n,box:[bx,by,1-bx,1-by]}};
+$('hint').onclick=()=>{
+  if(solved||paused)return;const n=P.n,grp=[],onSol=i=>P.sol[Math.floor(i/n)]===i%n;
+  const done=(msg,reason,target)=>{if(grp.length){hist.push({group:grp});fut=[]}started=true;hints++;showHints();render();say(msg);PZ.flash(geo(),reason,target)};
+  /* wrong marks first */
+  const wrong=[];marks.forEach((m,i)=>{if((m===2&&!onSol(i))||(m===1&&onSol(i)))wrong.push(i)});
+  if(wrong.length){wrong.forEach(i=>{grp.push([i,marks[i]]);marks[i]=0});done(`Removed ${wrong.length} wrong mark${wrong.length>1?'s':''}.`,[],wrong);return}
+  const h=lanternStep(P,marks,autoX);if(!h)return;
+  if(h.lantern!=null){if(!onSol(h.lantern))console.warn('Lanterns hint disagrees with the solution',h);grp.push([h.lantern,marks[h.lantern]]);marks[h.lantern]=2}
+  (h.x||[]).forEach(i=>{if(onSol(i))console.warn('Lanterns hint disagrees with the solution',h);grp.push([i,marks[i]]);marks[i]=1});
+  done(h.msg,h.reason,h.lantern!=null?[h.lantern]:h.x);
+};
+$('auto').onchange=e=>{autoX=e.target.checked;store.auto=autoX;save();render()};
+$('sizes').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.df!=null){PZ.setDiffPref('lanterns',+b.dataset.df);buildSizes();return}
+  if(!b.dataset.n)return;randomPuzzle(+b.dataset.n);say('Every puzzle has exactly one solution.')};
+$('sizes').onsubmit=e=>{e.preventDefault();const v=$('codeIn').value.trim();if(!v)return;
+  const r=PZ.openCode(v,'lanterns',c=>{if(c.lv<0||c.lv>4)return 'That code was not recognised. Check it for typos.';randomPuzzle(c.lv+6,c.seed,c.d);say('Every puzzle has exactly one solution.');return ''});if(r)say(r)};
+$('codeCopy').onclick=async()=>{const c=codeOf();if(!c)return;say(await PZ.copyText(c)?`Copied ${c}. Anyone can enter it under New puzzle to play this exact puzzle.`:`This puzzle's code is ${c}.`)};
+/* printable card of the current puzzle: thick lines mark the plots */
+function printIt(){const n=P.n,S=PZ.S;
+  return PZ.sheet({title:'Lanterns',label,svg:PZ.prSvg(n*S,n*S,PZ.prGrid(n,n,(a,c)=>P.reg[a]!==P.reg[c])),
+    rules:['Place one lantern in every row, every column and every outlined plot.','Lanterns never touch, not even at a corner.','Tip: mark squares that cannot hold a lantern with a dot.']})}
+window.PZ_SHEET=printIt;
+$('daily').onclick=()=>{dailyPuzzle();buildSizes()};
+function randomNext(){randomPuzzle(P.n)}
+/* icons, shortcut line and collapsible panels, matching the shared page shell */
+for(const id of ['undo','redo','clear'])$(id).querySelector('svg').innerHTML=PZ.ICON[id];
+{const mod=/Mac|iPhone|iPad/.test(navigator.platform||'')?'⌘':'Ctrl+';$('undo').title=`Undo (${mod}Z)`;$('redo').title=`Redo (${mod}⇧Z)`}
+$('keysSlot').outerHTML=PZ.shortcuts('<kbd>←↑↓→</kbd> move · <kbd>Space</kbd> cycle');
+{let o={};try{o=JSON.parse(localStorage.getItem('pz-fold')||'{}')}catch(e){}
+  document.querySelectorAll('details[data-fold]').forEach(d=>{if(o[d.dataset.fold])d.open=true;
+    d.addEventListener('toggle',()=>{let v={};try{v=JSON.parse(localStorage.getItem('pz-fold')||'{}')}catch(e){}v[d.dataset.fold]=d.open;try{localStorage.setItem('pz-fold',JSON.stringify(v))}catch(e){}})})}
+/* keys: ⌘/Ctrl+Z undo, ⌘/Ctrl+⇧Z or Ctrl+Y redo, H hint, C check, arrows move the cursor, Space cycles a square */
+document.addEventListener('keydown',e=>{
+  const t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.isContentEditable))return;
+  const click=id=>{const b=$(id);if(b&&!b.disabled){e.preventDefault();b.click()}};
+  const k=e.key.toLowerCase();
+  if((e.metaKey||e.ctrlKey)&&!e.altKey){if(k==='z')click(e.shiftKey?'redo':'undo');else if(k==='y')click('redo');return}
+  if(e.altKey||e.metaKey||e.ctrlKey)return;
+  if(k==='h'){click('hint');return}if(k==='c'){click('check');return}
+  if(solved||paused||waiting||!P)return;
+  const n=P.n,d={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];
+  if(d){e.preventDefault();const x=Math.min(n-1,Math.max(0,cur%n+d[0])),y=Math.min(n-1,Math.max(0,Math.floor(cur/n)+d[1]));cur=y*n+x;kbd=true;render();return}
+  if(e.key===' '){e.preventDefault();kbd=true;setMark(cur,(marks[cur]+1)%3);render()}
+});
+$('winNew').onclick=randomNext;
+
+window.claude?.hot?.snapshot?.(()=>({P,marks,hist,elapsed,hints,solved,label,seed:seedUsed}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+
+<script src="legal.js"></script>
+</body></html>

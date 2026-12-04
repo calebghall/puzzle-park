@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Flower Patch Puzzle</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,800&family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="common.css">
+<style>
+#qb{cursor:crosshair;background-color:#2a2350;background-image:linear-gradient(#0f0c1f 1px,transparent 1px),linear-gradient(90deg,#0f0c1f 1px,transparent 1px)}
+.patch{position:absolute;border-radius:9px;border:2px solid rgba(15,12,31,.55);transition:opacity .15s}
+/* a small scattered-flower print on every laid patch */
+.patch:not(.bad){background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44'%3E%3Cg transform='scale(1.7)'%3E%3Cg fill='%23fff' fill-opacity='.45'%3E%3Ccircle cx='7' cy='4.6' r='2.2'/%3E%3Ccircle cx='9.3' cy='6.3' r='2.2'/%3E%3Ccircle cx='8.4' cy='9' r='2.2'/%3E%3Ccircle cx='5.6' cy='9' r='2.2'/%3E%3Ccircle cx='4.7' cy='6.3' r='2.2'/%3E%3Ccircle cx='20' cy='19' r='1.3'/%3E%3Ccircle cx='22' cy='20.4' r='1.3'/%3E%3Ccircle cx='21.2' cy='22.6' r='1.3'/%3E%3Ccircle cx='18.8' cy='22.6' r='1.3'/%3E%3Ccircle cx='18' cy='20.4' r='1.3'/%3E%3C/g%3E%3Cg fill='%23fff3c4'%3E%3Ccircle cx='7' cy='7' r='1.4'/%3E%3Ccircle cx='20' cy='21' r='.9'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");background-size:44px 44px}
+.patch.bad{background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.35) 0 5px,transparent 5px 11px)!important;border-style:dashed;opacity:.75}
+.ghost{position:absolute;border-radius:9px;border:3px dashed var(--amber);background:rgba(255,195,90,.14);pointer-events:none;display:grid;place-items:center;font:800 clamp(13px,2.4vw,17px) Figtree,sans-serif;color:var(--amber)}
+.clue{position:absolute;display:grid;place-items:center;pointer-events:none}
+.clue span{width:58%;height:58%;border-radius:7px;border:2px solid #17132b;display:grid;place-items:center;background:#f6efe2;color:#17132b;font:800 clamp(14px,3.4vw,24px)/1 Figtree,sans-serif;box-shadow:0 2px 0 rgba(0,0,0,.35)}
+.clue.done span{background:#17132b;color:#f6efe2;border-color:#f6efe2}
+.clue.wide span{width:76%;height:44%}
+.clue.tall span{width:44%;height:76%}
+.clue.rect span{width:62%;height:62%;border-radius:7px;position:relative;background:transparent;border:0;box-shadow:none}
+.clue.rect span::before,.clue.rect span::after{content:'';position:absolute;border:2px solid #17132b;border-radius:6px;background:#f6efe2;box-shadow:0 2px 0 rgba(0,0,0,.35);z-index:-1}
+.clue.rect span::before{inset:22% -12%}
+.clue.rect span::after{inset:-12% 22%;background:transparent;box-shadow:none;border-style:dashed;border-color:#f6efe2}
+.clue.rect span{isolation:isolate}
+.clue.rect.done span::before{background:#17132b;border-color:#f6efe2}.clue.rect.done span::after{border-color:#f6efe2}.clue.rect.done span{color:#f6efe2}
+</style></head>
+<body>
+<script src="common.js"></script>
+<script>
+{
+/*GEN*/
+function partition(n,r,maxA){
+  const own=Array(n*n).fill(-1),rects=[];
+  for(let i=0;i<n*n;i++){
+    if(own[i]>=0)continue;const y=Math.floor(i/n),x=i%n,opts=[];
+    for(let h=1;y+h<=n;h++){
+      let wmax=0;while(x+wmax<n&&own[(y+h-1)*n+x+wmax]<0)wmax++;
+      for(let w=1;w<=wmax;w++){const a=w*h;if(a<2||a>maxA)continue;let ok=true;for(let yy=y;yy<y+h&&ok;yy++)for(let xx=x;xx<x+w;xx++)if(own[yy*n+xx]>=0){ok=false;break}if(ok)opts.push([w,h])}
+      if(!wmax)break;
+    }
+    if(!opts.length)return null;
+    const wts=opts.map(([w,h])=>{const a=w*h;return (a>=3&&a<=6?3:1)*(w===1&&h>3||h===1&&w>3?.4:1)});
+    let t=r()*wts.reduce((a,b)=>a+b,0),k=0;while((t-=wts[k])>0)k++;
+    const [w,h]=opts[k];
+    for(let yy=y;yy<y+h;yy++)for(let xx=x;xx<x+w;xx++)own[yy*n+xx]=rects.length;
+    rects.push({x,y,w,h});
+  }
+  return rects;
+}
+const shapeOf=(w,h)=>w===h?'square':w>h?'wide':'tall';
+/* 'rect' clues accept any non-square patch, wide or tall */
+const fits=(sh,w,h)=>sh==='rect'?w!==h:shapeOf(w,h)===sh;
+function candidates(n,clues,maxA){
+  const at=new Map(clues.map((c,k)=>[c.i,k])),byTL=[...Array(n*n)].map(()=>[]);
+  clues.forEach((c,k)=>{const cy=Math.floor(c.i/n),cx=c.i%n,dims=[];
+    for(let h=1;h<=n;h++)for(let w=1;w<=n;w++){const a=w*h;if(c.a!=null?a!==c.a:a>maxA)continue;if(fits(c.sh,w,h))dims.push([w,h])}
+    for(const [w,h] of dims){
+      for(let y=cy-h+1;y<=cy;y++)for(let x=cx-w+1;x<=cx;x++){
+        if(y<0||x<0||y+h>n||x+w>n)continue;let ok=true;
+        for(let yy=y;yy<y+h&&ok;yy++)for(let xx=x;xx<x+w;xx++){const j=yy*n+xx;if(j!==c.i&&at.has(j)){ok=false;break}}
+        if(ok)byTL[y*n+x].push({k,x,y,w,h});
+      }}});
+  return byTL;
+}
+function solveQ(n,clues,lim,maxA){
+  const byTL=candidates(n,clues,maxA||12),cov=new Uint8Array(n*n),used=new Uint8Array(clues.length),cur=[],sols=[];
+  const go=from=>{
+    let u=from;while(u<n*n&&cov[u])u++;
+    if(u===n*n){sols.push(cur.slice());return sols.length>=lim}
+    for(const R of byTL[u]){
+      if(used[R.k])continue;let ok=true;
+      for(let yy=R.y;yy<R.y+R.h&&ok;yy++)for(let xx=R.x;xx<R.x+R.w;xx++)if(cov[yy*n+xx]){ok=false;break}
+      if(!ok)continue;
+      const set=v=>{for(let yy=R.y;yy<R.y+R.h;yy++)for(let xx=R.x;xx<R.x+R.w;xx++)cov[yy*n+xx]=v};
+      set(1);used[R.k]=1;cur.push(R);
+      if(go(u+1))return true;
+      set(0);used[R.k]=0;cur.pop();
+    }
+    return false;
+  };
+  go(0);return sols;
+}
+/* ph, pr: how often a clue hides its size or shows only 'any non-square'; harder puzzles hide more */
+function makeFlowerPatch(n,maxA,r,ph=.45,pr=.4){
+  for(let t=0;t<3000;t++){
+    const rects=partition(n,r,maxA);if(!rects)continue;
+    /* every clue shows its patch's shape; some hide the size */
+    const clues=rects.map(R=>({i:(R.y+Math.floor(r()*R.h))*n+R.x+Math.floor(r()*R.w),area:R.w*R.h,a:R.w*R.h,sh:shapeOf(R.w,R.h)}));
+    if(solveQ(n,clues,2,maxA).length!==1)continue;
+    for(const c of PZ.shuffle(clues.slice(),r)){if(r()<ph){c.a=null;if(solveQ(n,clues,2,maxA).length!==1)c.a=c.area}}
+    for(const c of PZ.shuffle(clues.filter(c=>c.sh!=='square'),r)){if(r()<pr){const o=c.sh;c.sh='rect';if(solveQ(n,clues,2,maxA).length!==1)c.sh=o}}
+    return {n,rects,clues,tries:t+1};
+  }
+  return null;
+}
+/* ---- logical hints: the easiest deduction from the laid patches (all assumed correct) ----
+   Each open clue keeps a list of rectangles that still fit. Rules, easiest first:
+   1 a clue with one rectangle left; 2 a square only one clue can reach (that clue must cover it);
+   3 squares every rectangle of a clue covers belong to it, so no other clue may use them;
+   4 a rectangle that would leave another clue no room, or strand a square, is ruled out;
+   5 (contradiction) a rectangle that leads to a dead end after rules 1-4 is ruled out.
+   Returns {k, R:{x,y,w,h}, rule, cells} or null. */
+function flowerPatchStep(n,clues,maxA,laid){
+  const N=n*n,K=clues.length,cellsOf=R=>{const o=[];for(let y=R.y;y<R.y+R.h;y++)for(let x=R.x;x<R.x+R.w;x++)o.push(y*n+x);return o};
+  const S={cov:new Uint8Array(N),done:new Set(),cand:clues.map(()=>[]),why:clues.map(()=>({rule:1,cells:[]}))};
+  for(const R of laid){cellsOf(R).forEach(i=>S.cov[i]=1);clues.forEach((c,k)=>{const y=Math.floor(c.i/n),x=c.i%n;if(x>=R.x&&x<R.x+R.w&&y>=R.y&&y<R.y+R.h)S.done.add(k)})}
+  candidates(n,clues,maxA).forEach(l=>l.forEach(R=>{if(S.done.has(R.k))return;const cs=cellsOf(R);if(cs.some(i=>S.cov[i]))return;S.cand[R.k].push({x:R.x,y:R.y,w:R.w,h:R.h,cs})}));
+  const note=(S,k,rule,cells)=>{const w=S.why[k];w.rule=Math.max(w.rule,rule);w.cells.push(...cells)};
+  const settle=(S,k,R)=>{S.done.add(k);R.cs.forEach(i=>S.cov[i]=1);const b=new Set(R.cs);for(let j=0;j<K;j++)if(!S.done.has(j))S.cand[j]=S.cand[j].filter(P=>!P.cs.some(i=>b.has(i)))};
+  const clone=S=>({cov:S.cov.slice(),done:new Set(S.done),cand:S.cand.map(a=>a.slice()),why:S.why.map(w=>({rule:w.rule,cells:w.cells.slice()}))});
+  function prop(S,sim){
+    for(let guard=0;guard<2000;guard++){
+      let ch=false;
+      for(let k=0;k<K;k++){if(S.done.has(k))continue;const L=S.cand[k].length;
+        if(!L)return {dead:true};
+        if(L===1){if(!sim)return {k,R:S.cand[k][0]};settle(S,k,S.cand[k][0]);ch=true}}
+      if(ch)continue;
+      if(S.done.size===K)return {full:true};
+      const own=[...Array(N)].map(()=>[]);
+      for(let k=0;k<K;k++)if(!S.done.has(k))for(const R of S.cand[k])for(const i of R.cs){const o=own[i];if(o[o.length-1]!==k)o.push(k)}
+      for(let u=0;u<N;u++){if(S.cov[u])continue;const o=own[u];if(!o.length)return {dead:true};
+        if(o.length===1){const k=o[0],keep=S.cand[k].filter(R=>R.cs.includes(u));if(keep.length<S.cand[k].length){S.cand[k]=keep;note(S,k,2,[u]);ch=true}}}
+      if(ch)continue;
+      for(let k=0;k<K;k++){if(S.done.has(k))continue;const cs=S.cand[k],core=cs[0].cs.filter(i=>cs.every(R=>R.cs.includes(i)));if(!core.length)continue;const cb=new Set(core);
+        for(let j=0;j<K;j++){if(j===k||S.done.has(j))continue;const keep=S.cand[j].filter(R=>!R.cs.some(i=>cb.has(i)));
+          if(keep.length<S.cand[j].length){S.cand[j]=keep;note(S,j,3,[clues[k].i,...core]);ch=true}}}
+      if(ch)continue;
+      for(let k=0;k<K;k++){if(S.done.has(k))continue;const blkOf=new Map();
+        const keep=S.cand[k].filter(R=>{const b=new Set(R.cs);
+          for(let j=0;j<K;j++){if(j===k||S.done.has(j))continue;if(S.cand[j].every(P=>P.cs.some(i=>b.has(i)))){blkOf.set(R,clues[j].i);return false}}
+          for(let u=0;u<N;u++){if(S.cov[u]||b.has(u))continue;if(!own[u].some(j=>j!==k&&S.cand[j].some(P=>P.cs.includes(u)&&!P.cs.some(i=>b.has(i))))){blkOf.set(R,u);return false}}
+          return true});
+        if(keep.length<S.cand[k].length){S.cand[k]=keep;note(S,k,4,[...blkOf.values()]);ch=true}}
+      if(!ch)return {stuck:true};
+    }
+    return {stuck:true};
+  }
+  const out=r=>({k:r.k,R:{x:r.R.x,y:r.R.y,w:r.R.w,h:r.R.h},rule:S.why[r.k].rule,cells:[...new Set(S.why[r.k].cells)]});
+  for(let round=0;round<40;round++){
+    const r=prop(S,false);if(r.k!=null)return out(r);if(!r.stuck)return null;
+    /* contradiction: try each rectangle of the tightest clues; drop any that dead-ends */
+    let cut=false;
+    const order=[...Array(K).keys()].filter(k=>!S.done.has(k)).sort((a,b)=>S.cand[a].length-S.cand[b].length);
+    for(const k of order){
+      const keep=S.cand[k].filter(R=>{const T=clone(S);settle(T,k,R);return !prop(T,true).dead});
+      if(keep.length<S.cand[k].length){S.cand[k]=keep;note(S,k,5,[]);cut=true;break}
+    }
+    if(!cut)return null;
+  }
+  return null;
+}
+/* ---- difficulty: solve with the hint rules from an empty board.
+   Stroll: at most a quarter of patches need more than "only one rectangle fits", and nothing deeper than rule 2.
+   Jog: rule 3+ (shared squares, look-ahead or contradiction) is needed, or 60% or more of patches need rule 2+.
+   Walk: everything between. 0 Stroll, 1 Walk, 2 Jog. */
+const FLOWER_PATCH_BIAS=[[.15,.1],[.45,.4],[.85,.8]];
+function rateFlowerPatch(Q){const laid=[];let hard=0,deep=false;
+  for(let g=0;g<200;g++){const s=flowerPatchStep(Q.n,Q.clues,Q.maxA,laid);if(!s)break;if(s.rule>=2)hard++;if(s.rule>=3)deep=true;laid.push(s.R)}
+  const f=hard/Q.clues.length;return deep||f>=.6?2:f<=.25?0:1}
+/*ENDGEN*/
+
+const COLORS=['#86acdf','#e8a0b8','#97cd9d','#c6a8ea','#f1c787','#7fd0c8','#ec8f7a','#c2cc72','#aeb2c6','#e7b3e0'];
+let Q,patches=[],hist=[],redo=[],anchor=-1,hover=-1,moved=false,colorSeq=0,cur=0,kA=-1,kbd=false;
+/* every new move clears the redo stack */
+const push=p=>{hist.push(p);redo=[]};
+const $=PZ.$;
+const C=PZ.boot({
+  key:'flower-patch',title:'Flower Patch',
+  sub:'Cut the grid into rectangles, each holding one number equal to its size.',
+  stage:'<div class="board" id="qb" role="application" aria-label="Flower patch board"><div id="ql"></div><div id="qg"></div><div id="qc"></div></div>',
+  rules:['Drag from corner to corner to lay a rectangular patch.','Each patch covers exactly one clue. The number is how many squares it holds; a clue with no number can be any size.','A clue\u2019s outline gives the patch\u2019s shape: square, wide or tall. A crossed outline means any non-square rectangle, wide or tall. Cover every square with no overlaps; tap a patch to remove it.'],
+  buttons:[['undo','Undo'],['clear','Clear'],['hint','Hint']],
+  keys:'<kbd>←↑↓→</kbd> move · <kbd>Space</kbd> start, then plant a patch · <kbd>Esc</kbd> cancel',
+  levels:[{name:'5×5',n:5,maxA:6},{name:'6×6',n:6,maxA:8},{name:'7×7',n:7,maxA:9},{name:'8×8',n:8,maxA:10}],daily:1,
+  intro:'Every puzzle has exactly one solution.',
+  print:()=>printIt(),
+  /* make builds a puzzle (want biases how many clues hide their size), rate grades it, use puts it on the board */
+  make:(lvl,r,want)=>{const b=FLOWER_PATCH_BIAS[want==null||want<0?1:want],q=makeFlowerPatch(lvl.n,lvl.maxA,r,b[0],b[1]);if(q)q.maxA=lvl.maxA;return q},
+  rate:p=>rateFlowerPatch(p),
+  use:p=>{Q=p;patches=[];hist=[];redo=[];colorSeq=0;cur=0;kA=-1;kbd=false;render()}
+});
+const pct=v=>(v/Q.n*100)+'%';
+const box=R=>`left:${pct(R.x)};top:${pct(R.y)};width:${pct(R.w)};height:${pct(R.h)}`;
+const inside=(R,i)=>{const y=Math.floor(i/Q.n),x=i%Q.n;return x>=R.x&&x<R.x+R.w&&y>=R.y&&y<R.y+R.h};
+const overlap=(A,B)=>A.x<B.x+B.w&&B.x<A.x+A.w&&A.y<B.y+B.h&&B.y<A.y+A.h;
+const valid=R=>{const cs=Q.clues.filter(c=>inside(R,c.i));return cs.length===1&&cs[0].area===R.w*R.h&&fits(cs[0].sh,R.w,R.h)};
+const rectOf=(a,b)=>{const n=Q.n,x1=Math.min(a%n,b%n),x2=Math.max(a%n,b%n),y1=Math.min(Math.floor(a/n),Math.floor(b/n)),y2=Math.max(Math.floor(a/n),Math.floor(b/n));return {x:x1,y:y1,w:x2-x1+1,h:y2-y1+1}};
+function render(){
+  const n=Q.n,qb=$('qb');qb.style.backgroundSize=`${100/n}% ${100/n}%`;
+  $('ql').innerHTML=patches.map(R=>`<div class="patch${valid(R)?'':' bad'}" style="${box(R)};background-color:${R.c}"></div>`).join('');
+  $('qc').innerHTML=Q.clues.map(c=>{const done=patches.some(R=>inside(R,c.i)&&valid(R));return `<div class="clue ${c.sh}${done?' done':''}" style="${box({x:c.i%n,y:Math.floor(c.i/n),w:1,h:1})}" aria-label="${c.sh} patch${c.a!=null?' of '+c.a:', size not given'}"><span>${c.a!=null?c.a:''}</span></div>`}).join('');
+  ghost();
+  $('undo').disabled=!hist.length;$('redo').disabled=!redo.length;
+  const cov=patches.reduce((a,R)=>a+R.w*R.h,0);
+  if(cov===n*n&&patches.every(valid))C.win('The patch is planted.');
+}
+function ghost(){
+  /* the keyboard cursor (amber outline) shows only after keyboard use */
+  const cu=kbd?`<div style="${box({x:cur%Q.n,y:Math.floor(cur/Q.n),w:1,h:1})};position:absolute;box-sizing:border-box;border:3px solid #ffc35a;border-radius:6px;pointer-events:none"></div>`:'';
+  const a=anchor>=0&&hover>=0?anchor:kA,b=anchor>=0&&hover>=0?hover:cur;
+  if(a<0){$('qg').innerHTML=cu;return}
+  const R=rectOf(a,b);$('qg').innerHTML=`<div class="ghost" style="${box(R)}">${R.w}×${R.h} = ${R.w*R.h}</div>`+cu;
+}
+const qb=$('qb');
+qb.addEventListener('pointerdown',e=>{if(C.locked())return;kbd=false;kA=-1;const c=PZ.cellFrom(qb,e,Q.n);if(c<0)return;e.preventDefault();anchor=hover=c;moved=false;ghost()});
+window.addEventListener('pointermove',e=>{if(anchor<0)return;const c=PZ.cellFrom(qb,e,Q.n);if(c<0||c===hover)return;hover=c;moved=true;ghost()});
+window.addEventListener('pointerup',()=>{
+  if(anchor<0)return;const a=anchor,b=hover;anchor=hover=-1;
+  if(C.locked()){ghost();return}
+  push(patches.map(p=>({...p})));C.touch();
+  const hit=patches.findIndex(R=>inside(R,a));
+  if(!moved&&hit>=0)patches.splice(hit,1);
+  else{const R=rectOf(a,b);patches=patches.filter(P=>!overlap(P,R));R.c=COLORS[colorSeq++%COLORS.length];patches.push(R)}
+  render();
+});
+$('undo').onclick=()=>{if(C.locked()||!hist.length)return;redo.push(patches);patches=hist.pop();render()};
+$('redo').onclick=()=>{if(C.locked()||!redo.length)return;hist.push(patches);patches=redo.pop();render()};
+$('clear').onclick=()=>{if(C.locked()||!patches.length)return;push(patches);patches=[];render();C.say('Cleared. Undo brings it back.')};
+/* board geometry for the hint overlay: the grid fills the board inside its border */
+const geo=(el,n)=>{const r=el.getBoundingClientRect(),cs=getComputedStyle(el),f=v=>parseFloat(v)||0,L=f(cs.borderLeftWidth)+f(cs.paddingLeft),T=f(cs.borderTopWidth)+f(cs.paddingTop),R=f(cs.borderRightWidth)+f(cs.paddingRight),B=f(cs.borderBottomWidth)+f(cs.paddingBottom);return {el,n,box:[L/r.width,T/r.height,1-R/r.width,1-B/r.height]}};
+const same=(P,S)=>P.x===S.x&&P.y===S.y&&P.w===S.w&&P.h===S.h;
+const cellsOf=R=>{const o=[];for(let y=R.y;y<R.y+R.h;y++)for(let x=R.x;x<R.x+R.w;x++)o.push(y*Q.n+x);return o};
+const cdesc=c=>c.a!=null?`the ${c.a}`:`the blank ${c.sh==='rect'?'crossed':c.sh} clue`;
+$('hint').onclick=()=>{
+  if(C.locked())return;const n=Q.n;
+  /* patches that are not part of the solution are lifted first */
+  const wrong=patches.filter(P=>!Q.rects.some(S=>same(P,S)));
+  if(wrong.length){push(patches.map(p=>({...p})));patches=patches.filter(P=>!wrong.includes(P));
+    C.hint({msg:`Lifted ${wrong.length} patch${wrong.length>1?'es':''} that cannot be part of the answer.`,target:wrong.flatMap(cellsOf)},geo(qb,n));render();return}
+  if(patches.length===Q.rects.length)return;
+  const st=flowerPatchStep(n,Q.clues,Q.maxA,patches);let S,msg,reason=[];
+  if(st){S=st.R;const c=Q.clues[st.k],d=cdesc(c),many=st.cells.length>1;reason=[c.i,...st.cells];
+    msg=st.rule===1?`${d[0].toUpperCase()+d.slice(1)} has only one rectangle that fits the space left.`:
+      st.rule===2?`Part of this patch can only be reached by ${d}, and just one of its rectangles covers it.`:
+      st.rule===3?`Every rectangle for a neighbouring clue covers the dashed squares, which leaves ${d} one way to fit.`:
+      st.rule===4?`Any other rectangle for ${d} would box in the dashed ${many?'squares':'square'}, leaving no way to cover ${many?'them':'it'}.`:
+      `Each other rectangle for ${d} runs into a dead end a few patches later.`;
+    if(!Q.rects.some(R=>same(R,S)))console.assert(false,'Flower Patch hint disagrees with the solution',st);
+  }else{const miss=Q.rects.filter(R=>!patches.some(P=>same(P,R)));S=miss[Math.floor(Math.random()*miss.length)];msg='No short step was found, so one patch from the answer was laid.'}
+  push(patches.map(p=>({...p})));
+  patches=patches.filter(P=>!overlap(P,S));patches.push({x:S.x,y:S.y,w:S.w,h:S.h,c:COLORS[colorSeq++%COLORS.length]});
+  C.hint({msg,reason,target:cellsOf(S)},geo(qb,n));render();
+};
+/* Check is free: it flags patches that are not part of the answer */
+$('check').onclick=()=>{if(C.locked())return;C.checked(patches.filter(P=>!Q.rects.some(S=>same(P,S))).flatMap(cellsOf),geo(qb,Q.n))};
+/* keyboard: arrows move the cursor; Space starts a patch at the cursor, arrows stretch it, Space plants it.
+   Space on a planted patch without stretching lifts it, as a tap does. */
+document.addEventListener('keydown',e=>{
+  if(!Q||C.locked()||e.metaKey||e.ctrlKey||e.altKey)return;const t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'))return;
+  const n=Q.n,d={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];
+  if(d){e.preventDefault();if(!kbd){kbd=true;ghost();return}const x=cur%n+d[0],y=Math.floor(cur/n)+d[1];if(x>=0&&y>=0&&x<n&&y<n){cur=y*n+x;ghost()}return}
+  if(e.key==='Escape'&&kA>=0){kA=-1;ghost();return}
+  if(e.key!==' ')return;e.preventDefault();
+  if(!kbd){kbd=true;ghost();return}
+  if(kA<0){kA=cur;ghost();return}
+  const a=kA;kA=-1;push(patches.map(p=>({...p})));C.touch();PZ.unflash();
+  const hit=patches.findIndex(R=>inside(R,a));
+  if(a===cur&&hit>=0)patches.splice(hit,1);
+  else{const R=rectOf(a,cur);patches=patches.filter(P=>!overlap(P,R));R.c=COLORS[colorSeq++%COLORS.length];patches.push(R)}
+  render()});
+function printIt(){const {n,clues}=Q,S=PZ.S;let b=PZ.prGrid(n,n);
+  for(const c of clues){const x=(c.i%n+.5)*S,y=(Math.floor(c.i/n)+.5)*S,box=(w,h,ex='')=>`<rect x="${x-w/2}" y="${y-h/2}" width="${w}" height="${h}" rx="1" fill="#fff" stroke="#000" stroke-width=".7"${ex}/>`;
+    b+=c.sh==='square'?box(6.4,6.4):c.sh==='wide'?box(8.2,4.6):c.sh==='tall'?box(4.6,8.2):box(4.6,8.2,' stroke-dasharray="1.2 .9"')+box(8.2,4.6);
+    if(c.a!=null)b+=PZ.prText(x,y,c.a,{sz:4.4,w:800})}
+  return {svg:PZ.prSvg(n*S,n*S,b),rules:['Cut the grid along the lines into rectangles, each holding exactly one clue.','A number is the rectangle’s area; a clue with no number can be any size.','The outline gives the shape: square, wide or tall. A crossed outline means any rectangle that is not a square.']}}
+C.begin();
+}
+</script>
+<script src="legal.js"></script>
+</body></html>

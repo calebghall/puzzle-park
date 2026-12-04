@@ -1,0 +1,36 @@
+# Puzzle Park
+
+Nine original daily logic puzzles in plain HTML, CSS and JavaScript. There is no build step and nothing to install.
+
+## Games
+
+| Page                   | Game              | How to play                                                                    |
+|------------------------|-------------------|--------------------------------------------------------------------------------|
+| lanterns.html          | Lanterns          | One lantern per row, column and coloured plot. None may touch.                 |
+| path.html              | Path              | Draw one line through every square, passing the numbers in order.              |
+| flower-patch.html      | Flower Patch      | Plant the bed in rectangles sized by the number each one holds.                |
+| acorn-stash.html       | Acorn Stash       | Merge matching neighbours until a single number is left.                       |
+| word-garden.html       | Word Garden       | Trace the hidden words that wind through and fill the grid.                    |
+| number-playground.html | Number Playground | A mini sudoku: place 1 to 6 in every row, column and box of a 6×6 grid.        |
+| water-works.html       | Water Works       | Run one pipe from inlet to drain, matching the count for every row and column. |
+| pigeon-plotter.html    | Pigeon Plotter    | Perch pigeons evenly by row, column and region, guided by neighbour counts.    |
+| pond-boats.html        | Pond Boats        | Find the hidden boats from the counts along each row and column.               |
+
+`index.html` is the hub, and `print.html` prints today's set.
+
+## Features
+
+- **Daily puzzle:** the same for everyone each day. Earlier days open with `?d=YYYYMMDD`.
+- **New puzzles:** pick a size and a difficulty (Stroll, Walk or Jog).
+- **Puzzle codes:** each puzzle has a code such as `WATER-2W-K3QF7X` that rebuilds it exactly. Open one with `?p=CODE` or the code box.
+- **Hints:** each hint shows the next logical step. Hints add to the hint count, not the time.
+- **Saving:** progress and stats are stored in the browser (localStorage).
+- **Privacy and acknowledgements:** every page has footer links that open both dialogs. Saved data can be deleted from the Privacy dialog.
+
+## Run locally (from this folder)
+
+```bash
+python3 -m http.server 8765
+```
+
+Then open http://localhost:8765.

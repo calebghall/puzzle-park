@@ -1,0 +1,144 @@
+/* Privacy and Acknowledgements for every page: a small footer, two modal dialogs and a "Delete saved data" button.
+   Self-contained: injects its own CSS and markup. Edit the text and constants below, nothing else needs to change. */
+(()=>{
+  const UPDATED='December 3, 2026';
+  /* who serves the files */
+  const HOST='GitHub';
+  /* every localStorage key the site writes: one per game, plus shared settings */
+  const KEYS=['lanterns','path','flower-patch','acorn-stash','word-garden','number-playground','water-works','pigeon-plotter','pond-boats','pz-fold','pz-diff'];
+
+  const css=`
+.pz-legal{max-width:1040px;margin:0 auto;padding:8px max(5vw,16px) 40px;display:flex;flex-wrap:wrap;gap:4px 18px;font:14px/1.5 Figtree,system-ui,sans-serif}
+.pz-legal button{all:unset;box-sizing:border-box;cursor:pointer;color:#8f87b3;text-decoration:underline;text-underline-offset:3px;min-height:32px;display:inline-flex;align-items:center}
+.pz-legal button:hover{color:#ffc35a}
+.pz-legal button:focus-visible{outline:2px solid #ffc35a;outline-offset:2px;border-radius:4px}
+dialog.pz-dlg{box-sizing:border-box;width:min(640px,calc(100vw - 24px));max-height:min(86vh,760px);padding:0;border:1px solid #3a3166;border-radius:16px;background:#211b3d;color:#f6efe2;font:15px/1.55 Figtree,system-ui,sans-serif;box-shadow:0 30px 80px -20px #000;overflow:hidden}
+dialog.pz-dlg[open]{display:flex;flex-direction:column}
+dialog.pz-dlg::backdrop{background:rgba(10,7,24,.72)}
+.pz-dlg header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:20px 22px 12px;border-bottom:1px solid #3a3166}
+.pz-dlg h2{margin:0;font:800 26px/1.1 Fraunces,Georgia,serif;letter-spacing:-.01em}
+.pz-dlg header p{margin:4px 0 0;color:#b9b0d4;font-size:13px}
+.pz-x{all:unset;box-sizing:border-box;cursor:pointer;width:40px;height:40px;flex:none;display:grid;place-items:center;border-radius:50%;color:#b9b0d4;font-size:18px}
+.pz-x:hover{background:#2c2452;color:#f6efe2}
+.pz-x:focus-visible,.pz-dlg footer button:focus-visible{outline:2px solid #ffc35a;outline-offset:2px}
+.pz-body{padding:6px 22px 14px;overflow-y:auto;overscroll-behavior:contain}
+.pz-body h3{margin:18px 0 4px;font:700 17px/1.2 Fraunces,Georgia,serif;color:#ffc35a}
+.pz-body p,.pz-body ul{margin:0 0 8px}
+.pz-body ul{padding-left:20px}
+.pz-body li{margin:2px 0}
+.pz-body li::marker{color:#ffc35a}
+.pz-body a{color:#ffc35a}
+.pz-body code{font:600 13px ui-monospace,Menlo,monospace;background:#17132b;border:1px solid #3a3166;border-radius:5px;padding:0 5px}
+.pz-body table{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0 8px}
+.pz-body th,.pz-body td{text-align:left;padding:6px 8px;border-bottom:1px solid #3a3166;vertical-align:top}
+.pz-body th{color:#b9b0d4;font-weight:700;font-size:13px}
+.pz-dlg footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 22px 16px;border-top:1px solid #3a3166}
+.pz-dlg footer .pz-note{flex:1 1 220px;margin:0;font-size:13px;color:#b9b0d4;min-height:1.4em}
+.pz-dlg footer button{font:600 15px Figtree,system-ui,sans-serif;color:#f6efe2;background:#2c2452;border:1px solid #4a3f85;border-radius:9px;min-height:44px;padding:0 16px;cursor:pointer}
+.pz-dlg footer button:hover{background:#372d66}
+.pz-dlg footer button.pz-primary{background:#ffc35a;color:#2a1b05;border-color:#ffc35a}
+.pz-dlg footer button.pz-primary:hover{background:#ffd27f}
+.pz-dlg footer button.pz-danger{border-color:#ff5d5d;color:#ffb3b3}
+.pz-dlg footer .pz-btns{display:flex;gap:8px;flex-wrap:wrap}
+@media print{.pz-legal,dialog.pz-dlg{display:none!important}}`;
+
+  const PRIVACY=`
+<h3>Short version</h3>
+<p>Puzzle Park has no accounts, no ads and no analytics. Your progress and best times stay in this browser and are never sent anywhere by this site.</p>
+
+<h3>Technical log data (GitHub)</h3>
+<p>Puzzle Park is hosted as a static site using GitHub Pages. ${HOST} may collect User Personal Information, including logs of visitor IP addresses, to comply with legal obligations and to maintain the security and integrity of its Service and this website. Typical data includes IP address, device information, session details, date and time of requests, and device type and ID. ${HOST} acts as a data processor on behalf of Puzzle Park. This site cannot read those logs.</p>
+
+<h3>Fonts</h3>
+<p>The pages load their typefaces (Fraunces and Figtree) from Google Fonts. Google receives standard request data such as your IP address and browser type when that happens. If the fonts fail to load, the pages fall back to your system fonts.</p>
+
+<h3>Puzzles and what you enter</h3>
+<p>Every puzzle is generated inside your web browser from a date, a level, a difficulty and a seed. Nothing you place, type or draw on a board, and no puzzle code you enter, is sent to this site or to anyone else. The share button copies a plain-text score card to your clipboard only when you press it.</p>
+
+<h3>Local storage</h3>
+<p>This site uses <code>localStorage</code>, a standard browser technology that stores data on your own device. It saves, for each game: puzzles solved, best times, today's solved state, hints used and the difficulty you last picked. It also remembers which side panels you left open. No names, accounts or personal identifiers are stored, and the data never leaves your device. It stays until you clear your browser's site data or use <strong>Delete saved data</strong> below.</p>
+
+<h3>Cookies and tracking</h3>
+<p>This website does not use cookies, advertising pixels or third-party analytics.</p>
+
+<h3>Data retention</h3>
+<p>Because your progress is not stored remotely, there is no retention period for it. GitHub and Google Fonts logs follow their own standard retention policies.</p>
+
+<h3>Your rights and choices</h3>
+<p>No accounts or identifiable databases are maintained, so you keep full control over deleting saved data with the button below. For requests about technical logs, contact GitHub or Google directly.</p>`;
+
+  const ACK=`
+<h3>Typefaces</h3>
+<table>
+<tr><th>Font</th><th>Use</th><th>License</th></tr>
+<tr><td>Fraunces</td><td>Headings</td><td>SIL Open Font License 1.1</td></tr>
+<tr><td>Figtree</td><td>Text and numbers</td><td>SIL Open Font License 1.1</td></tr>
+</table>
+<p>Both are served by Google Fonts and used unaltered.</p>
+
+<h3>The puzzles</h3>
+<p>Puzzle Park is plain HTML, CSS and JavaScript with no build step and no third-party code libraries. The puzzle generators, solvers, hint logic, drawings and interface are original to this project. The games are inspired by the daily puzzle games on LinkedIn and by the puzzles of Krazydad (krazydad.com), and they build on classic pencil-puzzle ideas such as sudoku, rectangle division and hidden-fleet puzzles. Only the general ideas are shared: no puzzles, text, artwork or code were copied from any of them. Puzzle Park is an independent project and is not affiliated with, sponsored by or endorsed by LinkedIn, Krazydad or any other maker of similar puzzles. All product names belong to their owners.</p>
+
+<h3>Artwork</h3>
+<p>The lanterns, acorns, flowers, pigeons, boats, pipes and board drawings are inline graphics made for this project.</p>
+
+<h3>Thank you</h3>
+<p>Thanks to everyone who plays, and to the people who keep open fonts and static hosting free to use.</p>`;
+
+  const el=(h)=>{const t=document.createElement('template');t.innerHTML=h.trim();return t.content.firstElementChild};
+  let deleted=false;
+
+  const pauseGame=()=>{
+    /* stop the clock while a dialog covers the page, but only for a puzzle that is running */
+    const p=document.getElementById('pause'),sv=document.getElementById('startVeil'),w=document.getElementById('win');
+    if(p&&p.getAttribute('aria-pressed')==='false'&&(!sv||sv.hidden)&&(!w||w.hidden))p.click();
+  };
+
+  const dialog=(id,title,sub,body,extra)=>{
+    const d=el(`<dialog class="pz-dlg" id="${id}" aria-labelledby="${id}-t">
+      <header><div><h2 id="${id}-t">${title}</h2><p>${sub}</p></div><button class="pz-x" type="button" aria-label="Close" data-close>✕</button></header>
+      <div class="pz-body" tabindex="0">${body}</div>
+      <footer>${extra||'<span class="pz-note"></span>'}<div class="pz-btns"><button class="pz-primary" type="button" data-close>Close</button></div></footer>
+    </dialog>`);
+    d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-close]'))d.close()});
+    d.addEventListener('close',()=>{if(deleted)location.reload()});
+    return d;
+  };
+
+  const build=()=>{
+    if(document.querySelector('.pz-legal'))return;
+    const st=el(`<style>${css}</style>`);document.head.appendChild(st);
+
+    const priv=dialog('pz-privacy','Privacy',`Last updated ${UPDATED}`,PRIVACY,
+      `<span class="pz-note" id="pz-del-note" aria-live="polite"></span>`);
+    /* delete button sits in the privacy footer, left of Close */
+    const del=el('<button type="button" class="pz-danger" id="pz-del">Delete saved data</button>');
+    priv.querySelector('.pz-btns').prepend(del);
+    let armed=0;
+    const note=priv.querySelector('#pz-del-note');
+    const disarm=()=>{armed=0;del.textContent='Delete saved data';note.textContent=''};
+    del.onclick=()=>{
+      if(!armed){armed=1;del.textContent='Confirm delete';note.textContent='Removes progress, best times and settings saved on this device.';return}
+      let ok=true;
+      for(const k of KEYS){try{localStorage.removeItem(k)}catch(e){ok=false}}
+      deleted=ok;armed=0;del.textContent='Delete saved data';
+      note.textContent=ok?'Saved data deleted from this browser. The page reloads when this closes.':'Saved data could not be deleted. Clear this site’s data in the browser settings.';
+    };
+    priv.addEventListener('close',disarm);
+
+    const ack=dialog('pz-ack','Acknowledgements','Fonts, ideas and thanks',ACK);
+
+    const foot=el(`<footer class="pz-legal" aria-label="Site information">
+      <button type="button" data-open="pz-privacy">Privacy</button>
+      <button type="button" data-open="pz-ack">Acknowledgements</button>
+    </footer>`);
+    foot.addEventListener('click',e=>{
+      const b=e.target.closest('[data-open]');if(!b)return;
+      const d=document.getElementById(b.dataset.open);pauseGame();d.showModal();
+      const body=d.querySelector('.pz-body');if(body)body.scrollTop=0;
+    });
+    document.body.append(foot,priv,ack);
+  };
+
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',build);else build();
+})();

@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Word Garden Puzzle</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,800&family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="common.css">
+<style>
+#vb{display:grid;gap:clamp(4px,1vw,7px);padding:clamp(6px,1.4vw,10px);background:#1d1838}
+.lt{position:relative;border-radius:9px;display:grid;place-items:center;background:#f3ecdf;color:#17132b;font:800 clamp(18px,4.6vw,32px)/1 Figtree,sans-serif;box-shadow:0 3px 0 rgba(0,0,0,.35);min-height:0;z-index:1;cursor:pointer}
+.lt.wall{background:repeating-linear-gradient(135deg,#2a2350 0 6px,#231d45 6px 12px);box-shadow:inset 0 2px 0 rgba(0,0,0,.35);cursor:default}
+.lt.on{background:var(--amber)}
+.lt.start{box-shadow:0 0 0 3px var(--amber),0 3px 0 rgba(0,0,0,.35)}
+#vsvg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+.words{display:grid;gap:8px}
+.word{display:flex;gap:5px;flex-wrap:wrap}
+.word i{width:30px;height:34px;border-radius:6px;display:grid;place-items:center;font:800 17px Figtree,sans-serif;font-style:normal;background:#2a2350;border:1px solid #4a3f85;color:var(--ink)}
+.word.found i{color:#17132b;border-color:transparent}
+.lt.kcur{outline:3px solid #ffc35a;outline-offset:1px;z-index:2}
+</style></head>
+<body>
+<script src="common.js"></script>
+<script>
+{
+/*GEN*/
+const WORDS={
+3:'ace act add ago aid aim air all and ape apt arc ark arm art ash ask ate awe axe bag ban bat bay bed bee beg bet bib bid bin bit bow box bud bug bun bus but bye cab can cat cob cod cog cow coy cub cue cup cut dab day den dew did dig din dip doe dog dot due dug dye ear eat egg elf elk elm emu end era eve eye fan far fax fed fee few fig fin fir fit fly foe fog for fox fry fun fur gel gem get gig gnu got gum gym had ham has hat hay hid hip hit hop hot how hub hue hug hum icy inn ivy jam jar jaw jay jet jig job jog jot joy jug key kid kit lab lad lag lap law lay led leg let lid lip lit log lot low mad map mat may met mix moo mop mud mug nap net new nod not now nut oak oar oat oil old one orb our out owl own pad pal pan pat paw pay pea peg pen pep pet pie pig pin pod pop pot pug pun pup put rag ram ran rap rat raw ray red rib rid rig rim rod row rub rug run rut sad sap sat saw say sea see set sew shy sip sit six sky sly soy spa sub sum sun tab tag tan tar ten the tin toe ton too top tot tow toy try tub tug urn use van vat vet vow wag wax way web wed wet who why wig win wit wok won woo wow yak yam yap yes yet yew you zap zen zip',
+4:'aged also amid army aunt away axle baby bake bald ball band bank barn bead beam bean beef bell bend best bill blew blue boat body bold bone both bowl brim bulb bump bunk buoy cafe cage cake calf calm care cart chat chef claw clay clip club clue code cold comb cone cook cope cord corn cost crab crew crib cube cute dash dawn deal deep deer desk dial dice dime dive dock does doll dome door dose drag drip drum duck dune dust duty earn ease east easy echo edge else even ever exit face fact fall fame farm fast fawn feed feel feet fell felt find fish five flag flew flip flow foal foot form fort four frog from full fund fuzz gate gaze gear gift give glee glue goal gown grab grew grid grip grow gulf gull hail hair half hall hand harp hart hawk hazy heal heap hear heat helm help herb here hill hint hive hole home hope hose host hour huge hull hump hunt idea inch iris isle jade jazz jest jobs joke jump just keep kelp kick kind king kite knee knit knob knot know lace lake lamb lamp land lark last lawn leaf lean left lick lily line link lion list live load loan look loom luck lump lung lure lush made mail make mall malt many mark mask mate maze meal meet melt menu mere mice mild mill mind mine mist mitt moat mode mold mole moon moor most move muse must name near neck need nest news next nice nine node noon nose note noun oats obey okay once only onto open oval pack page pail pair pass past peak pear pier pipe plot plow plug plum plus poem pond pour puff pull pump quiz race rack raft rake ramp rank rare reef rely rink rise road roam roar rock roll roof room root rope rose rule rust sack said sail sake salt same sand sang save scan seam seat seed seem self shoe shop show sigh sign silk sing skip slab slid slim soap soar sock sofa soft sole some song soup sour span spun star stay stem step stir stop such suit sung surf swan tack take tall tape taxi teal team tear tell tend tent term than that them then thin tide tidy tile time tiny told toll tone tool tops tour toys tray tree trip true tuba tune turn twig twin type upon very vest vine vote wage wait walk wall wand want warm wash wave wavy wear west what whip wide wild will wind wing wink wire wise wish wolf word wore work worm wrap yard yawn year yell yoga yolk your zest zoom',
+5:'about actor adapt after agree alarm album alley allow alone along aloud ample angle apple apply apron arena arise arrow aside atlas attic award aware bagel baker barge basic basil basin beach beard beast begin bench bingo bison blank blaze bloom blown bonus booth boots bowls brain brake brand brave bread break brick brief brisk broad brook broom brush buddy bunch cabin canal candy canoe cards cargo carol carve cause cedar chain chair chart chase check cheek chest chick child chime chord cinch claim class clean clear clerk climb clock close cloth cloud clove clown cobra cocoa comet comic coral couch could count crane crate crawl creek crisp cross crowd crown crumb crust curly cycle dairy daisy dandy decal delta dense depth diary diner dodge dough dozen draft drake drank dream dried drift drive dunes dusty eager earth easel eaten eight elbow elder elect ember entry event exact exist extra fable faith feast fence ferry fever fifth fifty final first flake flash flask fleet flock flood fluff flute foggy force forge forth forty forum frame fresh fries front fruit fully funny giant glaze gleam glove grace grade grain grand grant grass gravy greet grill group grove guard guest habit happy harps haven hazel heart heavy hello helps heron hippo hobby holds holly horse hotel house hover human hurry ideal igloo image index inlet inner input irony issue jelly jewel jumbo jumpy kayak knack knife knock laden large latch leafy lemon level lever light lilac limit linen liner lions local logic loose lotus lucky magic mango march marsh mayor medal melon might mince minor mirth model mount mouth movie muddy mural naval never niece noise north notch novel nutty oasis ocean olive opera other ought outer owner paint panel paper parka party paste pause peace peach pearl pedal penny perch petal phase phone photo picky piece pilot pixel pizza plane plank plant plate plaza plume plump plush point pouch press price pride prime prism proof proud pulse punch quail quick quilt quota radar radio raise rally react ready relax reply rhyme ridge rinse risen river roast robot rocky roost route royal rugby ruler rural sandy sauce scale scent scone scoop scout scrub seize sense seven shade shape shark sheet shell shift shine shirt short shrub silly since sixty skunk sleep slice slope smart smile snack snail solve sound spark speak spell spice spine spoon sport squid staff stage stair stamp start state steam stern stick still stilt stone stool store stork storm study stuff style suite sunny swamp sweep sweet swing table taffy tango taste teach teeth tempo thank there thick thorn three threw throw thumb tiger timer title toast topic torch total touch tough towel trade trail train treat trial tribe tried troop truck truly trust truth tulip tuner tutor twirl union unity until upper urban usual valid value vapor vault verse video viola visit vista vital vivid voice wagon watch water waves weave whale wheat wheel where while whisk white whole windy witty woken world young youth zebra',
+6:'abacus accent accept access action actual adjust advice afford afloat agenda alpaca always amount amused anchor anthem antler anyone apiary appeal appear archer arctic around arrive artist ascent aspect assist assure attach attend august awards awhile babble badger bakery banana banner barley barrel basket beacon beagle beaker beaver become beetle before behind belong better beyond biking binder blazer blouse bonnet bottle bottom bounce bounty branch breeze bright brooch bucket budget bundle burrow butter button buzzer camera campus canyon carpet carrot carton casual catnip caught celery cereal chilly circle circus citrus clever client closet clover cobweb column comedy commit common cookie copper corner cotton county couple course cousin cradle create credit crispy cuddle custom dainty daring dazzle decade decide detail dinner direct dollar domino donkey double dragon drawer duffel easily editor effort eighty embark emblem enable enough entire errand evenly exotic fabric factor family famous fasten father faucet fellow fender fiddle figure finger flying follow forest forget fossil frosty fruity gadget galaxy gallon garage garden garlic gather giggle ginger glider gloves gopher grassy gravel ground growth guitar hammer handle hangar hardly health heater height helmet herald hollow honest horses import indeed insect inside invent island jacket jersey jigsaw jingle joyful jumper junior kernel kettle kitten knight ladder lagoon launch leader league legend lessen lesson letter lights likely liquid listen little lizard locket lumber magnet mallet mammal manner marble margin marina market marvel meadow medium member memory mentor meteor middle mighty minute mirror mitten moment mother motion museum mussel narrow nation nature nearby needle nickel nimble normal nutmeg object oblong ocelot office orange outfit paddle palace pantry parade pastel peanut pebble people pepper period person petite picnic pigeon planet plenty pocket polish poncho poodle praise pretty prince puddle puffin pulley purple puzzle quartz rabbit racing raisin random reason recipe record relish remote report rescue resort result return reward ribbon riddle ripple rocket rotate rubber rudder runner rustic safari sailor salmon sample sandal saucer school scroll season second secret select sender settle shaker shower shrimp signal singer single sister skater sketch slight snappy social splash sponge spring sprout squash starch statue steady sticky string stripe strong subway summer summit sunlit sunset supply surely survey switch tablet tackle tailor talent teapot temple thread thrive throne ticket tickle timber tinsel tiptoe tissue toasty toggle tomato tongue travel trophy tumble tunnel turkey turtle tuxedo unfold unique united unlock upward valley vanish velvet vendor violin volume voyage waffle walnut wander warmth weight widget willow window winner winter wisdom wizard wonder wooden worthy yellow yogurt zigzag zipper zodiac',
+7:'acrobat actress address advance adviser almanac already amazing ambient amplify ancient angular animals another apricot archery arrival artwork attempt average awesome balance balloon banquet bashful bathtub beehive beneath benefit bicycle billion biology biscuit blossom bouquet boxcars bracket breathe brigade brother cabbage cabinet caboose cadence caliber camping canteen capital captain caption cartoon cascade cashier catcher ceiling central century certain chamber channel chapter charity cheddar cheetah chicken chimney chowder clarity classic climate closely clothes comment compass compose conduct contest convert cooking copycat cottage council courier cracker crayons creator crimson crystal cupcake cushion dancing daytime dessert digital dimples diploma display drawing drizzle elegant element elevate emerald endless engaged episode equator excited explain explore extreme factory festive fiction fifteen finally firefly fishing flannel flicker fluency foliage forever fortune founder freedom fulfill furnace gallery garment general genuine gesture giraffe gliding glowing gorilla grammar granite greater grocery habitat haircut halibut hammock handful harvest haycart healthy hearing heating helpful herring hickory history holiday horizon hydrant improve indoors inspire install instead intense jackpot journal juggler jukebox karaoke kingdom kitchen knowing lantern largest laundry leaflet leather leisure lettuce lighter listing literal lobster luggage machine magical mailbox mansion mastery million miracle mixture morning musical mustard napkins natural network noodles notable nothing nursery nutmegs obelisk octagon octopus offbeat officer organic ostrich outdoor outside painter pajamas palette parking partner passage pastime pathway pattern payment peacock pennant percent perfume pilgrim pinball pioneer pitcher plaster platter popcorn poultry premium present pretzel primary problem program provide pudding pumpkin pursuit pyramid quarter quilted raccoon railway rancher reading recital recycle regular release removal replica request reserve restful retreat revival rewards ripples roadway rooftop rotunda roundup royalty sandbox sapling sardine satchel scallop seafood seaside serious service session setting shimmer silence similar sincere singing sixteen skating skillet skipper slipper snorkel society sparrow special species spinach squeaky starlit station stencil stories studied success sunbeam support supreme surface sweater tearoom theater thicket thimble thistle thought ticking toaster tonight topping tornado trainer transit trapeze treetop trellis triumph trolley trumpet turbine twinkle unicorn uniform upright vanilla variety vehicle venture version veteran village virtual visitor voltage warmest washing weather wedding weekend western widgets without wombats workday writing younger'
+};
+const W={};for(const k in WORDS)W[k]=WORDS[k].split(' ').filter(w=>w.length===+k).map(w=>w.toUpperCase());
+function composition(L,r){
+  for(let t=0;t<500;t++){const parts=[];let left=L;
+    while(left>0){const opts=[3,4,5,6,7].filter(p=>p<=left&&(left-p===0||left-p>=3));if(!opts.length)break;
+      const pref=opts.filter(p=>p>=4&&p<=6),p=PZ.pick(pref.length&&r()<.8?pref:opts,r);parts.push(p);left-=p}
+    if(left===0&&parts.length>=3)return parts}
+  return null;
+}
+function makeWordGarden(n,walls,r){
+  for(let t=0;t<300;t++){
+    const wall=new Set();while(wall.size<walls)wall.add(Math.floor(r()*n*n));
+    const path=hamPath(n,r,i=>!wall.has(i));if(!path)continue;
+    const parts=composition(path.length,r);if(!parts)continue;
+    const used=new Set(),words=[];let ok=true;
+    for(const p of parts){const pool=W[p].filter(w=>!used.has(w));if(!pool.length){ok=false;break}const w=PZ.pick(pool,r);used.add(w);words.push(w)}
+    if(!ok)continue;
+    const letters=Array(n*n).fill(null),paths=[];let k=0;
+    for(const w of words){const seg=path.slice(k,k+w.length);seg.forEach((c,q)=>letters[c]=w[q]);paths.push(seg);k+=w.length}
+    return {n,wall,letters,words,paths};
+  }
+  return null;
+}
+function hamPath(n,r,isOpen){
+  const N=n*n,cells=[...Array(N).keys()].filter(isOpen),M=cells.length;
+  for(let t=0;t<300;t++){
+    const vis=new Uint8Array(N);let cur=cells[Math.floor(r()*M)];vis[cur]=1;const path=[cur];
+    while(path.length<M){
+      const opts=PZ.nb(n,cur).filter(j=>isOpen(j)&&!vis[j]);if(!opts.length)break;
+      let best=[],bd=9;for(const j of opts){const d=PZ.nb(n,j).filter(k=>isOpen(k)&&!vis[k]).length;if(d<bd){bd=d;best=[j]}else if(d===bd)best.push(j)}
+      cur=r()<.15?opts[Math.floor(r()*opts.length)]:best[Math.floor(r()*best.length)];vis[cur]=1;path.push(cur);
+    }
+    if(path.length===M)return path;
+  }
+  return null;
+}
+/* ---- logical hints ----
+   traces: every way each unfound word can be spelled through free letters.
+   fillable: can the free letters still be split exactly into the unfound words?
+   wordGardenStep returns {k, path, rule, cell} for the easiest forced word, {stuck:true} if no short step, or {broken:true} if the board cannot be finished. */
+function vTraces(n,letters,free,word,cap=400){
+  const out=[],path=[],seen=new Set();
+  const go=i=>{if(out.length>=cap)return;path.push(i);seen.add(i);
+    if(path.length===word.length)out.push(path.slice());
+    else for(const j of PZ.nb(n,i))if(free.has(j)&&!seen.has(j)&&letters[j]===word[path.length])go(j);
+    path.pop();seen.delete(i)};
+  for(const i of free)if(letters[i]===word[0])go(i);
+  return out;
+}
+function vFillable(n,letters,free,ks,words,budget={left:20000}){
+  if(!free.size)return !ks.length;
+  if(--budget.left<0)return true;/* out of time: do not rule anything out */
+  const tr=ks.map(k=>vTraces(n,letters,free,words[k]));
+  let best=-1,bc=1e9,cover=null;
+  for(const i of free){const c=[];ks.forEach((k,q)=>tr[q].forEach(t=>{if(t.includes(i))c.push([q,t])}));if(c.length<bc){bc=c.length;best=i;cover=c;if(!bc)return false}}
+  for(const [q,t] of cover){const f2=new Set(free);t.forEach(i=>f2.delete(i));if(vFillable(n,letters,f2,ks.filter((_,z)=>z!==q),words,budget))return true}
+  return false;
+}
+function wordGardenStep(n,wall,letters,words,found){
+  const free=new Set();for(let i=0;i<n*n;i++)if(!wall.has(i)&&!found.some(p=>p&&p.includes(i)))free.add(i);
+  const ks=words.map((w,k)=>k).filter(k=>!found[k]);
+  if(!vFillable(n,letters,free,ks,words))return {broken:true};
+  const tr=new Map(ks.map(k=>[k,vTraces(n,letters,free,words[k])]));
+  const through=i=>{const c=[];for(const [k,ts] of tr)for(const t of ts)if(t.includes(i))c.push([k,t]);return c};
+  const freeNb=i=>PZ.nb(n,i).filter(j=>free.has(j)).length;
+  /* 1 a dead-end letter that only one word can use; 2 any letter only one word can use */
+  const one=[...free].map(i=>[i,through(i)]).filter(([,c])=>c.length===1);
+  const dead=one.find(([i])=>freeNb(i)<=1);
+  if(dead)return {k:dead[1][0][0],path:dead[1][0][1],rule:1,cell:dead[0]};
+  if(one.length)return {k:one[0][1][0][0],path:one[0][1][0][1],rule:2,cell:one[0][0]};
+  /* 3 a word that can be traced only one way */
+  for(const [k,ts] of tr)if(ts.length===1)return {k,path:ts[0],rule:3};
+  /* 4 contradiction: of all the words through a letter, only one leaves the rest fillable */
+  const cells=[...free].sort((a,b)=>through(a).length-through(b).length);
+  for(const i of cells){const ok=through(i).filter(([k,t])=>{const f2=new Set(free);t.forEach(c=>f2.delete(c));return vFillable(n,letters,f2,ks.filter(z=>z!==k),words)});
+    if(ok.length===1)return {k:ok[0][0],path:ok[0][1],rule:4,cell:i}}
+  return {stuck:true};
+}
+/* ---- difficulty: solve with the hint rules from an empty garden and score the work per word:
+   +1 for each word found only by "this letter has one possible word" (rule 2), +2 for rules 3-4, +3 when no short step exists,
+   plus how many extra ways the words could be traced at the start. Thresholds per size split puzzles roughly in thirds. */
+const VINE_CUT={4:[.5,1],5:[.4,.8],6:[.5,.8]};
+function rateWordGarden(V){const n=V.n,found=V.words.map(()=>null);let s=0;
+  const free=new Set();for(let i=0;i<n*n;i++)if(!V.wall.has(i))free.add(i);
+  const amb=V.words.reduce((a,w)=>a+vTraces(n,V.letters,free,w).length,0)/V.words.length-1;
+  for(let g=0;g<40&&found.some(f=>!f);g++){const st=wordGardenStep(n,V.wall,V.letters,V.words,found);
+    if(st.k==null){s+=3;const k=found.findIndex(f=>!f);found[k]=V.paths[k];continue}
+    s+=st.rule===2?1:st.rule>=3?2:0;found[st.k]=st.path}
+  const score=s/V.words.length+amb,[g,f]=VINE_CUT[n]||VINE_CUT[6];return score<=g?0:score>=f?2:1}
+/*ENDGEN*/
+
+const COLORS=['#86acdf','#e8a0b8','#97cd9d','#c6a8ea','#7fd0c8','#ec8f7a','#c2cc72','#e7b3e0'];
+let V,found=[],sel=[],drag=false,moved=false,reveal=[],hist=[],redo=[],cur=-1,kbd=false,ktrace=false;
+const $=PZ.$;
+const C=PZ.boot({
+  key:'word-garden',title:'Word Garden',
+  sub:'Find the hidden words that wind through the grid. Together they use every letter.',
+  stage:'<div class="board" id="vb" role="application" aria-label="Word Garden board"></div><svg id="vsvg"></svg>',
+  extra:'<div class="panel"><h2>Hidden words</h2><div class="words" id="wl"></div></div>',
+  rules:['Drag through neighbouring letters, up, down, left or right, to spell a word.','Each letter belongs to exactly one word, and the words fill the whole grid.','Tap a found word to release its letters. Hint traces the word that is easiest to pin down and says why.'],
+  buttons:[['undo','Undo'],['hint','Hint']],
+  levels:[{name:'4×4',n:4,walls:0},{name:'5×5',n:5,walls:2},{name:'6×6',n:6,walls:3}],daily:1,
+  intro:'The blanks show each word’s length.',
+  keys:'<kbd>←↑↓→</kbd> move · <kbd>Space</kbd> start or finish a word',
+  print:()=>printIt(),
+  make:(lvl,r)=>makeWordGarden(lvl.n,lvl.walls,r),
+  rate:p=>rateWordGarden(p),
+  use:p=>{V=p;found=V.words.map(()=>null);sel=[];reveal=V.words.map(()=>0);hist=[];redo=[];cur=-1;kbd=false;ktrace=false;render()}
+});
+function owner(i){return found.findIndex(p=>p&&p.includes(i))}
+function render(){
+  const n=V.n,vb=$('vb');vb.style.gridTemplateColumns=vb.style.gridTemplateRows=`repeat(${n},minmax(0,1fr))`;
+  const starts=new Set(V.words.map((w,k)=>!found[k]&&reveal[k]?V.paths[k][0]:-1));
+  vb.innerHTML=V.letters.map((l,i)=>{
+    if(V.wall.has(i))return `<div class="lt wall"></div>`;
+    const o=owner(i),bg=o>=0?`background:${COLORS[o%COLORS.length]}`:'';
+    return `<div class="lt${kbd&&i===cur?' kcur':''}${sel.includes(i)?' on':''}${starts.has(i)?' start':''}" style="${bg}">${l}</div>`;
+  }).join('');
+  /* word lines: through each found word and the current selection */
+  const xy=i=>[(i%n+.5),(Math.floor(i/n)+.5)],line=(p,c,w)=>p.length>1?`<path d="M${p.map(i=>xy(i).join(' ')).join(' L')}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/>`:'';
+  const sv=$('vsvg');sv.setAttribute('viewBox',`0 0 ${n} ${n}`);
+  sv.innerHTML=found.map(p=>p?line(p,'#17132b',.1):'').join('')+line(sel,'#ffc35a',.18);
+  $('wl').innerHTML=V.words.map((w,k)=>`<div class="word${found[k]?' found':''}">${[...w].map((ch,q)=>`<i style="${found[k]?`background:${COLORS[k%COLORS.length]}`:''}">${found[k]||q<reveal[k]?ch:''}</i>`).join('')}</div>`).join('');
+  $('undo').disabled=!hist.length;$('redo').disabled=!redo.length;
+  if(found.every(Boolean))C.win('Every word found.');
+}
+const vb=$('vb');
+/* every move goes through rec(): it saves the words for Undo and forgets anything set aside for Redo */
+const rec=()=>{hist.push(found.slice());redo=[]};
+const free=i=>i>=0&&!V.wall.has(i)&&owner(i)<0;
+vb.addEventListener('pointerdown',e=>{
+  kbd=false;ktrace=false;if(C.locked())return;const c=PZ.cellFrom(vb,e,V.n);if(c<0)return;e.preventDefault();
+  const o=owner(c);
+  if(o>=0){rec();found[o]=null;C.say(`Released ${V.words[o]}.`);render();return}
+  if(!free(c))return;sel=[c];drag=true;C.touch();render();
+});
+window.addEventListener('pointermove',e=>{
+  if(!drag)return;const c=PZ.cellFrom(vb,e,V.n);if(c<0)return;const h=sel[sel.length-1];if(c===h)return;
+  if(sel.length>1&&c===sel[sel.length-2]){sel.pop();render();return}
+  if(free(c)&&!sel.includes(c)&&PZ.nb(V.n,h).includes(c)){sel.push(c);render()}
+});
+window.addEventListener('pointerup',()=>{if(!drag)return;drag=false;finish()});
+function finish(){const word=sel.map(i=>V.letters[i]).join('');
+  const k=V.words.findIndex((w,q)=>!found[q]&&w===word);
+  if(k>=0){rec();found[k]=sel.slice();C.say(`Found ${word}.`)}
+  else if(sel.length>=3){C.say(`${word} is not one of the hidden words.`);vb.classList.remove('shake');void vb.offsetWidth;vb.classList.add('shake')}
+  sel=[];render();
+}
+$('undo').onclick=()=>{if(C.locked()||!hist.length)return;redo.push(found.slice());found=hist.pop();sel=[];ktrace=false;render()};
+$('redo').onclick=()=>{if(C.locked()||!redo.length)return;hist.push(found.slice());found=redo.pop();sel=[];ktrace=false;render()};
+/* keyboard: arrows move a cursor. Space on a free letter starts a word; arrows then extend it (stepping back takes a letter off),
+   and Space again checks the word. Space on a found word releases it; Escape drops an unfinished trace. */
+document.addEventListener('keydown',e=>{
+  if(C.locked()||e.metaKey||e.ctrlKey||e.altKey||!V)return;const t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'))return;
+  const n=V.n,d={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];
+  if(d){e.preventDefault();if(cur<0){cur=0;kbd=true;render();return}if(!kbd){kbd=true;render();return}
+    const x=cur%n+d[0],y=Math.floor(cur/n)+d[1];if(x<0||y<0||x>=n||y>=n)return;const c=y*n+x;
+    if(ktrace){if(sel.length>1&&c===sel[sel.length-2]){sel.pop();cur=c}else if(free(c)&&!sel.includes(c)){sel.push(c);cur=c}}
+    else cur=c;
+    render();return}
+  if(e.key==='Escape'&&ktrace){ktrace=false;sel=[];render();return}
+  if(e.key===' '||e.code==='Space'){e.preventDefault();if(cur<0){cur=0;kbd=true;render();return}kbd=true;
+    if(ktrace){ktrace=false;finish();return}
+    const o=owner(cur);if(o>=0){rec();found[o]=null;C.say(`Released ${V.words[o]}.`);render();return}
+    if(free(cur)){sel=[cur];ktrace=true;C.touch();render()}}
+});
+/* board geometry for the hint overlay: tiles sit inside the padding, with gaps between them */
+const geo=(el,n)=>{const r=el.getBoundingClientRect(),cs=getComputedStyle(el),f=v=>parseFloat(v)||0,gx=f(cs.columnGap)/2,gy=f(cs.rowGap)/2,L=f(cs.borderLeftWidth)+f(cs.paddingLeft)-gx,T=f(cs.borderTopWidth)+f(cs.paddingTop)-gy,R=f(cs.borderRightWidth)+f(cs.paddingRight)-gx,B=f(cs.borderBottomWidth)+f(cs.paddingBottom)-gy;return {el,n,box:[L/r.width,T/r.height,1-R/r.width,1-B/r.height]}};
+/* Check is free. A word may be traced along another route, so only routes that leave the board unfinishable are flagged. */
+$('check').onclick=()=>{
+  if(C.locked())return;const n=V.n;
+  if(!found.some(Boolean)||!wordGardenStep(n,V.wall,V.letters,V.words,found).broken){C.checked([],null,found.some(Boolean)?'No mistakes so far.':'No words traced yet.');return}
+  const wrong=found.map((p,k)=>p&&p.join()!==V.paths[k].join()?k:-1).filter(k=>k>=0);
+  C.checked(wrong.flatMap(k=>found[k]),geo(vb,n),`Traced this way, ${wrong.map(k=>V.words[k]).join(', ')} ${wrong.length>1?'leave':'leaves'} letters that cannot form the other words.`)};
+$('hint').onclick=()=>{
+  if(C.locked()||found.every(Boolean))return;const n=V.n;
+  let st=wordGardenStep(n,V.wall,V.letters,V.words,found);
+  /* words traced along a route that leaves the board unfinishable are released first */
+  if(st.broken){const wrong=found.map((p,k)=>p&&p.join()!==V.paths[k].join()?k:-1).filter(k=>k>=0);
+    rec();const cells=wrong.flatMap(k=>found[k]);wrong.forEach(k=>found[k]=null);
+    C.hint({msg:`Released ${wrong.map(k=>V.words[k]).join(', ')}: traced that way, the leftover letters cannot form the other words.`,target:cells},geo(vb,n));render();return}
+  let k,path,msg,reason=[];
+  if(!st.stuck){k=st.k;path=st.path;const w=V.words[k],L=st.cell!=null?V.letters[st.cell]:'';if(st.cell!=null)reason=[st.cell];
+    msg=st.rule===1?`This ${L} has only one free neighbour, so a word must end here, and only ${w} can.`:
+      st.rule===2?`Only one hidden word can use this ${L}: ${w}, traced this way.`:
+      st.rule===3?`${w} can only be traced one way through the letters left.`:
+      `Every other word through this ${L} leaves letters that cannot form the remaining words, so it must be ${w}.`;
+  }else{k=found.findIndex((p,q)=>!p&&V.paths[q].every(i=>!found.some(f=>f&&f.includes(i))));path=k>=0?V.paths[k]:null;
+    if(k<0){/* the solution's route is taken by another valid route: use any trace that keeps the board fillable */
+      const free=new Set();for(let i=0;i<n*n;i++)if(!V.wall.has(i)&&!found.some(p=>p&&p.includes(i)))free.add(i);const ks=V.words.map((w,q)=>q).filter(q=>!found[q]);
+      outer:for(const q of ks)for(const t of vTraces(n,V.letters,free,V.words[q])){const f2=new Set(free);t.forEach(c=>f2.delete(c));if(vFillable(n,V.letters,f2,ks.filter(z=>z!==q),V.words)){k=q;path=t;break outer}}}
+    msg=`No short step was found, so ${V.words[k]} was traced for you.`}
+  rec();found[k]=path.slice();sel=[];
+  C.hint({msg,reason,target:path},geo(vb,n));render();
+};
+function printIt(){const {n,wall,letters,words}=V,S=PZ.S;let b='';
+  wall.forEach(i=>{b+=`<rect x="${i%n*S}" y="${Math.floor(i/n)*S}" width="${S}" height="${S}" fill="#000"/>`});
+  b+=PZ.prGrid(n,n);letters.forEach((ch,i)=>{if(ch)b+=PZ.prText((i%n+.5)*S,(Math.floor(i/n)+.5)*S,ch,{sz:5,w:700})});
+  return {svg:PZ.prSvg(n*S,n*S,b),foot:'<b>Words:</b> '+words.map(w=>`<span class="slot">${'<i></i>'.repeat(w.length)}</span>`).join(''),
+    rules:['Every letter belongs to exactly one hidden word; black squares are not used.','Words wind through neighbouring squares, up, down, left or right.','The boxes give the length of each word.']}}
+C.begin();
+}
+</script>
+<script src="legal.js"></script>
+</body></html>

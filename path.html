@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Path Puzzle</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,800&family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="common.css">
+<style>
+#tb svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+#tb{cursor:pointer}
+</style></head>
+<body>
+<script src="common.js"></script>
+<script>
+{
+/*GEN*/
+function hamPath(n,r,open){
+  const N=n*n,isOpen=open||(()=>true),cells=[...Array(N).keys()].filter(isOpen),M=cells.length;
+  for(let t=0;t<400;t++){
+    const vis=new Uint8Array(N);let cur=cells[Math.floor(r()*M)];vis[cur]=1;const path=[cur];
+    while(path.length<M){
+      const opts=PZ.nb(n,cur).filter(j=>isOpen(j)&&!vis[j]);if(!opts.length)break;
+      let best=[],bd=9;
+      for(const j of opts){const d=PZ.nb(n,j).filter(k=>isOpen(k)&&!vis[k]).length;if(d<bd){bd=d;best=[j]}else if(d===bd)best.push(j)}
+      cur=r()<.12?opts[Math.floor(r()*opts.length)]:best[Math.floor(r()*best.length)];vis[cur]=1;path.push(cur);
+    }
+    if(path.length===M)return path;
+  }
+  return null;
+}
+const ek=(a,b)=>a<b?a+'-'+b:b+'-'+a;
+function solvePaths(n,cp,lim,cap,walls){cap=cap||400000;walls=walls||new Set();
+  const N=n*n,K=Math.max(...cp.values());let start=-1,end=-1;
+  cp.forEach((v,k)=>{if(v===1)start=k;if(v===K)end=k});
+  const vis=new Uint8Array(N),path=[start],sols=[];vis[start]=1;let nodes=0;
+  const NB=[...Array(N).keys()].map(i=>PZ.nb(n,i).filter(j=>!walls.has(ek(i,j))));
+  const feasible=(cur,left)=>{
+    let seed=-1,same=0;const cc=(cur%n+Math.floor(cur/n))&1;
+    for(let u=0;u<N;u++){if(vis[u])continue;if(((u%n+Math.floor(u/n))&1)===cc)same++}
+    if(same!==Math.floor(left/2))return false;
+    for(let u=0;u<N;u++){if(vis[u])continue;seed=u;let d=0;for(const j of NB[u])if(!vis[j]||j===cur)d++;if(d===0||(d<2&&u!==end))return false}
+    if(seed<0)return true;
+    const seen=new Uint8Array(N),q=[seed];seen[seed]=1;let c=1;
+    while(q.length){const u=q.pop();for(const j of NB[u])if(!vis[j]&&!seen[j]){seen[j]=1;c++;q.push(j)}}
+    return c===left;
+  };
+  const go=(cur,next,len)=>{
+    if(++nodes>cap)return true;
+    if(len===N){if(cur===end){sols.push(path.slice());return sols.length>=lim}return false}
+    if(cur===end||!feasible(cur,N-len))return false;
+    for(const j of NB[cur]){
+      if(vis[j])continue;const c=cp.get(j);if(c!==undefined&&c!==next)continue;
+      vis[j]=1;path.push(j);
+      if(go(j,c!==undefined?next+1:next,len+1))return true;
+      vis[j]=0;path.pop();
+    }
+    return false;
+  };
+  go(start,2,1);
+  return {sols,aborted:nodes>cap};
+}
+function makePath(n,k,r,want){
+  /* want biases the clues: a Stroll always gets walls and extra numbers, a Jog fewer numbers */
+  const useWalls=r()<(want===0?1:.6);
+  for(let t=0;t<40;t++){
+    const path=hamPath(n,r);if(!path)continue;const N=n*n;
+    /* walls only ever sit on edges the true path does not use */
+    const used=new Set(path.slice(1).map((c,i)=>ek(path[i],c))),walls=new Set();
+    if(useWalls){const free=[];for(let i=0;i<N;i++)for(const j of PZ.nb(n,i))if(i<j&&!used.has(ek(i,j)))free.push(ek(i,j));
+      PZ.shuffle(free,r).slice(0,1+Math.floor(r()*(n-2))).forEach(e=>walls.add(e))}
+    const kk=Math.max(want===2?3:4,(useWalls?Math.max(4,k-3):k)+(want===0?2:want===2?-2:0));
+    const idx=new Set([0,N-1]);while(idx.size<kk)idx.add(1+Math.floor(r()*(N-2)));
+    for(let it=0;it<40;it++){
+      const order=[...idx].sort((a,b)=>a-b),cp=new Map(order.map((p,q)=>[path[p],q+1]));
+      const {sols,aborted}=solvePaths(n,cp,2,120000,walls);
+      if(aborted){idx.add(1+Math.floor(r()*(N-2)));continue}
+      if(sols.length===1){
+        /* drop clues that are not needed, keeping the answer unique */
+        for(const p of PZ.shuffle([...idx].filter(p=>p>0&&p<N-1),r)){
+          if(idx.size<=kk)break;
+          idx.delete(p);
+          const o=[...idx].sort((a,b)=>a-b),m=new Map(o.map((q,j)=>[path[q],j+1])),s=solvePaths(n,m,2,60000,walls);
+          if(s.aborted||s.sols.length!==1)idx.add(p);
+        }
+        const o=[...idx].sort((a,b)=>a-b);
+        return {n,path,walls,cp:new Map(o.map((q,j)=>[path[q],j+1]))};
+      }
+      /* the rival leaves the true path at step d: numbering both cells it swaps makes it visit them out of order */
+      const alt=sols.find(s=>s.some((c,i)=>c!==path[i]));const d=alt.findIndex((c,i)=>c!==path[i]);
+      const e=path.indexOf(alt[d]);
+      /* or block a step the rival takes that the true path never does */
+      const altOnly=alt.slice(1).map((c,i)=>ek(alt[i],c)).filter(x=>!used.has(x));
+      if(useWalls&&altOnly.length&&r()<.65)walls.add(altOnly[Math.floor(r()*altOnly.length)]);
+      else if(r()<.5&&!idx.has(e))idx.add(e);else{idx.add(d);idx.add(e)}
+    }
+  }
+  return null;
+}
+/*ENDGEN*/
+
+let T,path=[],hist=[],redo=[],drag=false,before=null;
+/* every new move clears the redo stack */
+const push=p=>{hist.push(p);redo=[]};
+const $=PZ.$;
+const C=PZ.boot({
+  key:'path',title:'Path',
+  sub:'Draw one unbroken line through every square, passing the numbers in order.',
+  stage:'<div class="board" id="tb" role="application" aria-label="Path board"><svg id="tsvg"></svg></div>',
+  rules:['Start on 1 and draw through neighbouring squares, up, down, left or right.','Pass through the numbers in order and finish on the last one.','Fill every square exactly once. The line cannot cross a wall.','Drag back over your line to undo part of it.'],
+  buttons:[['undo','Undo'],['clear','Clear'],['hint','Hint']],
+  keys:'<kbd>←↑↓→</kbd> draw from the end of the line, or back along it to erase',
+  levels:[{name:'5×5',n:5,k:6},{name:'6×6',n:6,k:8},{name:'7×7',n:7,k:10}],daily:1,
+  intro:'Every puzzle has exactly one solution.',
+  print:()=>printIt(),
+  make:(lvl,r,want)=>makeRatedPath(lvl.n,lvl.k,r,want),
+  rate:p=>ratePath(p),
+  use:p=>{T=p;path=[];hist=[];redo=[];render()},
+  start:(lvl,r)=>{T=makePath(lvl.n,lvl.k,r);path=[];hist=[];redo=[];render()}
+});
+const K=()=>Math.max(...T.cp.values());
+const nextNum=()=>1+path.filter(c=>T.cp.has(c)).length;
+function render(){
+  const n=T.n,N=n*n,inPath=new Set(path),xy=i=>[i%n+.5,Math.floor(i/n)+.5];
+  let s=`<rect width="${n}" height="${n}" fill="#2a2350"/>`;
+  for(let i=0;i<N;i++){const [x,y]=xy(i);if(inPath.has(i))s+=`<rect x="${x-.5}" y="${y-.5}" width="1" height="1" fill="#5b3f6e"/>`}
+  for(let i=1;i<n;i++)s+=`<path d="M${i} 0V${n}M0 ${i}H${n}" stroke="#0f0c1f" stroke-width=".03"/>`;
+  T.walls.forEach(e=>{const [a,b]=e.split('-').map(Number),ax=a%n,ay=Math.floor(a/n);
+    s+=b===a+1?`<path d="M${ax+1} ${ay}V${ay+1}" stroke="#f6efe2" stroke-width=".11" stroke-linecap="round"/>`:`<path d="M${ax} ${ay+1}H${ax+1}" stroke="#f6efe2" stroke-width=".11" stroke-linecap="round"/>`});
+  if(path.length){
+    const pts=path.map(c=>xy(c).join(' ')).join(' L');
+    s+=`<path d="M${pts}" fill="none" stroke="#ffc35a" stroke-width=".42" stroke-linecap="round" stroke-linejoin="round" opacity=".95"/>`;
+    const [hx,hy]=xy(path[path.length-1]);s+=`<circle cx="${hx}" cy="${hy}" r=".3" fill="#fff1c9"/>`;
+  }
+  T.cp.forEach((v,c)=>{const [x,y]=xy(c),done=inPath.has(c);
+    s+=`<circle cx="${x}" cy="${y}" r=".33" fill="${done?'#ffc35a':'#17132b'}" stroke="#ffc35a" stroke-width=".05"/><text x="${x}" y="${y+.12}" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800" font-size=".34" fill="${done?'#17132b':'#f6efe2'}">${v}</text>`});
+  $('undo').disabled=!hist.length;$('redo').disabled=!redo.length;
+  const sv=$('tsvg');sv.setAttribute('viewBox',`0 0 ${n} ${n}`);sv.innerHTML=s;
+  if(path.length===N&&path[N-1]===[...T.cp].find(([,v])=>v===K())[0])C.win('Path complete.');
+}
+const adj=(a,b)=>PZ.nb(T.n,a).includes(b)&&!T.walls.has(ek(a,b));
+function stepTo(c){
+  const head=path[path.length-1],at=path.indexOf(c);
+  if(c===head)return false;
+  if(at>=0){path.length=at+1;return true}
+  if(!adj(head,c))return false;
+  const v=T.cp.get(c);if(v!==undefined&&v!==nextNum())return false;
+  path.push(c);return true;
+}
+function moveToward(c){
+  /* walk straight lines when the pointer skips cells */
+  let guard=0;
+  while(guard++<20){
+    const head=path[path.length-1];if(head===c)return;
+    if(path.includes(c)||adj(head,c)){stepTo(c);return}
+    const n=T.n,hx=head%n,hy=Math.floor(head/n),cx=c%n,cy=Math.floor(c/n);
+    let nx=hx,ny=hy;if(Math.abs(cx-hx)>=Math.abs(cy-hy))nx+=Math.sign(cx-hx);else ny+=Math.sign(cy-hy);
+    if(!stepTo(ny*n+nx))return;
+  }
+}
+const tb=$('tb');
+tb.addEventListener('pointerdown',e=>{
+  if(C.locked())return;const c=PZ.cellFrom(tb,e,T.n);if(c<0)return;e.preventDefault();
+  before=path.slice();
+  if(!path.length){if(T.cp.get(c)!==1){C.say('Start on 1.');return}path=[c]}
+  else if(path.includes(c))path.length=path.indexOf(c)+1;
+  else moveToward(c);
+  drag=true;C.touch();render();
+});
+window.addEventListener('pointermove',e=>{if(!drag||C.locked())return;const c=PZ.cellFrom(tb,e,T.n);if(c<0)return;const L=path.length,h=path[L-1];moveToward(c);if(path.length!==L||path[path.length-1]!==h)render()});
+window.addEventListener('pointerup',()=>{if(!drag)return;drag=false;if(before&&before.join()!==path.join())push(before);before=null});
+$('undo').onclick=()=>{if(C.locked()||!hist.length)return;redo.push(path.slice());path=hist.pop();render()};
+$('redo').onclick=()=>{if(C.locked()||!redo.length)return;hist.push(path.slice());path=redo.pop();render()};
+$('clear').onclick=()=>{if(C.locked()||!path.length)return;push(path.slice());path=[];render();C.say('Cleared. Undo brings it back.')};
+/*HINT*/
+/* ---- logical hints: work out the next move from the line as drawn (never from the answer), easiest rule first ---- */
+const DIRW=(a,b)=>b===a-T.n?'up':b===a+T.n?'down':b===a+1?'right':'left';
+const sqName=i=>`row ${Math.floor(i/T.n)+1}, column ${i%T.n+1}`;
+const endCell=()=>[...T.cp].find(([,v])=>v===K())[0];
+const nbrs=i=>PZ.nb(T.n,i).filter(j=>!T.walls.has(ek(i,j)));
+/* the squares the line may step into from its end: free, not walled off, and not a number out of order */
+function moves(vis,head,next){return nbrs(head).filter(j=>!vis.has(j)&&(T.cp.get(j)===undefined||T.cp.get(j)===next))}
+/* would the board still be finishable with the line ending at head? returns why not, or null */
+function check(vis,head){
+  const n=T.n,N=n*n,end=endCell(),left=N-vis.size;
+  if(head===end)return left?'finish on the last number before every square is filled':null;
+  const free=[...Array(N).keys()].filter(u=>!vis.has(u));
+  for(const u of free){const a=nbrs(u).filter(j=>!vis.has(j)||j===head).length;
+    if(u!==end&&a<2)return `leave ${sqName(u)} with ${a?'only one way in':'no way in'}`;
+    if(u===end&&a<1)return 'leave no way into the last number'}
+  const seen=new Set(),q=[];for(const j of nbrs(head))if(!vis.has(j)){seen.add(j);q.push(j)}
+  while(q.length){const u=q.pop();for(const j of nbrs(u))if(!vis.has(j)&&!seen.has(j)){seen.add(j);q.push(j)}}
+  if(seen.size!==left)return 'cut the open squares into two parts';
+  /* the line alternates light and dark squares, so the counts left must balance */
+  const col=i=>(i%n+Math.floor(i/n))&1,same=free.filter(u=>col(u)===col(head)).length;
+  if(same!==Math.floor(left/2))return 'leave more squares of one checkerboard colour than the line can alternate through';
+  return null;
+}
+/* follow moves that have no alternative; returns why it gets stuck, or null */
+function forcedRun(vis,head,next,limit){
+  vis=new Set(vis);let steps=0;
+  while(steps++<limit){if(vis.size===T.n*T.n)return null;
+    const ms=moves(vis,head,next).filter(j=>{const v2=new Set(vis);v2.add(j);return !check(v2,j)});
+    if(!ms.length)return `hits a dead end within ${steps} square${steps>1?'s':''}`;
+    /* a neighbour with only one other way in must be taken now */
+    const must=ms.filter(u=>u!==endCell()&&nbrs(u).filter(j=>!vis.has(j)||j===head).length===2);
+    const go=must.length===1?must[0]:ms.length===1?ms[0]:null;if(go==null)return null;
+    vis.add(go);if(T.cp.get(go)!==undefined)next++;head=go}
+  return null;
+}
+function findStep(){
+  if(!path.length){const s=[...T.cp].find(([,v])=>v===1)[0];return {tier:1,to:[s],reason:[s],msg:'The line starts on 1.'}}
+  const vis=new Set(path),head=path[path.length-1],next=nextNum(),ms=moves(vis,head,next);
+  const after=j=>{const v2=new Set(vis);v2.add(j);return v2};
+  /* 1. only one square to move to */
+  if(ms.length===1)return {tier:1,to:[ms[0]],reason:[head],msg:'From the end of the line there is only one square it can move to.'};
+  /* 2. a neighbour with only one other way in must be visited now, or it is stranded */
+  for(const u of ms){if(u===endCell())continue;const others=nbrs(u).filter(j=>!vis.has(j));
+    if(others.length===1)return {tier:2,to:[u],reason:[u,others[0]],msg:`${sqName(u).replace('r','R')} has only one other open neighbour, so the line must step into it now or leave it stranded.`}}
+  /* 3. every move but one breaks the board straight away */
+  const why=new Map(ms.map(j=>[j,check(after(j),j)]));
+  const ok=ms.filter(j=>!why.get(j));
+  if(ok.length===1){const bad=ms.filter(j=>why.get(j));
+    return {tier:3,to:ok,reason:[head,...bad],msg:bad.map(j=>`Going ${DIRW(head,j)} would ${why.get(j)}`).join('; ')+`, so the line goes ${DIRW(head,ok[0])}.`}}
+  /* 4. look a little further: a move whose forced follow-on gets stuck is ruled out */
+  if(ok.length>1){const run=new Map(ok.map(j=>{const v2=after(j);return [j,forcedRun(v2,j,T.cp.get(j)!==undefined?next+1:next,T.n*T.n)]}));
+    const ok2=ok.filter(j=>!run.get(j));
+    if(ok2.length===1){const bad=ok.filter(j=>run.get(j));
+      return {tier:4,to:ok2,reason:[head,...bad],msg:bad.map(j=>`Going ${DIRW(head,j)} forces a run that ${run.get(j)}`).join('; ')+`, so the line goes ${DIRW(head,ok2[0])}.`}}}
+  /* 5. try each move all the way: if every route from all but one of them dead-ends, that one is the move */
+  if(ok.length>1){let budget=60000;const dead=[],live=[];
+    for(const j of ok){const r=canFinish(after(j),j,T.cp.get(j)!==undefined?next+1:next,()=>--budget>0);if(r===false)dead.push(j);else live.push(j)}
+    if(live.length===1&&budget>0)return {tier:5,to:live,reason:[head,...dead],msg:`Every way of continuing ${dead.map(j=>DIRW(head,j)).join(' or ')} eventually gets stuck, so the line goes ${DIRW(head,live[0])}.`}}
+  return null;
+}
+/* depth-first search: true if the line can be finished, false if not, null if the budget ran out */
+function canFinish(vis,head,next,tick){
+  if(vis.size===T.n*T.n)return head===endCell();if(!tick())return null;if(check(vis,head))return false;
+  let unknown=false;
+  for(const j of moves(vis,head,next)){vis.add(j);const r=canFinish(vis,j,T.cp.get(j)!==undefined?next+1:next,tick);vis.delete(j);if(r)return true;if(r===null)unknown=true}
+  return unknown?null:false;
+}
+/* after a hinted move, keep going while there is only one square to move to (at most four more) */
+function followOn(){const extra=[];
+  for(let k=0;k<4&&path.length<T.n*T.n;k++){const ms=moves(new Set(path),path[path.length-1],nextNum());if(ms.length!==1)break;path.push(ms[0]);extra.push(ms[0])}
+  return extra}
+/* difficulty: solve the fresh puzzle with the hint rules alone and score the steps that need looking ahead
+   (tier 4 = 1, tier 5 deep search = 2, no step found = 3). Uses a scratch line, then puts the live one back. */
+function hardScore(p,stop){
+  const live=[T,path];T=p;path=[];let score=0;
+  try{while(path.length<T.n*T.n){const st=findStep();
+      if(!st){score+=3;path.push(T.path[path.length])}
+      else{if(st.tier>=4)score+=st.tier===5?2:1;path.push(st.to[0]);followOn()}
+      if(score>=stop)break}}
+  finally{[T,path]=live}
+  return score}
+/* score up to STROLL[n] is Stroll, from JOG[n] up is Jog, between is Walk */
+const STROLL={5:2,6:5,7:12},JOG={5:5,6:9,7:17};
+const ratePath=p=>{if(p._d==null){const f=JOG[p.n]||9,h=hardScore(p,f);p._d=h<=(STROLL[p.n]||5)?0:h<f?1:2}return p._d};
+function makeRatedPath(n,k,r,want){let p=null;const tries=want==null?1:{5:4,6:3}[n]||2;
+  for(let t=0;t<tries;t++){const q=makePath(n,k,r,want);if(!q)continue;p=q;if(ratePath(q)===want)break}
+  return p}
+/*ENDHINT*/
+/* where the grid sits inside the board element (its border included), for the hint overlay */
+const geo=()=>{const el=tb,ow=el.offsetWidth,oh=el.offsetHeight;
+  return {el,n:T.n,box:[el.clientLeft/ow,el.clientTop/oh,(el.clientLeft+el.clientWidth)/ow,(el.clientTop+el.clientHeight)/oh]}};
+$('hint').onclick=()=>{
+  if(C.locked())return;
+  /* a line that has left the answer is cut back first: logic only works from a line that is right so far */
+  let k=0;while(k<path.length&&path[k]===T.path[k])k++;
+  if(k<path.length){push(path.slice());const cut=path.slice(k);path.length=k;render();
+    C.hint({msg:k?`The line went wrong after ${sqName(path[k-1])}, so it was cut back to there.`:'The line has to start on 1, so it was cleared.',target:cut},geo());return}
+  if(path.length===T.n*T.n)return;
+  push(path.slice());
+  const st=findStep();
+  if(st){if(st.to[0]!==T.path[path.length])console.error('Paths hint disagrees with the answer',st);
+    path.push(st.to[0]);const more=followOn();render();
+    C.hint({msg:st.msg+(more.length?` After that there is only one way on, so it continues ${more.length} more square${more.length>1?'s':''}.`:''),reason:st.reason,target:[...st.to,...more]},geo());return}
+  /* nothing short found: take one step along the answer */
+  path.push(T.path[path.length]);render();
+  C.hint({msg:'No short step was found, so the line was extended one square.',target:[path[path.length-1]]},geo());
+};
+/* Check is free: it flags the squares from where the line first leaves the answer */
+$('check').onclick=()=>{if(C.locked())return;let k=0;while(k<path.length&&path[k]===T.path[k])k++;C.checked(path.slice(k),geo())};
+/* keyboard: arrows extend the line from its end; stepping back onto the square before the end erases one step */
+document.addEventListener('keydown',e=>{
+  if(!T||C.locked()||e.metaKey||e.ctrlKey||e.altKey||e.shiftKey)return;const t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'))return;
+  const d={ArrowUp:-T.n,ArrowDown:T.n,ArrowLeft:-1,ArrowRight:1}[e.key];if(d==null)return;e.preventDefault();
+  const was=path.slice();
+  if(!path.length)path=[[...T.cp].find(([,v])=>v===1)[0]];
+  else{const h=path[path.length-1],j=h+d;
+    if(j<0||j>=T.n*T.n||(Math.abs(d)===1&&Math.floor(j/T.n)!==Math.floor(h/T.n)))return;
+    if(path.length>1&&j===path[path.length-2])path.pop();
+    else if(path.includes(j)||!stepTo(j))return}
+  push(was);PZ.unflash();C.touch();render()});
+function printIt(){const {n,walls,cp}=T,S=PZ.S,ek=(a,b)=>a<b?a+'-'+b:b+'-'+a;
+  let b=PZ.prGrid(n,n,(a,c)=>walls.has(ek(a,c)));
+  cp.forEach((v,i)=>{const x=(i%n+.5)*S,y=(Math.floor(i/n)+.5)*S;b+=`<circle cx="${x}" cy="${y}" r="3.6" fill="#000"/>`+PZ.prText(x,y,v,{sz:4.6,fill:'#fff',w:800})});
+  return {svg:PZ.prSvg(n*S,n*S,b),rules:['Draw one line through every square, moving up, down, left or right.','Start at 1, pass the numbers in order, and finish on the highest.','The line never crosses itself or a thick wall.']}}
+C.begin();
+}
+</script>
+<script src="legal.js"></script>
+</body></html>

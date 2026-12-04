@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Water Works Puzzle</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,800&family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="common.css">
+<style>
+#pb{background:#17132b;cursor:pointer}
+#pb svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.water{animation:flow 1.2s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-.6}}
+@media (prefers-reduced-motion:reduce){.water{animation:none}}
+</style></head>
+<body>
+<script src="common.js"></script>
+<script>
+{
+/*GEN*/
+const DX=[0,1,0,-1],DY=[-1,0,1,0],BIT=[1,2,4,8];/* N E S W */
+const bitsOf=m=>[0,1,2,3].filter(d=>m&BIT[d]);
+function makeTrack(n,r){
+  const N=n*n,lo=Math.round(N*.42),hi=Math.round(N*.62);
+  for(let t=0;t<300;t++){
+    const ey=Math.floor(r()*n),start=ey*n,exitX=Math.floor(r()*n),exitCell=(n-1)*n+exitX;
+    const vis=new Uint8Array(N),path=[start];vis[start]=1;let steps=0,found=null;
+    const go=c=>{
+      if(++steps>20000)return true;
+      if(c===exitCell&&path.length>=lo&&path.length<=hi){found=path.slice();return true}
+      if(path.length>=hi)return false;
+      const x=c%n,y=Math.floor(c/n);
+      for(const d of PZ.shuffle([0,1,2,3],r)){
+        const nx=x+DX[d],ny=y+DY[d];if(nx<0||ny<0||nx>=n||ny>=n)continue;const j=ny*n+nx;if(vis[j])continue;
+        if(j===exitCell&&path.length+1<lo)continue;
+        vis[j]=1;path.push(j);if(go(j))return true;vis[j]=0;path.pop();
+      }
+      return false;
+    };
+    go(start);
+    if(!found)continue;
+    const m=Array(N).fill(0);
+    const dirTo=(a,b)=>b===a-n?0:b===a+1?1:b===a+n?2:3;
+    m[found[0]]|=BIT[3];m[found[found.length-1]]|=BIT[2];
+    for(let i=1;i<found.length;i++){const d=dirTo(found[i-1],found[i]);m[found[i-1]]|=BIT[d];m[found[i]]|=BIT[(d+2)%4]}
+    return {n,m,start,exit:exitCell};
+  }
+  return null;
+}
+function solveWaterWorks(n,rowC,colC,given,start,exit,lim,cap){
+  const N=n*n,vis=new Uint8Array(N),ru=Array(n).fill(0),cu=Array(n).fill(0),cur=Array(N).fill(0),sols=[];
+  const total=rowC.reduce((a,b)=>a+b,0),ex=exit%n,ey=Math.floor(exit/n);let nodes=0;
+  const givenCells=[...given.keys()];
+  const go=(c,fromD,len)=>{
+    if(++nodes>cap)return true;
+    const x=c%n,y=Math.floor(c/n);
+    if(ru[y]>=rowC[y]||cu[x]>=colC[x])return false;
+    const g=given.get(c);if(g!==undefined&&!(g&BIT[fromD]))return false;
+    vis[c]=1;ru[y]++;cu[x]++;
+    const outs=g!==undefined?bitsOf(g&~BIT[fromD]):[0,1,2,3].filter(d=>d!==fromD);
+    for(const d of outs){
+      cur[c]=BIT[fromD]|BIT[d];
+      if(c===exit&&d===2){
+        if(len===total&&ru.every((v,i)=>v===rowC[i])&&cu.every((v,i)=>v===colC[i])&&givenCells.every(k=>vis[k])){sols.push(cur.slice());if(sols.length>=lim){vis[c]=0;ru[y]--;cu[x]--;cur[c]=0;return true}}
+        continue;
+      }
+      const nx=x+DX[d],ny=y+DY[d];if(nx<0||ny<0||nx>=n||ny>=n)continue;const j=ny*n+nx;
+      if(vis[j]||Math.abs(nx-ex)+Math.abs(ny-ey)>total-len-1)continue;
+      if(go(j,(d+2)%4,len+1)){vis[c]=0;ru[y]--;cu[x]--;cur[c]=0;return true}
+    }
+    vis[c]=0;ru[y]--;cu[x]--;cur[c]=0;
+    return false;
+  };
+  go(start,3,1);
+  return {sols,aborted:nodes>cap};
+}
+/* want (0 Stroll, 1 Walk, 2 Jog, or null) only biases the clues: harder asks may drop the inlet and drain pieces too,
+   and Stroll gives a few pruned pieces back */
+function makeWaterWorks(n,r,want){
+  for(let t=0;t<60;t++){
+    const T=makeTrack(n,r);if(!T)continue;const N=n*n;
+    const rowC=[...Array(n)].map((_,y)=>T.m.slice(y*n,y*n+n).filter(Boolean).length);
+    const colC=[...Array(n)].map((_,x)=>T.m.filter((v,i)=>v&&i%n===x).length);
+    const giv=new Set([T.start,T.exit]);const extra=T.m.map((v,i)=>v?i:-1).filter(i=>i>=0&&!giv.has(i));
+    PZ.shuffle(extra,r).slice(0,Math.floor(n/3)).forEach(i=>giv.add(i));
+    const G=()=>new Map([...giv].map(i=>[i,T.m[i]]));
+    let ok=false;
+    for(let it=0;it<60;it++){
+      const {sols,aborted}=solveWaterWorks(n,rowC,colC,G(),T.start,T.exit,2,150000);
+      if(aborted){giv.add(PZ.pick(extra,r));continue}
+      if(sols.length===1){ok=true;break}
+      const alt=sols.find(s=>s.some((v,i)=>v!==T.m[i]));
+      const diff=T.m.map((v,i)=>v&&alt[i]!==v?i:-1).filter(i=>i>=0);
+      giv.add(PZ.pick(diff,r));
+    }
+    if(!ok)continue;
+    const dropped=[];
+    for(const i of PZ.shuffle([...giv].filter(i=>i!==T.start&&i!==T.exit),r)){
+      giv.delete(i);const s=solveWaterWorks(n,rowC,colC,G(),T.start,T.exit,2,80000);
+      if(s.aborted||s.sols.length!==1)giv.add(i);else dropped.push(i);
+    }
+    if(want>=1)for(const i of [T.start,T.exit]){giv.delete(i);const s=solveWaterWorks(n,rowC,colC,G(),T.start,T.exit,2,80000);if(s.aborted||s.sols.length!==1)giv.add(i)}
+    if(want===0)dropped.slice(0,Math.ceil(n/3)).forEach(i=>giv.add(i));
+    return {...T,rowC,colC,given:G()};
+  }
+  return null;
+}
+/*ENDGEN*/
+
+/* Each square keeps its own pipe ends (bits N E S W), so a single end can be laid as a guess.
+   A joint is two matching ends. mark: 'x' (no pipe) or 'o' (pipe here, shape unknown). */
+let R,H,FH,mark,hist=[],redo=[],drag=null,cur=0,kbd=false;/* FH: ends that are certain because a fixed piece points into the square */
+const $=PZ.$;
+const C=PZ.boot({
+  key:'water-works',title:'Water Works',
+  sub:'Run one pipe from the inlet on the left to the drain at the bottom. The numbers count pipe squares in each row and column.',
+  stage:'<div class="board" id="pb" role="application" aria-label="Water Works board"><svg id="psvg"></svg></div>',
+  rules:['One pipe runs from the inlet on the left to the drain on the bottom, never branching or crossing itself. Shaded squares hold fixed pieces, and the pipe ends leading out of them are laid for you.','Each number says how many squares in that row or column hold pipe. Water fills every piece joined to the inlet. Once a number turns gold, tap it to cross out the rest of its line.','Drag across squares to lay pipe. Start a drag on an existing joint to lift pipe instead.','Tap near a square’s edge to lay a single pipe end there, handy for guesses. Tap the middle of a square to join it to pipe ends pointing at it, or to cycle × (no pipe), ● (pipe here) and blank. Tap the middle again to clear its pipe. An amber band marks an open end that still needs a partner.'],
+  buttons:[['undo','Undo'],['clear','Clear'],['hint','Hint']],
+  keys:'<kbd>←↑↓→</kbd> move · <kbd>⇧</kbd>+arrow lay or lift pipe · <kbd>Space</kbd> mark',
+  levels:[{name:'6×6',n:6},{name:'7×7',n:7},{name:'8×8',n:8}],daily:1,
+  intro:'Every puzzle has exactly one solution.',
+  print:()=>printIt(),
+  make:(lvl,r,want)=>makeRated(lvl.n,r,want),
+  rate:p=>rateWaterWorks(p),
+  use:p=>{R=p;fresh();hist=[];redo=[];cur=0;kbd=false;render()},
+  start:(lvl,r)=>{R=makeWaterWorks(lvl.n,r);fresh();hist=[];redo=[];cur=0;kbd=false;render()}
+});
+function fresh(){const N=R.n*R.n;H=Array(N).fill(0);FH=Array(N).fill(0);for(const [i,m] of R.given)H[i]=m;
+  /* a fixed piece's open end forces the matching end in the next square, so lay it from the start */
+  for(const [i,m] of R.given)for(const d of bitsOf(m)){const j=nbr(i,d);if(j>=0&&!R.given.has(j)){const o=BIT[(d+2)%4];H[j]|=o;FH[j]|=o}}
+  /* the ends running out to the inlet and drain are always laid, even when those squares are not fixed pieces */
+  for(const [i,b] of [[R.start,BIT[3]],[R.exit,BIT[2]]])if(!R.given.has(i)){H[i]|=b;FH[i]|=b}
+  mark=new Map()}
+const deg=m=>bitsOf(m).length;
+const nbr=(i,d)=>{const n=R.n,x=i%n+DX[d],y=Math.floor(i/n)+DY[d];return x<0||y<0||x>=n||y>=n?-1:y*n+x};
+const dirOf=(a,b)=>b===a-R.n?0:b===a+1?1:b===a+R.n?2:3;
+const isPipe=i=>H[i]||mark.get(i)==='o';
+const joinedAt=(i,d)=>{const j=nbr(i,d);return j<0?(i===R.start&&d===3)||(i===R.exit&&d===2):!!(H[j]&BIT[(d+2)%4])};
+/* squares water reaches: follow joined ends from the inlet */
+function wet(){const w=new Set();if(!(H[R.start]&BIT[3]))return w;const q=[R.start];w.add(R.start);
+  while(q.length){const i=q.pop();for(const d of bitsOf(H[i])){const j=nbr(i,d);if(j>=0&&!w.has(j)&&H[j]&BIT[(d+2)%4]){w.add(j);q.push(j)}}}return w}
+function pipeD(m,cx,cy){
+  const bs=bitsOf(m),pt=d=>[cx+DX[d]*.5,cy+DY[d]*.5];
+  if(bs.length===1){const [a,b]=pt(bs[0]);return `M${cx} ${cy}L${a} ${b}`}
+  const [a,b]=pt(bs[0]),[c,d]=pt(bs[1]);
+  return (bs[0]+2)%4===bs[1]?`M${a} ${b}L${c} ${d}`:`M${a} ${b}Q${cx} ${cy} ${c} ${d}`;
+}
+const PR=.3,PB=.25;/* spare space right of and below the grid */
+function render(){
+  const n=R.n,W=n+1,wt=wet();let s=`<rect width="${W+PR}" height="${W+PB}" fill="#17132b"/>`;
+  const rows=[...Array(n)].map((_,y)=>[...Array(n)].filter((_,x)=>isPipe(y*n+x)).length),cols=[...Array(n)].map((_,x)=>[...Array(n)].filter((_,y)=>isPipe(y*n+x)).length);
+  const col=(have,want)=>have===want?'#ffc35a':have>want?'#ff6b6b':'#f6efe2';
+  for(let i=0;i<n;i++){
+    s+=`<text x="${i+1.5}" y=".68" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800" font-size=".42" fill="${col(cols[i],R.colC[i])}">${R.colC[i]}</text>`;
+    /* row counts sit in one column at the far left, leaving room for the inlet tap */
+    s+=`<text x=".45" y="${i+1.65}" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800" font-size=".42" fill="${col(rows[i],R.rowC[i])}">${R.rowC[i]}</text>`;
+  }
+  for(let i=0;i<n*n;i++){const x=i%n+1,y=Math.floor(i/n)+1,g=R.given.has(i);
+    s+=`<rect x="${x+.02}" y="${y+.02}" width=".96" height=".96" rx=".08" fill="${g?'#3e3470':'#2a2350'}"/>`;
+    if(g)s+=`<circle cx="${x+.13}" cy="${y+.13}" r=".035" fill="#8a80b8"/><circle cx="${x+.87}" cy="${y+.87}" r=".035" fill="#8a80b8"/>`;
+    const mk=mark.get(i);
+    if(mk==='x'&&!H[i])s+=`<path d="M${x+.38} ${y+.38}l.24 .24m0 -.24l-.24 .24" stroke="#8a80b8" stroke-width=".07" stroke-linecap="round"/>`;
+    else if(mk==='o'&&!H[i])s+=`<circle cx="${x+.5}" cy="${y+.5}" r=".14" fill="none" stroke="#b9b3d6" stroke-width=".07"/>`}
+  /* inlet tap and drain, drawn as pipe stubs leaving the grid */
+  const sy=Math.floor(R.start/n)+1.5,ex=R.exit%n+1.5,inWet=wt.size>0,outWet=wt.has(R.exit)&&!!(H[R.exit]&BIT[2]);
+  let all='',water='',open='',coll='',knobs=[];
+  H.forEach((m,i)=>{if(!m)return;const cx=i%n+1.5,cy=Math.floor(i/n)+1.5,d=pipeD(m,cx,cy);all+=`<path d="${d}"/>`;if(wt.has(i))water+=`<path d="${d}"/>`;
+    for(const b of bitsOf(m)){const px=cx+DX[b]*.5,py=cy+DY[b]*.5,ok=joinedAt(i,b);
+      /* an end with nothing to join gets an amber flange: it still needs a partner */
+      if(!ok){const fx=cx+DX[b]*.44,fy=cy+DY[b]*.44;open+=DX[b]?`<rect x="${fx-.05}" y="${fy-.27}" width=".1" height=".54" rx=".04"/>`:`<rect x="${fx-.27}" y="${fy-.05}" width=".54" height=".1" rx=".04"/>`}
+      else if(b===1||b===2)coll+=DX[b]?`<rect x="${px-.07}" y="${py-.24}" width=".14" height=".48" rx=".04"/>`:`<rect x="${px-.24}" y="${py-.07}" width=".48" height=".14" rx=".04"/>`}
+    if(deg(m)===1)knobs.push([cx,cy,wt.has(i)]);});
+  /* a lone end is capped with a round knob at the middle of its square */
+  const knob=(r,f,only)=>knobs.filter(k=>!only||k[2]).map(([x,y])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`).join('');
+  const io=`M.9 ${sy}H1.02M${ex} ${W-.02}V${W+.1}`;
+  s+=`<g fill="none" stroke-linecap="butt"><path d="${io}" stroke="#0f0c1f" stroke-width=".5"/><path d="${io}" stroke="#8d86b4" stroke-width=".36"/></g>`;
+  s+=`<g fill="none" stroke-linecap="butt" stroke-linejoin="round"><g stroke="#0f0c1f" stroke-width=".5">${all}</g>${knob(.25,'#0f0c1f')}<g stroke="#8d86b4" stroke-width=".36">${all}</g>${knob(.18,'#8d86b4')}<g stroke="#cfc9ec" stroke-width=".06" transform="translate(-.06 -.06)" opacity=".55">${all}</g><g stroke="#423a6e" stroke-width=".18">${all}</g>${knob(.09,'#423a6e')}`+
+    (water?`<g stroke="#3aa6e0" stroke-width=".2">${water}</g>${knob(.1,'#3aa6e0',1)}<g class="water" stroke="#a9e4ff" stroke-width=".07" stroke-dasharray=".12 .48">${water}</g>`:'')+`</g>`;
+  s+=`<g fill="#ffc35a" stroke="#0f0c1f" stroke-width=".03">${open}</g><g fill="#6f6898" stroke="#0f0c1f" stroke-width=".03">${coll}</g>`;
+  s+=`<path d="M.9 ${sy}H1.02" stroke="${inWet?'#3aa6e0':'#423a6e'}" stroke-width=".18"/><path d="M${ex} ${W-.02}V${W+.1}" stroke="${outWet?'#3aa6e0':'#423a6e'}" stroke-width=".18"/>`;
+  s+=`<rect x=".84" y="${sy-.28}" width=".12" height=".56" rx=".06" fill="#ffc35a" stroke="#0f0c1f" stroke-width=".04"/>`;
+  s+=`<rect x="${ex-.28}" y="${W+.04}" width=".56" height=".12" rx=".05" fill="#ffc35a" stroke="#0f0c1f" stroke-width=".04"/>`;
+  if(kbd){const x=cur%n+1,y=Math.floor(cur/n)+1;s+=`<rect x="${x+.04}" y="${y+.04}" width=".92" height=".92" rx=".1" fill="none" stroke="#ffc35a" stroke-width=".07"/>`}
+  $('undo').disabled=!hist.length;$('redo').disabled=!redo.length;
+  const sv=$('psvg');sv.setAttribute('viewBox',`0 0 ${W+PR} ${W+PB}`);sv.innerHTML=s;
+  $('pb').style.aspectRatio=`${W+PR}/${W+PB}`;
+  if(H.every((m,i)=>m===R.m[i]))C.win('The water is flowing.');
+}
+const pb=$('pb');
+/* square under the pointer, plus where inside it (0..1) */
+const cellAt=e=>{const b=pb.getBoundingClientRect(),W=R.n+1,fx=(e.clientX-b.left)/b.width*(W+PR)-1,fy=(e.clientY-b.top)/b.height*(W+PB)-1,x=Math.floor(fx),y=Math.floor(fy);
+  /* the count margins: a row number left of the grid, a column number above it */
+  if(x===-1&&y>=0&&y<R.n)return {c:-1,line:{row:y}};
+  if(y===-1&&x>=0&&x<R.n)return {c:-1,line:{col:x}};
+  return x<0||y<0||x>=R.n||y>=R.n?{c:-1}:{c:y*R.n+x,u:fx-x,v:fy-y}};
+/* a count that is already met crosses out every other empty square in its line */
+function fillLine(L){const n=R.n,cells=[...Array(n)].map((_,k)=>L.row!=null?L.row*n+k:k*n+L.col);
+  const have=cells.filter(isPipe).length,want=L.row!=null?R.rowC[L.row]:R.colC[L.col];
+  if(have!==want){C.say(have<want?'That line still needs more pipe.':'That line has too much pipe.');return}
+  const todo=cells.filter(i=>!isPipe(i)&&mark.get(i)!=='x');if(!todo.length)return;
+  push(snap());todo.forEach(i=>mark.set(i,'x'));C.touch();render()}
+const canAdd=(i,d)=>!R.given.has(i)&&!(H[i]&BIT[d])&&deg(H[i])<2&&nbr(i,d)>=0;
+const hasHalf=(i,d)=>!!(H[i]&BIT[d]);
+const canRemove=(i,d)=>!R.given.has(i)&&!(FH[i]&BIT[d]);
+function setHalf(i,d,on){if(R.given.has(i)||(!on&&!canRemove(i,d)))return;H[i]=on?H[i]|BIT[d]:H[i]&~BIT[d];if(on)mark.delete(i)}
+const isJoint=(a,b)=>{const d=dirOf(a,b);return hasHalf(a,d)&&hasHalf(b,(d+2)%4)};
+function addJoint(a,b){const d=dirOf(a,b),e=(d+2)%4;if(isJoint(a,b))return false;
+  if(!(hasHalf(a,d)||canAdd(a,d))||!(hasHalf(b,e)||canAdd(b,e)))return false;setHalf(a,d,true);setHalf(b,e,true);return true}
+function liftJoint(a,b){const d0=dirOf(a,b);if(!isJoint(a,b)||!(canRemove(a,d0)||canRemove(b,(d0+2)%4)))return false;const d=dirOf(a,b);setHalf(a,d,false);setHalf(b,(d+2)%4,false);return true}
+/* one drag step between neighbours; the first step fixes the mode (lay or lift) for the whole drag */
+function step(a,b){
+  if(drag.mode==null)drag.mode=isJoint(a,b)?'lift':'lay';
+  return drag.mode==='lift'?liftJoint(a,b):addJoint(a,b);
+}
+/* connect square c to any open ends pointing into it, if they fit (a square holds two ends at most) */
+function joinIncoming(c){
+  const inc=[0,1,2,3].filter(d=>{const j=nbr(c,d);return j>=0&&hasHalf(j,(d+2)%4)&&!hasHalf(c,d)&&canAdd(c,d)});
+  if(!inc.length||deg(H[c])+inc.length>2)return false;inc.forEach(d=>setHalf(c,d,true));return true;
+}
+/* after each move: any square that already holds pipe (or a ● mark) takes up open ends pointing into it,
+   as long as it has room. An end pointing into a square means the pipe must enter it from that side. */
+function settle(){
+  let any=false,again=true;
+  while(again){again=false;
+    for(let c=0;c<H.length;c++){if(R.given.has(c)||!isPipe(c)||deg(H[c])>=2)continue;
+      const inc=[0,1,2,3].filter(d=>{const j=nbr(c,d);return j>=0&&hasHalf(j,(d+2)%4)&&!hasHalf(c,d)&&canAdd(c,d)});
+      if(inc.length&&deg(H[c])+inc.length<=2){inc.forEach(d=>setHalf(c,d,true));any=again=true}}}
+  return any;
+}
+function tap(p){
+  const {c,u,v}=p;if(R.given.has(c))return false;
+  const du=u-.5,dv=v-.5;
+  if(Math.max(Math.abs(du),Math.abs(dv))>.3){
+    const d=Math.abs(du)>Math.abs(dv)?(du>0?1:3):(dv>0?2:0);
+    if(hasHalf(c,d)){if(!canRemove(c,d))return false;setHalf(c,d,false);return true}
+    if(canAdd(c,d)){setHalf(c,d,true);joinIncoming(c);return true}
+    return false;
+  }
+  if(H[c]!==FH[c]){H[c]=FH[c];return true}
+  /* the middle of a square with open ends pointing into it joins them */
+  if(joinIncoming(c))return true;
+  if(FH[c])return false;
+  const mk=mark.get(c);if(!mk)mark.set(c,'x');else if(mk==='x')mark.set(c,'o');else mark.delete(c);return true;
+}
+const snap=()=>[H.slice(),new Map(mark)];
+/* every new move clears the redo stack */
+const push=sn=>{hist.push(sn);redo=[]};
+pb.addEventListener('pointerdown',e=>{if(C.locked())return;if(kbd){kbd=false;render()}const p=cellAt(e);if(p.line){e.preventDefault();fillLine(p.line);return}if(p.c<0)return;e.preventDefault();
+  try{pb.setPointerCapture(e.pointerId)}catch(_){}drag={a:p.c,p,moved:false,mode:null,snap:snap()}});
+pb.addEventListener('pointermove',e=>{
+  if(!drag||C.locked())return;const {c}=cellAt(e);if(c<0||c===drag.a)return;
+  /* walk square by square so a fast drag never skips */
+  const n=R.n;let a=drag.a,changed=false;
+  while(a!==c){const ax=a%n,ay=Math.floor(a/n),cx=c%n,cy=Math.floor(c/n);
+    const b=Math.abs(cx-ax)>=Math.abs(cy-ay)?a+Math.sign(cx-ax):a+n*Math.sign(cy-ay);
+    if(step(a,b))changed=true;a=b}
+  drag.a=c;drag.moved=true;if(changed){C.touch();render()}
+});
+const end=()=>{
+  if(!drag)return;const d=drag;drag=null;let changed=d.moved&&(H.join()!==d.snap[0].join());
+  if(!d.moved&&tap(d.p)){changed=true;C.touch();render()}
+  if(changed){push(d.snap);if(settle())render()}
+};
+pb.addEventListener('pointerup',end);pb.addEventListener('pointercancel',end);
+$('undo').onclick=()=>{if(C.locked()||!hist.length)return;redo.push(snap());[H,mark]=hist.pop();render()};
+$('redo').onclick=()=>{if(C.locked()||!redo.length)return;hist.push(snap());[H,mark]=redo.pop();render()};
+$('clear').onclick=()=>{if(C.locked())return;push(snap());fresh();render();C.say('Cleared. Undo brings it back.')};
+/*HINT*/
+/* ---- logical hints: reason from what is on the board (never the answer), easiest rule first ----
+   Model: cell[i] -1 unknown / 0 empty / 1 pipe; edge[i*4+d] -1 unknown / 0 closed / 1 joined.
+   OUT is a virtual node joined to the inlet and the drain, so the finished pipe is one loop through OUT. */
+const sqName=i=>`row ${Math.floor(i/R.n)+1}, column ${i%R.n+1}`;
+function mkState(){
+  const n=R.n,N=n*n,S={cell:new Int8Array(N).fill(-1),edge:new Int8Array(N*4).fill(-1)};
+  for(let i=0;i<N;i++)for(let d=0;d<4;d++)if(nbr(i,d)<0)S.edge[i*4+d]=(i===R.start&&d===3)||(i===R.exit&&d===2)?1:0;
+  for(let i=0;i<N;i++){
+    if(R.given.has(i)||H[i]||mark.get(i)==='o')S.cell[i]=1;else if(mark.get(i)==='x')S.cell[i]=0;
+    for(const d of bitsOf(H[i]))setE(S,i,d,1);
+  }
+  S.cell[R.start]=1;S.cell[R.exit]=1;return S;
+}
+const cloneS=S=>({cell:S.cell.slice(),edge:S.edge.slice()});
+function setE(S,i,d,v){S.edge[i*4+d]=v;const j=nbr(i,d);if(j>=0)S.edge[j*4+(d+2)%4]=v}
+const onCnt=(S,i)=>{let c=0;for(let d=0;d<4;d++)if(S.edge[i*4+d]===1)c++;return c};
+/* sides the pipe could still use: not closed, and the square beyond is not empty or already full */
+const avail=(S,i)=>[0,1,2,3].filter(d=>{const e=S.edge[i*4+d];if(e===0)return false;if(e===1)return true;const j=nbr(i,d);return j<0||(S.cell[j]!==0&&onCnt(S,j)<2)});
+const lineCells=(L,k)=>[...Array(R.n)].map((_,q)=>L==='row'?k*R.n+q:q*R.n+k);
+const total=()=>R.rowC.reduce((a,b)=>a+b,0);
+/* union-find over joined edges; returns comp(i), with node N as OUT */
+function comps(S){const N=R.n*R.n,p=[...Array(N+1).keys()],f=x=>{while(p[x]!==x)x=p[x]=p[p[x]];return x};let cycle=null;
+  const join=(a,b)=>{const A=f(a),B=f(b);if(A===B){cycle=cycle||[a,b];return}p[A]=B};
+  join(R.start,N);join(R.exit,N);
+  for(let i=0;i<N;i++)for(const d of [1,2]){const j=nbr(i,d);if(j>=0&&S.edge[i*4+d]===1)join(i,j)}
+  const size={};for(let i=0;i<N;i++){const r=f(i);size[r]=(size[r]||0)+1}
+  return {f,cycle,size,N}}
+/* squares reachable from the inlet through usable sides */
+function reach(S){const seen=new Set([R.start]),q=[R.start];
+  while(q.length){const i=q.pop();for(const d of avail(S,i)){const j=nbr(i,d);if(j>=0&&!seen.has(j)&&S.cell[j]!==0){seen.add(j);q.push(j)}}}return seen}
+/* full propagation for the "what if" tier. Returns null when consistent, or a sentence saying what breaks. */
+function propagate(S){
+  const n=R.n,N=n*n;let changed=true,guard=0;
+  while(changed&&guard++<200){changed=false;S.r=guard;
+    for(let i=0;i<N;i++){
+      for(let d=0;d<4;d++)if(S.edge[i*4+d]===1){const j=nbr(i,d);if(j>=0){if(S.cell[j]===0)return 'a pipe would run into a square that must stay empty';if(S.cell[j]<0){S.cell[j]=1;changed=true}}}
+      const oc=onCnt(S,i);
+      if(S.cell[i]===0){if(oc)return 'a pipe would run into a square that must stay empty';for(let d=0;d<4;d++)if(S.edge[i*4+d]<0){setE(S,i,d,0);changed=true}continue}
+      if(oc>2)return `${sqName(i)} would need three pipe ends`;
+      if(oc===2){for(let d=0;d<4;d++)if(S.edge[i*4+d]<0){setE(S,i,d,0);changed=true}}
+      const av=avail(S,i);
+      if(S.cell[i]===1){if(av.length<2)return `${sqName(i)} would be a dead end`;if(av.length===2&&oc<2){av.forEach(d=>{if(S.edge[i*4+d]<0)setE(S,i,d,1)});changed=true}}
+      else if(av.length<2){S.cell[i]=0;changed=true}
+    }
+    for(const L of ['row','col'])for(let k=0;k<n;k++){const cs=lineCells(L,k),want=(L==='row'?R.rowC:R.colC)[k];
+      const p=cs.filter(i=>S.cell[i]===1).length,u=cs.filter(i=>S.cell[i]<0);const nm=`${L==='row'?'row':'column'} ${k+1}`;
+      if(p>want)return `${nm} would have more than ${want} pipe squares`;
+      if(p+u.length<want)return `${nm} could not reach its ${want} pipe squares`;
+      if(u.length&&p===want){u.forEach(i=>S.cell[i]=0);changed=true}
+      else if(u.length&&p+u.length===want){u.forEach(i=>S.cell[i]=1);changed=true}}
+    const U=comps(S);
+    if(U.cycle){if(U.f(U.cycle[0])!==U.f(U.N))return 'the pipe would close into a loop';
+      if(S.cell.some((v,i)=>v===1&&U.f(i)!==U.f(U.N)))return 'the pipe would reach the drain while other pipe squares are left over';
+      if(S.cell.some(v=>v<0)){S.cell.forEach((v,i)=>{if(v<0)S.cell[i]=0});changed=true}}
+    for(let i=0;i<N;i++)for(const d of [1,2]){const j=nbr(i,d);if(j<0||S.edge[i*4+d]>=0)continue;
+      if(U.f(i)===U.f(j)){const fin=U.f(i)===U.f(U.N)&&U.size[U.f(i)]-1===total();if(!fin){setE(S,i,d,0);changed=true}}}
+    const rc=reach(S);
+    for(let i=0;i<N;i++)if(!rc.has(i)){if(S.cell[i]===1)return 'part of the pipe would be cut off from the inlet';if(S.cell[i]<0){S.cell[i]=0;changed=true}}
+  }
+  return null;
+}
+/* light closure: only the obvious "this side is closed" facts, which the board does not draw */
+function closeSides(S){let changed=true;
+  while(changed){changed=false;const U=comps(S);
+    for(let i=0;i<S.cell.length;i++){const oc=onCnt(S,i);
+      if(S.cell[i]===0||oc===2)for(let d=0;d<4;d++)if(S.edge[i*4+d]<0){setE(S,i,d,0);changed=true}}
+    for(let i=0;i<S.cell.length;i++)for(const d of [1,2]){const j=nbr(i,d);if(j<0||S.edge[i*4+d]>=0)continue;
+      if(U.f(i)===U.f(j)&&!(U.f(i)===U.f(U.N)&&U.size[U.f(i)]-1===total())){setE(S,i,d,0);changed=true;S.loopCut=(S.loopCut||new Set()).add(i).add(j)}}}
+  return S}
+/* a step: {kind:'empty'|'pipe'|'edge', cells, edges:[[i,d]], msg, reason, tier} */
+function findStep(){
+  const n=R.n,N=n*n,S=closeSides(mkState());
+  const L=k=>['row','col'].flatMap(T=>[...Array(n)].map((_,q)=>[T,q]));
+  /* 1. a count that is already met */
+  for(const [T,k] of L()){const cs=lineCells(T,k),want=(T==='row'?R.rowC:R.colC)[k],p=cs.filter(i=>S.cell[i]===1).length,u=cs.filter(i=>S.cell[i]<0);
+    if(u.length&&p===want)return {tier:1,kind:'empty',cells:u,reason:cs,msg:`${T==='row'?'Row':'Column'} ${k+1} already has its ${want} pipe square${want>1?'s':''}, so the rest of it is empty.`}}
+  /* 2. a lone pipe end must carry on into the square it points at (or the inlet and drain must be joined) */
+  if(!(H[R.start]&BIT[3]))return {tier:2,kind:'edge',edges:[[R.start,3]],cells:[R.start],reason:[R.start],msg:'The inlet feeds this square, so the pipe starts here.'};
+  if(!(H[R.exit]&BIT[2]))return {tier:2,kind:'edge',edges:[[R.exit,2]],cells:[R.exit],reason:[R.exit],msg:'The drain is below this square, so the pipe ends here.'};
+  for(let i=0;i<N;i++)for(const d of bitsOf(H[i])){const j=nbr(i,d);if(j>=0&&!(H[j]&BIT[(d+2)%4]))
+    return {tier:2,kind:'edge',edges:[[i,d]],cells:[j],reason:[i],msg:'The pipe end pointing into this square has to carry on into it.'}}
+  /* 3. a pipe square with only two usable sides */
+  for(let i=0;i<N;i++){if(S.cell[i]!==1)continue;const oc=onCnt(S,i),av=avail(S,i);
+    if(oc<2&&av.length===2){const ds=av.filter(d=>S.edge[i*4+d]<0),nb=ds.map(d=>nbr(i,d)).filter(j=>j>=0),loop=!!(S.loopCut&&S.loopCut.has(i));
+      return {tier:3,kind:'edge',edges:ds.map(d=>[i,d]),cells:[i,...nb],reason:[i],
+        msg:oc===1?`This pipe end has only one side left that it can continue through${loop?' without closing a loop':''}.`:'This square holds pipe and only two of its sides can connect, so the pipe passes through both.'}}}
+  /* 4. a count that needs every square still open */
+  for(const [T,k] of L()){const cs=lineCells(T,k),want=(T==='row'?R.rowC:R.colC)[k],p=cs.filter(i=>S.cell[i]===1).length,u=cs.filter(i=>S.cell[i]<0);
+    if(u.length&&p+u.length===want)return {tier:4,kind:'pipe',cells:u,reason:cs,msg:`${T==='row'?'Row':'Column'} ${k+1} needs ${want} pipe squares and has exactly that many that could still hold pipe.`}}
+  /* 5. a square the pipe could not pass through */
+  for(let i=0;i<N;i++)if(S.cell[i]<0&&avail(S,i).length<2)
+    return {tier:5,kind:'empty',cells:[i],reason:[i,...PZ.nb(n,i)],msg:'This square has fewer than two sides a pipe could use, so it stays empty.'};
+  /* 6. a square no route from the inlet can reach */
+  {const rc=reach(S),u=[...Array(N).keys()].filter(i=>S.cell[i]<0&&!rc.has(i));
+    if(u.length)return {tier:6,kind:'empty',cells:u,reason:u,msg:`No route from the inlet can reach ${u.length>1?'these squares':'this square'}, so ${u.length>1?'they stay':'it stays'} empty.`}}
+  /* 7. what if: assume something, follow the rules, and see it break. The quickest break wins. */
+  {const S0=mkState();if(propagate(cloneS(S0))===null){let best=null;const cands=[];
+    for(let i=0;i<N;i++)if(S0.cell[i]<0){cands.push({set:T=>{T.cell[i]=1},then:{kind:'empty',cells:[i]},say:`If ${sqName(i)} held pipe`,res:'it stays empty'});
+      cands.push({set:T=>{T.cell[i]=0},then:{kind:'pipe',cells:[i]},say:`If ${sqName(i)} were empty`,res:'it holds pipe'})}
+    for(let i=0;i<N;i++)if(S0.cell[i]===1&&onCnt(S0,i)<2)for(let d=0;d<4;d++){const j=nbr(i,d);
+      if(j>=0&&S0.edge[i*4+d]<0&&S0.cell[j]!==0)cands.push({set:T=>setE(T,i,d,0),then:{kind:'edge',edges:[[i,d]],cells:[i,j]},say:`If the pipe in ${sqName(i)} did not join ${sqName(j)}`,res:'the two are joined'})}
+    for(const c of cands){const T=cloneS(S0);c.set(T);const why=propagate(T);if(why&&(!best||T.r<best.r))best={...c,why,r:T.r}}
+    if(best)return {tier:7,...best.then,reason:best.then.cells,msg:`${best.say}, ${best.why}, so ${best.res}.`}}}
+  return null;
+}
+/* lay a step on the board */
+function applyStep(st){
+  if(st.kind==='empty')st.cells.forEach(i=>mark.set(i,'x'));
+  else if(st.kind==='pipe')st.cells.forEach(i=>{if(!H[i])mark.set(i,'o')});
+  else for(const [i,d] of st.edges){if(!R.given.has(i))H[i]|=BIT[d];mark.delete(i);const j=nbr(i,d);if(j>=0){if(!R.given.has(j))H[j]|=BIT[(d+2)%4];mark.delete(j)}}
+}
+/* development check: a logical step must agree with the answer */
+function stepAgrees(st){
+  if(st.kind==='empty')return st.cells.every(i=>!R.m[i]);
+  if(st.kind==='pipe')return st.cells.every(i=>R.m[i]);
+  return st.edges.every(([i,d])=>R.m[i]&BIT[d]);
+}
+/* difficulty: solve the fresh puzzle with the hint rules alone and count the "what if" steps (tier 7).
+   Runs on a scratch copy of the board state, then puts the live one back. Stops early once Jog is certain. */
+function hardSteps(p,stop){
+  const live=[R,H,FH,mark];R=p;fresh();let hard=0,steps=0;
+  try{while(!H.every((m,i)=>m===R.m[i])&&steps++<300){const st=findStep();
+      if(!st){hard+=3;break}/* nothing found: needs a reveal, count it as very hard */
+      if(st.tier>=7&&++hard>=stop)break;
+      applyStep(st);settle()}}
+  finally{[R,H,FH,mark]=live}
+  return hard}
+/* Nearly every puzzle needs one "what if" step, so: at most 1 is Stroll, from JOG[n] up is Jog, between is Walk */
+const JOG={6:5,7:7,8:11};
+const rateWaterWorks=p=>{if(p._d==null){const f=JOG[p.n]||7,h=hardSteps(p,f);p._d=h<=1?0:h<f?1:2}return p._d};
+/* a puzzle for the wanted difficulty: small boards are cheap, so a few are tried inside one attempt */
+function makeRated(n,r,want){let p=null;const tries=want==null?1:{6:6,7:2}[n]||1;
+  for(let k=0;k<tries;k++){const q=makeWaterWorks(n,r,want);if(!q)continue;p=q;if(rateWaterWorks(q)===want)break}
+  return p}
+/*ENDHINT*/
+/* where the grid sits inside the board element (its border included), for the hint overlay */
+const geo=()=>{const el=pb,W=R.n+1,ow=el.offsetWidth,oh=el.offsetHeight,fx=v=>(el.clientLeft+v*el.clientWidth)/ow,fy=v=>(el.clientTop+v*el.clientHeight)/oh;
+  return {el,n:R.n,box:[fx(1/(W+PR)),fy(1/(W+PB)),fx(W/(W+PR)),fy(W/(W+PB))]}};
+$('hint').onclick=()=>{
+  if(C.locked())return;push(snap());
+  /* wrong pieces and marks come off first: logic only works from a board that is right so far */
+  const bad=new Set();let wrong=0;
+  H.forEach((m,i)=>{const b=m&~R.m[i];if(b){H[i]=m&R.m[i];wrong+=deg(b);bad.add(i)}});
+  mark.forEach((v,i)=>{if((v==='x')!==!R.m[i]){mark.delete(i);wrong++;bad.add(i)}});
+  if(wrong){render();C.hint({msg:`Removed ${wrong} wrong piece${wrong>1?'s':''} or mark${wrong>1?'s':''}.`,target:[...bad]},geo());return}
+  const st=findStep();
+  if(st){if(!stepAgrees(st))console.error('Water Works hint disagrees with the answer',st);
+    applyStep(st);settle();render();C.hint({msg:st.msg,reason:st.reason,target:st.cells},geo());return}
+  /* nothing short found: lay one correct joint, next to the water if possible */
+  const miss=[];for(let i=0;i<H.length;i++)for(const d of bitsOf(R.m[i])){const j=nbr(i,d);if(j>i&&!isJoint(i,j))miss.push([i,j])}
+  const w=wet(),near=miss.filter(([i,j])=>w.has(i)||w.has(j)),pk=PZ.pick(near.length?near:miss,Math.random);
+  if(pk){const [i,j]=pk,d=dirOf(i,j);setHalf(i,d,true);setHalf(j,(d+2)%4,true);settle();render();C.hint({msg:'No short step was found, so one correct joint was laid.',target:[i,j]},geo())}
+};
+/* Check is free: it flags squares holding pipe the answer does not have, or a mark that disagrees with it */
+$('check').onclick=()=>{if(C.locked())return;const bad=new Set();
+  H.forEach((m,i)=>{if(m&~R.m[i])bad.add(i)});
+  mark.forEach((v,i)=>{if(!H[i]&&(v==='x')!==!R.m[i])bad.add(i)});
+  C.checked([...bad],geo())};
+/* keyboard: arrows move the cursor, Shift+arrow lays (or lifts) the joint toward that square, Space cycles the mark */
+document.addEventListener('keydown',e=>{
+  if(!R||C.locked()||e.metaKey||e.ctrlKey||e.altKey)return;const t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'))return;
+  const d={ArrowUp:0,ArrowRight:1,ArrowDown:2,ArrowLeft:3}[e.key];
+  if(d!=null){e.preventDefault();const j=nbr(cur,d);
+    if(!kbd){kbd=true;render();return}
+    if(j<0)return;
+    if(e.shiftKey){const sn=snap(),ok=isJoint(cur,j)?liftJoint(cur,j):addJoint(cur,j);if(ok){push(sn);settle();C.touch();PZ.unflash()}}
+    cur=j;render();return}
+  if(e.key===' '){e.preventDefault();if(!kbd){kbd=true;render();return}const sn=snap();if(tap({c:cur,u:.5,v:.5})){push(sn);settle();C.touch();PZ.unflash();render()}}
+});
+function printIt(){const {n,rowC,colC,given,start,exit}=R,S=PZ.S,o=S,ox=S*1.4;let sh='',pp='',b='';
+  given.forEach((m,i)=>{const cx=ox+(i%n+.5)*S,cy=o+(Math.floor(i/n)+.5)*S,bs=bitsOf(m),pt=d=>[cx+DX[d]*S/2,cy+DY[d]*S/2];
+    sh+=`<rect x="${cx-S/2}" y="${cy-S/2}" width="${S}" height="${S}" fill="#e2e2e2"/>`;
+    const [a1,a2]=pt(bs[0]),[c1,c2]=pt(bs[1]);
+    pp+=(bs[0]+2)%4===bs[1]?`M${a1} ${a2}L${c1} ${c2}`:`M${a1} ${a2}Q${cx} ${cy} ${c1} ${c2}`});
+  b=sh+PZ.prGrid(n,n,null,ox,o)+`<path d="${pp}" fill="none" stroke="#000" stroke-width="2.6"/>`;
+  for(let i=0;i<n;i++){b+=PZ.prText(ox+(i+.5)*S,S*.5,colC[i],{sz:4.8,w:800})+PZ.prText(S*.4,o+(i+.5)*S,rowC[i],{sz:4.8,w:800})}
+  const sy=o+(Math.floor(start/n)+.5)*S,ex=ox+(exit%n+.5)*S,W=o+n*S;
+  b+=`<path d="M${ox-3.4} ${sy-2.2}l2.6 2.2l-2.6 2.2z" fill="#000"/><path d="M${ex-2.2} ${W+.9}l2.2 2.6l2.2 -2.6z" fill="#000"/>`;
+  return {svg:PZ.prSvg(ox+n*S,W+4,b),rules:['Draw one pipe from the arrow on the left to the arrow at the bottom, joining square centres.','It never branches or crosses itself. Shaded pieces are already laid.','Each number counts the squares holding pipe in its row or column.']}}
+C.begin();
+}
+</script>
+<script src="legal.js"></script>
+</body></html>

@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pigeon Plotter Puzzle</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,800&family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="common.css">
+<style>
+#cg{display:grid;background:var(--line)}
+.cc{position:relative;min-height:0;border:0 solid var(--line);background:#efe8d8;display:grid;place-items:center;cursor:pointer}
+.cc:hover{filter:brightness(1.04)}
+.cc.shade{background:#dccbe9}
+.cc.clue{background:#d6ccb6;cursor:default}
+.cc.shade.clue{background:#c7b6d6}
+.cc.clue b{font:800 clamp(15px,3.8vw,28px)/1 Figtree,sans-serif;color:#17132b;position:relative;z-index:2}
+.cc.clue.ok b{color:#8a8296}
+.cc.clue.over b{color:#d0202b}
+.cc svg{width:70%;height:70%;position:relative;z-index:2}
+.cc .dot{width:16%;height:16%;border-radius:50%;background:#8f86a8;position:relative;z-index:2}
+.cc.over-unit{background:#f6cfcf}
+.cc.pop svg{animation:pop .25s}
+#cdiag{position:absolute;inset:4px;width:calc(100% - 8px);height:calc(100% - 8px);pointer-events:none;z-index:1}
+.counts{display:flex;gap:14px;flex-wrap:wrap;color:var(--mute);font-size:14px;margin-top:10px}
+.counts b{color:var(--amber);font-variant-numeric:tabular-nums}
+.opt{display:flex;gap:8px;align-items:flex-start;font-size:14px;color:var(--ink);margin-top:8px;cursor:pointer;line-height:1.35}
+.opt input{accent-color:var(--amber);width:16px;height:16px;margin-top:1px;flex:none}
+.cc.clue{cursor:pointer}
+.week{display:grid;gap:3px;margin-top:8px}
+.week span{display:flex;justify-content:space-between;gap:10px;padding:5px 10px;border-radius:8px;background:#2a2350;font-size:13px;color:var(--mute)}
+.week span b{color:var(--ink);font-weight:700}
+.week span.today{outline:2px solid var(--amber);color:var(--ink)}
+.cc.kcur{box-shadow:inset 0 0 0 3px #ffc35a;z-index:1}
+</style></head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="limeS" viewBox="0 0 40 40">
+    <path d="M18 31l-1.5 5M23 31l1 5M15 36h3.5M22.5 36h3.5" stroke="#e0705a" stroke-width="1.6" stroke-linecap="round" fill="none"/>
+    <path d="M9 25 2.5 21.5 3.5 29.5Z" fill="#5f6a83" stroke="#262c3b" stroke-width="1.3" stroke-linejoin="round"/>
+    <path d="M8 25c0-7 8-11 16-9 6 1.5 10 6 10 10-4 5-16 7-26-1Z" fill="#a3aec4" stroke="#262c3b" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M12 24c4-5 12-5 16 0-4 3-11 4-16 0Z" fill="#7f8ba6"/>
+    <path d="M15 23.2l3 1.6M19.5 22.4l3 1.8" stroke="#3b4356" stroke-width="1.3" stroke-linecap="round"/>
+    <path d="M25 16.5c2 4 7 4.5 9 1.5-.5-3-5-4.5-9-1.5Z" fill="#5aa58e"/>
+    <path d="M27.5 18.5c2 1.5 5 1.2 6.4-.6" stroke="#9a6ac0" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+    <circle cx="30" cy="12.5" r="6" fill="#95a1b9" stroke="#262c3b" stroke-width="1.6"/>
+    <path d="M35.6 11.6 39.5 13.6 35.4 14.8Z" fill="#3a3a44" stroke="#262c3b" stroke-width=".8" stroke-linejoin="round"/>
+    <ellipse cx="35.4" cy="11.4" rx="1.1" ry=".7" fill="#f2f2f2"/>
+    <circle cx="31.4" cy="11.6" r="1.5" fill="#f08a3a"/><circle cx="31.6" cy="11.6" r=".7" fill="#111"/>
+  </symbol>
+</defs></svg>
+<script src="common.js"></script>
+<script>
+{
+/*GEN*/
+const boxReg=(n,bh,bw)=>[...Array(n*n).keys()].map(i=>Math.floor(Math.floor(i/n)/bh)*(n/bw)+Math.floor((i%n)/bw));
+function connectedReg(n,reg,g){const cells=[];for(let i=0;i<n*n;i++)if(reg[i]===g)cells.push(i);if(!cells.length)return false;
+  const seen=new Set([cells[0]]),q=[cells[0]];while(q.length){const i=q.pop();for(const j of PZ.nb(n,i))if(reg[j]===g&&!seen.has(j)){seen.add(j);q.push(j)}}return seen.size===cells.length}
+/* jigsaw pieces: start from boxes and swap border squares between neighbouring pieces, keeping each piece in one piece */
+function jigsaw(n,bh,bw,r){
+  const reg=boxReg(n,bh,bw);let ok=0;
+  for(let s=0;s<20000&&ok<n*25;s++){
+    const a=Math.floor(r()*n*n),A=reg[a],nbB=PZ.nb(n,a).filter(j=>reg[j]!==A);if(!nbB.length)continue;
+    const B=reg[PZ.pick(nbB,r)],bs=[];for(let j=0;j<n*n;j++)if(reg[j]===B&&j!==a&&PZ.nb(n,j).some(k=>reg[k]===A&&k!==a))bs.push(j);if(!bs.length)continue;
+    const b=PZ.pick(bs,r);reg[a]=B;reg[b]=A;
+    if(connectedReg(n,reg,A)&&connectedReg(n,reg,B))ok++;else{reg[a]=A;reg[b]=B}
+  }
+  return reg;
+}
+function buildGrid(n,reg,diag,win){
+  const units=[];
+  for(let y=0;y<n;y++)units.push([...Array(n)].map((_,x)=>y*n+x));
+  for(let x=0;x<n;x++)units.push([...Array(n)].map((_,y)=>y*n+x));
+  const byReg={};reg.forEach((g,i)=>(byReg[g]=byReg[g]||[]).push(i));Object.values(byReg).forEach(u=>units.push(u));
+  const extra=new Set();
+  if(diag){const d1=[...Array(n)].map((_,k)=>k*n+k),d2=[...Array(n)].map((_,k)=>k*n+n-1-k);units.push(d1,d2)}
+  if(win){for(const wy of [1,5])for(const wx of [1,5]){const u=[];for(let y=wy;y<wy+3;y++)for(let x=wx;x<wx+3;x++){u.push(y*n+x);extra.add(y*n+x)}units.push(u)}}
+  const near=[...Array(n*n).keys()].map(i=>{const y=Math.floor(i/n),x=i%n,o=[];for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const yy=y+dy,xx=x+dx;if(yy>=0&&xx>=0&&yy<n&&xx<n)o.push(yy*n+xx)}return o});
+  /* for each square: the units it sits in and how many of their squares come after it */
+  const CU=[...Array(n*n)].map(()=>[]);units.forEach((u,q)=>u.forEach(i=>CU[i].push([q,u.filter(j=>j>i).length])));
+  return {n,reg,units,near,CU,diag,shaded:extra};
+}
+function solveC(G,k,clue,lim,cap,pref){
+  const {n,units,near,CU}=G,N=n*n,v=new Int8Array(N).fill(-1),cnt=new Int8Array(units.length),sols=[];let nodes=0;
+  const clueOK=i=>{for(const c of near[i]){const want=clue.get(c);if(want===undefined)continue;let on=0,und=0;for(const j of near[c]){if(v[j]===1)on++;else if(v[j]<0)und++}if(on>want||on+und<want)return false}return true};
+  const go=i=>{
+    if(++nodes>cap)return true;
+    if(i===N){sols.push(Array.from(v));return sols.length>=lim}
+    const opts=clue.has(i)?[0]:pref&&pref[i]?[1,0]:[0,1];
+    for(const o of opts){
+      let ok=true;for(const [u,af] of CU[i]){if(o&&cnt[u]>=k){ok=false;break}if(cnt[u]+o+af<k){ok=false;break}}
+      if(!ok)continue;
+      v[i]=o;if(o)for(const [u] of CU[i])cnt[u]++;
+      if(clueOK(i)&&go(i+1))return true;
+      v[i]=-1;if(o)for(const [u] of CU[i])cnt[u]--;
+    }
+    return false;
+  };
+  go(0);return {sols,aborted:nodes>cap};
+}
+function makePigeonPlotter(L,r){
+  const {n,bh,bw,k}=L,N=n*n;
+  for(let t=0;t<80;t++){
+    const reg=L.pieces?jigsaw(n,bh,bw,r):boxReg(n,bh,bw),G=buildGrid(n,reg,L.diag,L.shaded);
+    const pref=[...Array(N)].map(()=>r()<k/n*1.6);
+    const base=solveC(G,k,new Map(),1,250000,pref).sols[0];if(!base)continue;
+    const cnt=i=>G.near[i].filter(j=>base[j]).length;
+    /* clues only go on empty squares that touch at least one pigeon, so no clue is ever 0 */
+    const pool=base.map((v,i)=>!v&&cnt(i)>0?i:-1).filter(i=>i>=0),clue=new Map();
+    PZ.shuffle(pool.slice(),r).slice(0,Math.round(N/9)).forEach(i=>clue.set(i,cnt(i)));
+    let ok=false;
+    for(let it=0;it<N;it++){
+      const {sols,aborted}=solveC(G,k,clue,2,300000);
+      if(aborted){const f=pool.filter(i=>!clue.has(i));if(!f.length)break;const c=PZ.pick(f,r);clue.set(c,cnt(c));continue}
+      if(sols.length===1){ok=true;break}
+      const alt=sols.find(s=>s.some((v,i)=>v!==base[i]));
+      /* best: a clue where the rival plants a pigeon; otherwise one whose count the rival changes */
+      let diff=pool.filter(i=>!clue.has(i)&&alt[i]===1);
+      if(!diff.length)diff=pool.filter(i=>!clue.has(i)&&G.near[i].filter(j=>alt[j]===1).length!==cnt(i));
+      if(!diff.length)break;
+      const c=PZ.pick(diff,r);clue.set(c,cnt(c));
+    }
+    if(!ok)continue;
+    const removed=[];
+    for(const i of PZ.shuffle([...clue.keys()],r)){const v=clue.get(i);clue.delete(i);const s=solveC(G,k,clue,2,150000);if(s.aborted||s.sols.length!==1)clue.set(i,v);else removed.push([i,v])}
+    /* easier days give some clues back */
+    removed.slice(0,L.extra||0).forEach(([i,v])=>clue.set(i,v));
+    /* spare clues, easiest to give back first: the ones pruning took out, then other squares next to pigeons */
+    const used=new Set([...clue.keys(),...removed.map(([i])=>i)]);
+    const spare=[...removed.slice(L.extra||0),...PZ.shuffle(pool.filter(i=>!used.has(i)),r).map(i=>[i,cnt(i)])];
+    return {...G,k,sol:base,clue,spare};
+  }
+  return null;
+}
+/*ENDGEN*/
+/*HINT*/
+/* Logical hints. Every step is reasoned from the board as it stands, never from the answer.
+   st: 0 open, 1 pigeon, 2 dot. pigeonStep returns {tier,msg,reason,target,set:[[square,value]]} or null when solved. */
+function pigeonStep(P,st){
+  const {n,k,units,near,clue}=P,N=n*n;
+  const rc=i=>`row ${Math.floor(i/n)+1}, column ${i%n+1}`,pl=(x,w)=>`${x} ${w}${x===1?'':'s'}`,cap=t=>t[0].toUpperCase()+t.slice(1);
+  const uname=q=>q<n?`row ${q+1}`:q<2*n?`column ${q-n+1}`:q<3*n?'the outlined region':P.diag&&q<3*n+2?(q===3*n?'the diagonal from top left':'the diagonal from top right'):'the shaded window';
+  /* every rule is a count: these squares must hold exactly `want` pigeons */
+  const K=[];
+  units.forEach((u,q)=>K.push({cells:u.filter(i=>!clue.has(i)),want:k,name:uname(q),show:u,unit:1}));
+  clue.forEach((w,c)=>K.push({cells:near[c].filter(j=>!clue.has(j)),want:w,name:`the ${w} at ${rc(c)}`,show:[c,...near[c]],clue:c}));
+  const stat=(c,s)=>{let have=0;const open=[];for(const i of c.cells){if(s[i]===1)have++;else if(s[i]===0)open.push(i)}return {have,open,r:c.want-have}};
+  const broken=s=>K.find(c=>{const t=stat(c,s);return t.r<0||t.open.length<t.r});
+  /* tier 1: one count on its own */
+  const single=(s,only)=>{
+    for(const pass of [0,1,2,3]){if(only&&only!==pass+1&&only!=='all')continue;
+      for(const c of K){if((pass<2)!==!!c.unit)continue;const t=stat(c,s);if(!t.open.length)continue;
+        if(t.r===0&&(pass===0||pass===2))return {c,v:2,cells:t.open,msg:c.unit?`${cap(c.name)} already has its ${pl(k,'pigeon')}, so its other squares are empty.`:`${cap(c.name)} already has ${pl(c.want,'pigeon')} around it, so its other neighbours are empty.`};
+        if(t.r>0&&t.r===t.open.length&&(pass===1||pass===3))return {c,v:1,cells:t.open,msg:c.unit?`${cap(c.name)} still needs ${pl(t.r,'pigeon')} and has exactly ${pl(t.r,'open square')} left.`:`${cap(c.name)} still needs ${pl(t.r,'pigeon')} and has exactly ${pl(t.r,'open neighbour')}.`};
+      }}
+    return null};
+  /* tier 2: two counts that share squares */
+  const pair=s=>{
+    const T=K.map(c=>({c,...stat(c,s)})).filter(t=>t.open.length);
+    for(const a of T)for(const b of T){if(a===b)continue;
+      const bs=new Set(b.open),I=a.open.filter(i=>bs.has(i));if(!I.length)continue;
+      const Is=new Set(I),Ao=a.open.length-I.length,Bo=b.open.filter(i=>!Is.has(i));if(!Bo.length)continue;
+      const lo=Math.max(0,a.r-Ao),hi=Math.min(a.r,I.length);
+      if(lo>0&&lo>=b.r)return {a:a.c,b:b.c,v:2,cells:Bo,msg:Ao===0
+        ?`All ${pl(a.r,'pigeon')} still needed by ${a.c.name} must sit in squares it shares with ${b.c.name}, which only needs ${b.r} more, so the rest of ${b.c.name} is empty.`
+        :`${cap(a.c.name)} needs ${a.r} more but has only ${pl(Ao,'open square')} outside ${b.c.name}, so ${b.c.name} gets at least ${lo} from the shared squares; that is all it needs, so its other squares are empty.`};
+      if(b.r-hi===Bo.length&&b.r>0)return {a:a.c,b:b.c,v:1,cells:Bo,msg:hi===I.length
+        ?`${cap(b.c.name)} needs ${b.r} more, but it shares only ${pl(I.length,'open square')} with ${a.c.name}, so ${Bo.length===1?'its one other open square must hold a pigeon':`its other ${Bo.length} open squares must all hold pigeons`}.`
+        :`${cap(b.c.name)} needs ${b.r} more, but ${a.c.name} needs only ${a.r}, so at most ${hi} can come from their shared squares; ${Bo.length===1?'its one other open square must hold a pigeon':`its other ${Bo.length} open squares must all hold pigeons`}.`};
+    }
+    return null};
+  const done=st.every((v,i)=>clue.has(i)||v!==0);if(done)return null;
+  let h=single(st,'all');
+  if(h)return {tier:1,msg:h.msg,reason:h.c.show,target:h.cells,set:h.cells.map(i=>[i,h.v])};
+  h=pair(st);
+  if(h)return {tier:2,msg:h.msg,reason:[...h.a.show,...h.b.show],target:h.cells,set:h.cells.map(i=>[i,h.v])};
+  /* tier 3: suppose a value, follow the forced moves; if a count breaks, the other value is right */
+  const follow=(s,deep)=>{for(let steps=0;steps<60;steps++){const bad=broken(s);if(bad)return {bad,steps};
+      const f=single(s,'all')||(deep?pair(s):null);if(!f)return null;f.cells.forEach(i=>s[i]=f.v)}return null};
+  for(const deep of [false,true]){let best=null;
+    for(let i=0;i<N;i++){if(clue.has(i)||st[i]!==0)continue;
+      for(const v of [1,2]){const s=st.slice();s[i]=v;const r=follow(s,deep);if(r&&(!best||r.steps<best.steps))best={i,v,...r}}}
+    if(best){const {i,v,bad,steps}=best,t=stat(bad,(()=>{const s=st.slice();s[i]=v;follow(s,deep);return s})()),what=t.r<0?'end up with too many pigeons':`no longer be able to get its ${pl(bad.want,'pigeon')}`;
+      return {tier:3,msg:`If ${rc(i)} ${v===1?'held a pigeon':'were empty'}, ${steps?'then after the moves that forces, ':''}${bad.name} would ${what}, so that square ${v===1?'is empty':'holds a pigeon'}.`,reason:bad.show,target:[i],set:[[i,v===1?2:1]]}}
+  }
+  /* tier 4: nothing short found; reveal one square */
+  const open=[...Array(N).keys()].filter(i=>!clue.has(i)&&st[i]===0),i=open.find(j=>P.sol[j])??open[0];
+  return {tier:4,msg:`No short step found here, so this one is revealed: ${rc(i)} ${P.sol[i]?'holds a pigeon':'is empty'}.`,reason:[],target:[i],set:[[i,P.sol[i]?1:2]]};
+}
+/* ---- difficulty: solve with the hints from the start and score the harder steps (pair 1, what-if 4, reveal 8).
+   Stroll / Walk / Jog bands depend on the grid size. Solving stops once the score reaches the Jog band. ---- */
+const PBAND={6:[3,15],8:[7,30],9:[11,40]};
+function pigeonScore(P,stop){const st=Array(P.n*P.n).fill(0);let sc=0,h;
+  while((h=pigeonStep(P,st))){sc+=h.tier===2?1:h.tier===3?4:h.tier>=4?8:0;if(sc>=stop)return sc;h.set.forEach(([i,v])=>st[i]=v)}return sc}
+const pigeonClass=(P,sc)=>{const [a,b]=PBAND[P.n]||PBAND[9];return sc<a?0:sc<b?1:2};
+function pigeonRate(P){if(P.diff==null)P.diff=pigeonClass(P,pigeonScore(P,(PBAND[P.n]||PBAND[9])[1]));return P.diff}
+/* aim for a difficulty: start from the fewest clues, then give spare clues back until the puzzle is no harder than wanted.
+   The number given back is found by halving, since more clues never make it harder in practice. */
+function pigeonMake(L,r,want){
+  if(want==null||want<0)return makePigeonPlotter(L,r);
+  const P=makePigeonPlotter({...L,extra:0},r);if(!P)return null;
+  const base=new Map(P.clue),spare=P.spare,stop=(PBAND[P.n]||PBAND[9])[1];
+  const at=m=>{const c=new Map(base);spare.slice(0,m).forEach(([i,v])=>c.set(i,v));const Q={...P,clue:c,diff:null};Q.diff=pigeonClass(Q,pigeonScore(Q,stop));return Q};
+  let Q=at(0);if(Q.diff<=want)return Q;
+  let lo=1,hi=spare.length,best=null;
+  while(lo<=hi){const m=(lo+hi)>>1,T=at(m);if(T.diff<=want){best=T;hi=m-1}else lo=m+1}
+  return best||at(spare.length);
+}
+/*ENDHINT*/
+
+const LEVELS=[
+  {name:'6×6',n:6,bh:2,bw:3,k:2,extra:1},
+  {name:'8×8',n:8,bh:2,bw:4,k:2,extra:1},
+  {name:'9×9 Stroll',n:9,bh:3,bw:3,k:3,extra:6,note:'Classic rules with a few extra clues.'},
+  {name:'9×9 Classic',n:9,bh:3,bw:3,k:3,extra:2,note:'Classic rules.'},
+  {name:'9×9 Diagonal',n:9,bh:3,bw:3,k:3,extra:1,diag:true,note:'Diagonal: both long diagonals also hold three pigeons.'},
+  {name:'9×9 Shaded',n:9,bh:3,bw:3,k:3,extra:1,shaded:true,note:'Shaded: each shaded 3×3 window also holds three pigeons.'},
+  {name:'9×9 Pieces',n:9,bh:3,bw:3,k:3,extra:0,pieces:true,note:'Pieces: the outlined jigsaw pieces replace the 3×3 boxes.'},
+  {name:'9×9 Pieces + Shaded',n:9,bh:3,bw:3,k:3,extra:0,pieces:true,shaded:true,note:'Pieces and shaded windows together.'},
+  {name:'9×9 Pieces + Diagonal',n:9,bh:3,bw:3,k:3,extra:0,pieces:true,diag:true,note:'Pieces and diagonals together.'}
+];
+/* Monday is the mildest; the week builds to Sunday */
+const WEEK=[8,2,3,4,5,6,7];/* index by getDay(): Sun..Sat */
+const DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],DAYIDX=[1,2,3,4,5,6,0],SHORT={2:'Stroll',3:'Classic',4:'Diagonal',5:'Shaded',6:'Pieces',7:'Pieces + Shaded',8:'Pieces + Diagonal'};
+
+let P,st,hist=[],fut=[],drag=null,cur=0,kbd=false;
+/* undo and redo keep whole-board snapshots; any new move clears the redo stack */
+const keep=()=>{hist.push(st.slice());fut=[]};
+const $=PZ.$;
+const C=PZ.boot({
+  key:'pigeon-plotter',title:'Pigeon Plotter',
+  sub:'Place pigeons so every row, column and region holds three, guided by the counts around each clue.',
+  stage:'<div class="board" id="cg" role="grid" aria-label="Pigeon plot"></div><svg id="cdiag" viewBox="0 0 9 9" preserveAspectRatio="none"></svg>',
+  below:'<div class="counts" id="tl"></div>',
+  extra:'<div class="panel"><h2>Options</h2><label class="opt"><input type="checkbox" id="optDot"> Tap a met number to dot its empty neighbours</label><label class="opt"><input type="checkbox" id="optRed"> Show mistakes in red</label></div><div class="panel"><h2>This week</h2><p class="hint" style="margin:0">The daily plot is 9×9 and gets harder as the week goes on.</p><div class="week" id="wk"></div></div>',
+  rules:['Every row, column and outlined region holds exactly three pigeons (two on the smaller grids).','A number counts the pigeons in the eight squares around it, diagonals included. Numbered squares never hold a pigeon.','Variants add regions: Diagonal adds both long diagonals, Shaded adds the four shaded windows, and Pieces swaps the boxes for jigsaw pieces.','Tap a number whose pigeons are all placed to dot the rest of its neighbours (see Options).','Tap once for a dot meaning no pigeon, twice for a pigeon, three times to clear. Drag to dot many squares.'],
+  buttons:[['undo','Undo'],['clear','Clear'],['hint','Hint']],
+  keys:'<kbd>←↑↓→</kbd> move · <kbd>Space</kbd> cycle',
+  levels:LEVELS,daily:()=>WEEK[PZ.playDate().getDay()],dailyNames:true,
+  intro:'Every puzzle has exactly one solution.',
+  print:()=>printIt(),
+  /* difficulty-aware building: make a puzzle (aiming at want), rate it, then put it on the board */
+  make:(lvl,r,want)=>{const p=pigeonMake(lvl,r,want);if(p)p.L=lvl;return p},
+  rate:p=>pigeonRate(p),
+  use:p=>{P=p;st=Array(P.n*P.n).fill(0);hist=[];fut=[];cur=0;kbd=false;if(p.L&&p.L.note)C.say(p.L.note+' Exactly one solution.');render()},
+  start:(lvl,r)=>{P=makePigeonPlotter(lvl,r);st=Array(P.n*P.n).fill(0);hist=[];fut=[];cur=0;kbd=false;if(lvl.note)C.say(lvl.note+' Exactly one solution.');render()}
+});
+function week(){const today=PZ.playDate().getDay();
+  $('wk').innerHTML=DAYS.map((d,q)=>{const gd=DAYIDX[q];return `<span class="${gd===today?'today':''}"><b>${d}</b>${SHORT[WEEK[gd]]}</span>`}).join('')}
+function render(pop){
+  const n=P.n,lime=i=>st[i]===1,cnt=P.units.map(u=>u.filter(lime).length);
+  const overSet=new Set();if(OPT.red)P.units.forEach((u,q)=>{if(cnt[q]>P.k)u.forEach(i=>overSet.add(i))});
+  const g=$('cg');g.style.gridTemplateColumns=g.style.gridTemplateRows=`repeat(${n},minmax(0,1fr))`;
+  g.innerHTML=st.map((v,i)=>{
+    const y=Math.floor(i/n),x=i%n,bl=x===0?0:P.reg[i]!==P.reg[i-1]?3:1,bt=y===0?0:P.reg[i]!==P.reg[i-n]?3:1,style=`border-left-width:${bl}px;border-top-width:${bt}px`;
+    const sh=P.shaded.has(i)?' shade':'';
+    if(P.clue.has(i)){const want=P.clue.get(i),on=P.near[i].filter(lime).length,und=P.near[i].filter(j=>!P.clue.has(j)&&st[j]===0).length;
+      return `<div class="cc clue${sh}${kbd&&i===cur?' kcur':''}${on>want&&OPT.red?' over':on===want&&!und?' ok':''}" style="${style}"><b>${want}</b></div>`}
+    const inner=v===1?'<svg viewBox="0 0 40 40"><use href="#limeS"/></svg>':v===2?'<span class="dot"></span>':'';
+    return `<div class="cc${sh}${kbd&&i===cur?' kcur':''}${v===1&&overSet.has(i)?' over-unit':''}${i===pop?' pop':''}" data-i="${i}" style="${style}" aria-label="Row ${y+1} column ${x+1}, ${v===1?'pigeon':v===2?'no pigeon':'empty'}">${inner}</div>`;
+  }).join('');
+  const dg=$('cdiag');dg.setAttribute('viewBox',`0 0 ${n} ${n}`);
+  dg.innerHTML=P.diag?`<path d="M0 0L${n} ${n}M${n} 0L0 ${n}" stroke="#7a5fb0" stroke-width=".07" opacity=".55"/>`:'';
+  const placed=st.filter(v=>v===1).length;
+  $('tl').innerHTML=`<span><b>${P.k}</b> per row, column and region</span><span><b>${placed}</b> of ${n*P.k} pigeons placed</span>`;
+  $('undo').disabled=!hist.length;$('redo').disabled=!fut.length;
+  if(st.every((v,i)=>(v===1)===(P.sol[i]===1)))C.win('Every pigeon has its perch.');
+}
+/* options, kept in this browser */
+const OPT=Object.assign({dot:true,red:true},PZ.load('pigeon-plotter-opts'));
+$('optDot').checked=OPT.dot;$('optRed').checked=OPT.red;
+$('optDot').onchange=e=>{OPT.dot=e.target.checked;PZ.save('pigeon-plotter-opts',OPT)};
+$('optRed').onchange=e=>{OPT.red=e.target.checked;PZ.save('pigeon-plotter-opts',OPT);render()};
+/* a number whose pigeons are all placed: dot every other empty square around it */
+function dotAround(c){const want=P.clue.get(c),around=P.near[c].filter(j=>!P.clue.has(j)),on=around.filter(j=>st[j]===1).length,todo=around.filter(j=>st[j]===0);
+  if(on!==want){C.say(on<want?`That ${want} still needs ${want-on} more pigeon${want-on>1?'s':''} around it.`:`That ${want} has too many pigeons around it.`);return}
+  if(!todo.length)return;keep();todo.forEach(j=>st[j]=2);C.touch();render()}
+const cg=$('cg');
+cg.addEventListener('pointerdown',e=>{
+  if(C.locked())return;const c=PZ.cellFrom(cg,e,P.n);if(c<0)return;cur=c;kbd=false;
+  if(P.clue.has(c)){if(OPT.dot)dotAround(c);return}
+  e.preventDefault();
+  keep();const nv=[2,0,1][st[c]];st[c]=nv;drag={paint:nv===1?null:nv,seen:new Set([c])};C.touch();render(c);
+});
+window.addEventListener('pointermove',e=>{
+  if(!drag||C.locked())return;const c=PZ.cellFrom(cg,e,P.n);if(c<0||drag.seen.has(c)||P.clue.has(c))return;
+  drag.seen.add(c);if(drag.paint===null)return;if(st[c]===0&&drag.paint===2){st[c]=2;render()}else if(drag.paint===0&&st[c]===2){st[c]=0;render()}
+});
+window.addEventListener('pointerup',()=>{drag=null});
+$('undo').onclick=()=>{if(C.locked()||!hist.length)return;fut.push(st.slice());st=hist.pop();PZ.unflash();render()};
+$('redo').onclick=()=>{if(C.locked()||!fut.length)return;hist.push(st.slice());st=fut.pop();PZ.unflash();render()};
+/* the squares sit inside the board's border */
+const geo=()=>{const r=cg.getBoundingClientRect(),bw=cg.clientLeft;return {el:cg,n:P.n,box:[bw/r.width,bw/r.height,1-bw/r.width,1-bw/r.height]}};
+/* Check: pigeons on empty squares and dots on pigeon squares, shown in red; it is not a hint */
+$('check').onclick=()=>{if(C.locked())return;C.checked(st.map((v,i)=>(v===1&&!P.sol[i])||(v===2&&P.sol[i])?i:-1).filter(i=>i>=0),geo())};
+/* keyboard: arrows move the cursor, Space cycles the square (or dots around a met number) */
+document.addEventListener('keydown',e=>{
+  if(C.locked()||e.metaKey||e.ctrlKey||e.altKey||!P)return;const t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'))return;
+  const n=P.n,d={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];
+  if(d){e.preventDefault();const x=Math.min(n-1,Math.max(0,cur%n+d[0])),y=Math.min(n-1,Math.max(0,Math.floor(cur/n)+d[1]));cur=y*n+x;kbd=true;render();return}
+  if(e.key===' '){e.preventDefault();kbd=true;
+    if(P.clue.has(cur)){if(OPT.dot)dotAround(cur);render();return}
+    keep();st[cur]=[2,0,1][st[cur]];C.touch();render(cur)}
+});
+$('clear').onclick=()=>{if(C.locked())return;keep();st=st.map(()=>0);render();C.say('Cleared. Undo brings it back.')};
+$('hint').onclick=()=>{
+  if(C.locked())return;
+  const g=geo();
+  const wrong=st.map((v,i)=>(v===1&&!P.sol[i])||(v===2&&P.sol[i])?i:-1).filter(i=>i>=0);
+  if(wrong.length){keep();wrong.forEach(i=>st[i]=0);C.hint({msg:`Cleared ${wrong.length} wrong mark${wrong.length>1?'s':''}.`,reason:[],target:wrong},g);render();return}
+  const h=pigeonStep(P,st);if(!h)return;
+  if(h.set.some(([i,v])=>(v===1)!==(P.sol[i]===1)))console.error('Pigeon Plotter hint disagrees with the answer',h);
+  keep();h.set.forEach(([i,v])=>st[i]=v);C.hint(h,g);render();
+};
+week();
+function printIt(){const {n,reg,shaded,diag,clue,k}=P,S=PZ.S;let b='';
+  shaded.forEach(i=>{b+=`<rect x="${i%n*S}" y="${Math.floor(i/n)*S}" width="${S}" height="${S}" fill="#dcdcdc"/>`});
+  if(diag)b+=`<path d="M0 0L${n*S} ${n*S}M${n*S} 0L0 ${n*S}" stroke="#000" stroke-width=".45" stroke-dasharray="1.6 1.2"/>`;
+  b+=PZ.prGrid(n,n,(a,c)=>reg[a]!==reg[c]);
+  clue.forEach((v,i)=>{const x=(i%n+.5)*S,y=(Math.floor(i/n)+.5)*S;b+=`<circle cx="${x}" cy="${y}" r="3.4" fill="#fff" stroke="#000" stroke-width=".5"/>`+PZ.prText(x,y,v,{sz:4.8,w:800})});
+  const rules=[`Mark ${k} pigeons in every row, column and outlined region.`,'A circled number counts the pigeons in the eight squares around it. Numbered squares hold no pigeon.'];
+  if(diag)rules.push(`Both dashed diagonals also hold ${k} pigeons.`);if(shaded.size)rules.push(`Each grey 3×3 window also holds ${k} pigeons.`);
+  return {svg:PZ.prSvg(n*S,n*S,b),rules}}
+C.begin();
+}
+</script>
+<script src="legal.js"></script>
+</body></html>

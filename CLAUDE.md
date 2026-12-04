@@ -1,0 +1,25 @@
+# CLAUDE.md
+
+Puzzle Park: static HTML puzzle hub, published as a multi-file claude.ai artifact (index.html + `files` map).
+
+## Layout
+- `legal.js` — Privacy and Acknowledgements dialogs, footer links and "Delete saved data". Loaded by every page. Add any new localStorage key to its `KEYS` list and update its text if data handling changes (fonts, storage, network calls).
+- `common.js` — shared `PZ` API: seeded RNG, `boot(cfg)`, clock, start veil, hints, puzzle codes, difficulty, print cards.
+- `common.css` — shared theme (purple night; Fraunces + Figtree).
+- One page per game; `lanterns.html` has its own boot code and inline copies of the shared CSS.
+- Every game uses its name everywhere: page file, game id (`cfg.key`), storage keys, code identifiers and CSS. Ids match the page file: `path`, `flower-patch`, `acorn-stash`, `word-garden`, `number-playground`, `water-works`, `pigeon-plotter`, `pond-boats`, `lanterns`. Never use the old working names.
+- Controls: undo / redo / clear are icon buttons in the top bar; Check and Hint sit in the top side panel. Check is free (`C.checked`), Hint adds to the hint count. Shortcuts: Cmd/Ctrl+Z, Cmd/Ctrl+Shift+Z or Ctrl+Y, H, C; arrows/Space per game via `cfg.keys`.
+- `index.html` hub, `print.html` print set.
+
+## Conventions
+- Difficulty words are Stroll / Walk / Jog only. Never use other difficulty labels.
+- Game pages give `boot` `make(lvl,r,want)`, `rate(p)` (returns 0–2) and `use(p)`; `cfg.start` is the fallback.
+- Puzzles must be reproducible from `(level, difficulty, seed)`; codes are `TAG-<level><S|W|J>-<5 base32><check>`.
+- Hints must be logical next steps (`C.hint(h,g)` with reason and target cells); they add to the hint count, not to time.
+- Best times record only hint-free solves.
+- Game names in `index.html`, `print.html` and the `ORDER` list in `common.js` must match.
+
+## Testing
+- Serve from this folder: `python3 -m http.server 8765`.
+- Node harness: set `global.window=global; global.location={search:''}; global.document={};` before `require('./common.js')`.
+- Check in the browser: start veil, difficulty picker, a code rebuilds the same puzzle, hints, print page builds 9 cards, no console errors.

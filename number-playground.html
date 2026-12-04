@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Number Playground</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,800&family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="common.css">
+<style>
+.sgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(6,minmax(0,1fr));background:var(--line)}
+.sc{position:relative;min-height:0;border:0 solid var(--line);border-radius:0;padding:0;background:#f3ecdf;color:#4b3f8f;font:700 clamp(22px,5.4vw,36px)/1 Figtree,sans-serif;display:grid;place-items:center}
+.sc:hover{background:#fbf6ec}
+.sc.given{background:#e2d9c6;color:#17132b;font-weight:800}
+.sc.peer{background:#ebe3f6}
+.sc.same{background:#ffe2a3}
+.sc.sel{background:var(--amber);color:#17132b}
+.sc.bad{color:#d0202b}
+.sc.bad::after{content:"";position:absolute;inset:0;border:3px solid #e0303b;pointer-events:none}
+.sc.pop{animation:pop .25s}
+.notes{position:absolute;inset:4%;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr);font:700 clamp(10px,2vw,14px)/1 Figtree,sans-serif;color:#6b5fa3;place-items:center}
+.pad{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:14px}
+.pad button{font:800 22px Figtree,sans-serif;padding:0;min-height:52px}
+</style></head>
+<body>
+<script src="common.js"></script>
+<script>
+{
+const ok=(g,i,v)=>{const y=Math.floor(i/6),x=i%6;
+  for(let k=0;k<6;k++)if((k!==x&&g[y*6+k]===v)||(k!==y&&g[k*6+x]===v))return false;
+  const by=y-y%2,bx=x-x%3;
+  for(let a=0;a<2;a++)for(let b=0;b<3;b++){const j=(by+a)*6+bx+b;if(j!==i&&g[j]===v)return false}
+  return true};
+function full(r){const g=Array(36).fill(0);
+  const go=i=>{if(i===36)return true;for(const v of PZ.shuffle([1,2,3,4,5,6],r))if(ok(g,i,v)){g[i]=v;if(go(i+1))return true;g[i]=0}return false};
+  go(0);return g}
+function count(g0,lim){const g=g0.slice();let c=0;
+  const go=()=>{const i=g.indexOf(0);if(i<0){c++;return c>=lim}for(let v=1;v<=6;v++)if(ok(g,i,v)){g[i]=v;if(go())return true;g[i]=0}return false};
+  go();return c}
+function make(keep,r){const sol=full(r),g=sol.slice();let n=36;
+  for(const i of PZ.shuffle([...Array(36).keys()],r)){if(n<=keep)break;const v=g[i];g[i]=0;if(count(g,2)!==1)g[i]=v;else n--}
+  return {sol,giv:g}}
+
+/*HINT*/
+/* logical hints: find the easiest step a solver could take from the board as it stands (never peeking at the answer) */
+const BOXN=['top-left','top-right','middle-left','middle-right','bottom-left','bottom-right'];
+const boxOf=i=>Math.floor(Math.floor(i/6)/2)*2+Math.floor(i%6/3);
+const UNITS=[];
+for(let k=0;k<6;k++){const b=[];for(let a=0;a<2;a++)for(let c=0;c<3;c++)b.push((Math.floor(k/2)*2+a)*6+k%2*3+c);UNITS.push({name:`the ${BOXN[k]} box`,cells:b})}
+for(let k=0;k<6;k++)UNITS.push({name:`row ${k+1}`,cells:[...Array(6)].map((_,x)=>k*6+x)});
+for(let k=0;k<6;k++)UNITS.push({name:`column ${k+1}`,cells:[...Array(6)].map((_,y)=>y*6+k)});
+const PEERS=[...Array(36)].map((_,i)=>{const s=new Set();UNITS.forEach(u=>{if(u.cells.includes(i))u.cells.forEach(j=>s.add(j))});s.delete(i);return [...s]});
+const bitsOf=m=>[1,2,3,4,5,6].filter(v=>m>>v&1);
+const candsOf=g=>g.map((v,i)=>v?0:PEERS[i].reduce((m,j)=>m&~(1<<g[j]),126));
+const where=i=>`row ${Math.floor(i/6)+1}, column ${i%6+1}`;
+const listAnd=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
+/* the first single: a number with one spot left in a box, row or column, or a square with one number left */
+function findSingle(g,cand){
+  for(const u of UNITS)for(let v=1;v<=6;v++){if(u.cells.some(j=>g[j]===v))continue;
+    const spots=u.cells.filter(j=>!g[j]&&cand[j]>>v&1);if(spots.length===1)return {i:spots[0],v,unit:u}}
+  for(let i=0;i<36;i++)if(!g[i]){const b=bitsOf(cand[i]);if(b.length===1)return {i,v:b[0]}}
+  return null}
+/* a square with no number left, or a number with no spot left in some unit */
+function broken(g,cand){
+  for(let i=0;i<36;i++)if(!g[i]&&!cand[i])return `${where(i)} would have no number left`;
+  for(const u of UNITS)for(let v=1;v<=6;v++)if(!u.cells.some(j=>g[j]===v||(!g[j]&&cand[j]>>v&1)))return `${u.name} would have no place left for ${v}`;
+  for(const u of UNITS){const seen=new Set();for(const j of u.cells){if(!g[j])continue;if(seen.has(g[j]))return `${u.name} would hold two ${g[j]}s`;seen.add(g[j])}}
+  return null}
+/* one pencil-mark elimination: box-line pointing, line-box claiming, or a naked pair */
+function eliminate(g,cand){
+  for(const u of UNITS.slice(0,6))for(let v=1;v<=6;v++){const s=u.cells.filter(j=>!g[j]&&cand[j]>>v&1);if(s.length<2)continue;
+    for(const L of UNITS.slice(6)){if(!s.every(j=>L.cells.includes(j)))continue;
+      const hit=L.cells.filter(j=>!g[j]&&!u.cells.includes(j)&&cand[j]>>v&1);
+      if(hit.length)return {hit,v,cells:s,msg:`In ${u.name}, ${v} can only go in ${L.name}, so no other square in ${L.name} can be ${v}`}}}
+  for(const L of UNITS.slice(6))for(let v=1;v<=6;v++){const s=L.cells.filter(j=>!g[j]&&cand[j]>>v&1);if(s.length<2)continue;
+    const u=UNITS[boxOf(s[0])];if(!s.every(j=>u.cells.includes(j)))continue;
+    const hit=u.cells.filter(j=>!g[j]&&!L.cells.includes(j)&&cand[j]>>v&1);
+    if(hit.length)return {hit,v,cells:s,msg:`In ${L.name}, ${v} can only go in ${u.name}, so no other square in that box can be ${v}`}}
+  for(const u of UNITS){const open=u.cells.filter(j=>!g[j]);
+    for(let a=0;a<open.length;a++)for(let b=a+1;b<open.length;b++){const m=cand[open[a]];if(m!==cand[open[b]]||bitsOf(m).length!==2)continue;
+      const hit=open.filter(j=>j!==open[a]&&j!==open[b]&&cand[j]&m);
+      if(hit.length){const [p,q]=bitsOf(m);return {hit,mask:m,cells:[open[a],open[b]],msg:`Two squares in ${u.name} can only be ${p} or ${q}, so no other square there can be ${p} or ${q}`}}}}
+  return null}
+/* fill singles until stuck; report the first thing that breaks */
+function propagate(g0){const g=g0.slice();
+  for(let k=0;k<40;k++){const cand=candsOf(g),br=broken(g,cand);if(br)return br;const s=findSingle(g,cand);if(!s)return null;g[s.i]=s.v}
+  return null}
+function numberPlaygroundStep(g,sol){
+  const cand=candsOf(g),s=findSingle(g,cand);
+  if(s){
+    if(s.unit){const others=s.unit.cells.filter(j=>j!==s.i&&!g[j]);
+      const reason=others.map(j=>PEERS[j].find(p=>g[p]===s.v)).filter(j=>j!=null);
+      return {tier:'single',i:s.i,v:s.v,reason,msg:`In ${s.unit.name}, ${s.v} can only go here: ${others.length?`the other open square${others.length>1?'s':''} there already see${others.length>1?'':'s'} a ${s.v}`:'it is the last open square'}.`}}
+    const held=[1,2,3,4,5,6].filter(v=>v!==s.v),reason=held.map(v=>PEERS[s.i].find(p=>g[p]===v)).filter(j=>j!=null);
+    return {tier:'single',i:s.i,v:s.v,reason,msg:`Only ${s.v} fits here: its row, column and box already hold ${listAnd(held)}.`}}
+  /* pencil-mark eliminations until a single appears */
+  const c=cand.slice();let last=null,seen=[];
+  for(let k=0;k<30;k++){const e=eliminate(g,c);if(!e)break;
+    e.hit.forEach(j=>{c[j]&=e.mask?~e.mask:~(1<<e.v)});last=e;seen.push(...e.cells);
+    const t=findSingle(g,c);if(t)return {tier:'notes',i:t.i,v:t.v,reason:[...new Set(e.cells)],
+      msg:`${e.msg}. That leaves ${t.unit?`only one place for ${t.v} in ${t.unit.name}`:`only ${t.v} for this square`}.`}}
+  /* try each value of a two-way square; if one breaks the grid, the other is right */
+  const twos=[...Array(36).keys()].filter(i=>!g[i]&&bitsOf(c[i]).length===2);
+  for(const i of twos){const [a,b]=bitsOf(c[i]);
+    for(const [x,y] of [[a,b],[b,a]]){const t=g.slice();t[i]=x;const br=propagate(t);
+      if(br)return {tier:'contradiction',i,v:y,reason:[],msg:`This square is ${a} or ${b}. If it were ${x}, filling in the forced numbers means ${br}, so it must be ${y}.`}}}
+  /* last resort */
+  const open=[...Array(36).keys()].filter(i=>!g[i]);if(!open.length||!sol)return null;
+  const i=open[0];return {tier:'reveal',i,v:sol[i],reason:[],msg:`No short step is open from here, so ${where(i)} was filled in.`}}
+/* ---- difficulty: how scarce the open placements are over the first moves, and whether a pencil-mark or what-if step is needed.
+   Stroll: plenty of open placements. Walk: few. Jog: very few, or needs notes or a what-if.
+   Each level (Stroll/Walk/Jog) is both a number of givens and a target rating, so there is one choice, not two. ---- */
+function scarcity(giv){const g=giv.slice(),av=[];let deep=0;
+  for(let k=0;k<40&&g.includes(0);k++){const cand=candsOf(g),cells=new Set();
+    for(const u of UNITS)for(let v=1;v<=6;v++){if(u.cells.some(j=>g[j]===v))continue;const sp=u.cells.filter(j=>!g[j]&&cand[j]>>v&1);if(sp.length===1)cells.add(sp[0])}
+    for(let i=0;i<36;i++)if(!g[i]&&bitsOf(cand[i]).length===1)cells.add(i);
+    if(av.length<6)av.push(cells.size);
+    const h=numberPlaygroundStep(g,null);if(!h)return {m:0,deep:1};if(h.tier!=='single')deep++;g[h.i]=h.v}
+  return {m:av.reduce((x,y)=>x+y,0)/Math.max(1,av.length),deep}}
+const STROLL_M=9,JOG_M=5;
+const rateNumberPlayground=p=>{const s=scarcity(p.giv);return s.deep||s.m<JOG_M?2:s.m<STROLL_M?1:0};
+/* generate for a wanted difficulty: try candidates from the same random stream and keep the first that matches,
+   else the closest (a Jog miss is then thinned out below). Deterministic for a given stream, so codes rebuild exactly. */
+function makeFor(lvl,r,want){if(want==null||want<0)return make(lvl.keep,r);
+  let best=null;for(let t=0;t<[30,30,40][want];t++){const p=make(lvl.keep,r),d=rateNumberPlayground(p);if(d===want)return p;
+    if(!best||Math.abs(d-want)<best.dist)best={p,dist:Math.abs(d-want)}}
+  /* still short of Jog: swap givens around (keeping one solution and the same count) to thin out the open placements */
+  if(want===2){const p=best.p,g=p.giv.slice();let m=scarcity(g).m;
+    for(let it=0;it<120;it++){const gi=[...Array(36).keys()].filter(i=>g[i]),em=[...Array(36).keys()].filter(i=>!g[i]);
+      const i=PZ.pick(gi,r),j=PZ.pick(em,r),t=g.slice();t[i]=0;t[j]=p.sol[j];if(count(t,2)!==1)continue;
+      const sc=scarcity(t);if(sc.deep||sc.m<JOG_M)return {sol:p.sol,giv:t};if(sc.m<m){m=sc.m;g.splice(0,36,...t)}}
+    return {sol:p.sol,giv:g}}
+  return best.p}
+/*ENDHINT*/
+let P,vals,notes,sel=-1,notesMode=false,hist=[],fut=[];
+/* undo and redo keep whole-board snapshots; any new move clears the redo stack */
+const snap=()=>({vals:vals.slice(),notes:notes.slice(),sel});
+const keep=()=>{hist.push(snap());fut=[]};
+const restore=s=>{vals=s.vals;notes=s.notes;sel=s.sel};
+const $=PZ.$;
+const C=PZ.boot({
+  key:'number-playground',title:'Number Playground',
+  sub:'A mini sudoku: fill the grid so every row, column and box holds 1 to 6.',
+  stage:'<div class="board sgrid" id="grid" role="grid" aria-label="Number grid"></div>',
+  below:'<div class="pad" id="pad">'+[1,2,3,4,5,6].map(v=>`<button data-v="${v}">${v}</button>`).join('')+'</div>',
+  rules:['Every row and every column holds 1 to 6 exactly once.','Every 2×3 box holds 1 to 6 exactly once.','Select a cell, then tap a number or type it. Arrow keys move, Backspace erases, N toggles notes.'],
+  buttons:[['undo','Undo'],['erase','Erase'],['notes','Notes off'],['hint','Hint']],
+  keys:'<kbd>←↑↓→</kbd> move · <kbd>1</kbd>–<kbd>6</kbd> place · <kbd>⌫</kbd> erase · <kbd>N</kbd> notes',
+  levels:[{name:'Stroll',keep:18,d:0},{name:'Walk',keep:14,d:1},{name:'Jog',keep:0,d:2}],daily:1,
+  intro:'Every puzzle has exactly one solution.',
+  print:()=>printIt(),
+  start:(lvl,r)=>{P=makeFor(lvl,r,lvl.d);vals=P.giv.slice();notes=Array(36).fill(0);hist=[];fut=[];sel=vals.indexOf(0);render()}
+});
+function conflicts(){const bad=new Set();vals.forEach((v,i)=>{if(v&&!ok(vals,i,v))bad.add(i)});return bad}
+function render(pop){
+  const bad=conflicts(),sv=sel>=0?vals[sel]:0,sy=Math.floor(sel/6),sx=sel%6;
+  $('grid').innerHTML=vals.map((v,i)=>{
+    const y=Math.floor(i/6),x=i%6,peer=sel>=0&&(y===sy||x===sx||(Math.floor(y/2)===Math.floor(sy/2)&&Math.floor(x/3)===Math.floor(sx/3)));
+    const cls=['sc',P.giv[i]?'given':'',i===sel?'sel':sv&&v===sv?'same':peer?'peer':'',bad.has(i)&&!P.giv[i]?'bad':'',i===pop?'pop':''].join(' ');
+    const nt=!v&&notes[i]?`<span class="notes">${[1,2,3,4,5,6].map(k=>`<span>${notes[i]>>k&1?k:''}</span>`).join('')}</span>`:'';
+    return `<button class="${cls}" data-i="${i}" style="border-left-width:${x===0?0:x===3?3:1}px;border-top-width:${y===0?0:y%2===0?3:1}px" aria-label="Row ${y+1} column ${x+1}, ${v||'empty'}">${v||nt}</button>`;
+  }).join('');
+  $('undo').disabled=!hist.length;$('redo').disabled=!fut.length;
+  if(!vals.includes(0)&&!bad.size)C.win('Solved.');
+}
+function setVal(v){
+  if(sel<0||P.giv[sel]||C.locked())return;
+  keep();C.touch();
+  if(notesMode&&v&&!vals[sel])notes[sel]^=1<<v;
+  else{vals[sel]=vals[sel]===v?0:v;notes[sel]=0;
+    if(v&&vals[sel]){const y=Math.floor(sel/6),x=sel%6;for(let j=0;j<36;j++){const yy=Math.floor(j/6),xx=j%6;if(yy===y||xx===x||(Math.floor(yy/2)===Math.floor(y/2)&&Math.floor(xx/3)===Math.floor(x/3)))notes[j]&=~(1<<v)}}}
+  render(sel);
+}
+$('grid').addEventListener('click',e=>{const b=e.target.closest('.sc');if(!b||C.locked())return;sel=+b.dataset.i;render()});
+$('pad').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setVal(+b.dataset.v)});
+document.addEventListener('keydown',e=>{
+  if(C.locked()||e.metaKey||e.ctrlKey)return;
+  if(e.key>='1'&&e.key<='6'){setVal(+e.key);e.preventDefault()}
+  else if(e.key==='Backspace'||e.key==='Delete'||e.key==='0'){setVal(0);e.preventDefault()}
+  else if(e.key==='n'||e.key==='N')$('notes').click();
+  else{const d={ArrowUp:-6,ArrowDown:6,ArrowLeft:-1,ArrowRight:1}[e.key];if(d&&sel>=0){const j=sel+d;if(j>=0&&j<36&&!(d===1&&j%6===0)&&!(d===-1&&sel%6===0)){sel=j;render()}e.preventDefault()}}
+});
+$('undo').onclick=()=>{if(C.locked()||!hist.length)return;fut.push(snap());restore(hist.pop());PZ.unflash();render()};
+$('redo').onclick=()=>{if(C.locked()||!fut.length)return;hist.push(snap());restore(fut.pop());PZ.unflash();render()};
+$('check').onclick=()=>{if(C.locked())return;C.checked(vals.map((v,j)=>v&&!P.giv[j]&&v!==P.sol[j]?j:-1).filter(j=>j>=0),geo())};
+$('erase').onclick=()=>setVal(0);
+$('notes').onclick=()=>{notesMode=!notesMode;$('notes').textContent=notesMode?'Notes on':'Notes off';$('notes').setAttribute('aria-pressed',notesMode)};
+/* board geometry for the hint overlay: the grid sits inside the board's border */
+const geo=()=>{const el=$('grid'),bx=el.clientLeft/el.offsetWidth,by=el.clientTop/el.offsetHeight;return {el,n:6,box:[bx,by,1-bx,1-by]}};
+$('hint').onclick=()=>{
+  if(C.locked())return;
+  const wrong=vals.map((v,j)=>v&&!P.giv[j]&&v!==P.sol[j]?j:-1).filter(j=>j>=0);
+  if(wrong.length){keep();wrong.forEach(j=>vals[j]=0);render();
+    C.hint({msg:`Cleared ${wrong.length} wrong number${wrong.length>1?'s':''}.`,target:wrong},geo());return}
+  const h=numberPlaygroundStep(vals,P.sol);if(!h)return;
+  if(h.v!==P.sol[h.i])console.warn('Number Playground hint disagrees with the solution',h);
+  keep();vals[h.i]=h.v;notes[h.i]=0;PEERS[h.i].forEach(j=>{notes[j]&=~(1<<h.v)});sel=h.i;C.touch();render(h.i);
+  C.hint({msg:h.msg,reason:h.reason,target:[h.i]},geo());
+};
+function printIt(){const S=PZ.S;let b=PZ.prGrid(6,6,(a,c)=>Math.floor(a/6/2)!==Math.floor(c/6/2)||Math.floor(a%6/3)!==Math.floor(c%6/3));
+  P.giv.forEach((v,i)=>{if(v)b+=PZ.prText((i%6+.5)*S,(Math.floor(i/6)+.5)*S,v,{sz:5.4,w:800})});
+  return {svg:PZ.prSvg(60,60,b),rules:['Fill every row and column with the numbers 1 to 6.','Each outlined 2×3 box also holds 1 to 6.']}}
+C.begin();
+}
+</script>
+<script src="legal.js"></script>
+</body></html>
