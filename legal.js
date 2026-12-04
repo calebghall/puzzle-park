@@ -13,7 +13,9 @@
   const css=`
 .pz-legal{max-width:1040px;margin:0 auto;padding:8px max(5vw,16px) 40px;display:flex;flex-wrap:wrap;gap:4px 18px;font:14px/1.5 Figtree,system-ui,sans-serif}
 .pz-legal button{all:unset;box-sizing:border-box;cursor:pointer;color:#8f87b3;text-decoration:underline;text-underline-offset:3px;min-height:32px;display:inline-flex;align-items:center}
-.pz-legal button:hover{color:#ffc35a}
+.pz-legal a{color:#8f87b3;text-decoration:underline;text-underline-offset:3px;min-height:32px;display:inline-flex;align-items:center}
+.pz-legal a:hover,.pz-legal button:hover{color:#ffc35a}
+.pz-legal a:focus-visible{outline:2px solid #ffc35a;outline-offset:2px;border-radius:4px}
 .pz-legal button:focus-visible{outline:2px solid #ffc35a;outline-offset:2px;border-radius:4px}
 dialog.pz-dlg{box-sizing:border-box;width:min(640px,calc(100vw - 24px));max-height:min(86vh,760px);padding:0;border:1px solid #3a3166;border-radius:16px;background:#211b3d;color:#f6efe2;font:15px/1.55 Figtree,system-ui,sans-serif;box-shadow:0 30px 80px -20px #000;overflow:hidden}
 dialog.pz-dlg[open]{display:flex;flex-direction:column}
@@ -74,6 +76,11 @@ dialog.pz-dlg::backdrop{background:rgba(10,7,24,.72)}
 <p>Every puzzle is generated inside your web browser from a date, a level, a difficulty and a seed. Nothing you place, type or draw on a board, and no puzzle code you enter, is sent to this site or to anyone else. The share button copies a plain-text score card to your clipboard only when you press it.</p>
 </div>
 
+<div class="pz-box">
+<h4>d. Report a problem</h4>
+<p>The "Report a problem" link opens a pre-filled issue form on GitHub. It adds the game, the puzzle code or date, the timer, the page address and your browser details to the form so the puzzle can be rebuilt. Nothing is sent until you choose to submit the form on GitHub, you can edit or delete anything first, and issues on a public repository are visible to everyone.</p>
+</div>
+
 <h3>3. Local storage (persistent settings)</h3>
 <p>This site uses <code>localStorage</code>, a standard web technology that allows us to store data locally on your own device.</p>
 <p><strong>What is stored:</strong> For each game: puzzles solved, best times, today's solved state, hints used, checks that found mistakes and the difficulty you last picked. It also remembers which side panels you left open. No names, accounts or personal identifiers are stored.</p>
@@ -102,6 +109,36 @@ dialog.pz-dlg::backdrop{background:rgba(10,7,24,.72)}
 
 <h3>Artwork</h3>
 <p>The lanterns, acorns, flowers, pigeons, boats, pipes and board drawings are inline graphics made for this project.</p>`;
+
+  /* "Report a problem": a GitHub issue pre-filled with what is needed to rebuild the puzzle on screen */
+  const reportURL=()=>{
+    const q=s=>(document.querySelector(s)||{}).textContent||'';
+    const game=q('h1').trim()||document.title;
+    const label=q('#label').trim();
+    const here=new URL(location.href);here.search='';here.hash='';
+    const page=here.href;
+    const m=/Puzzle\s+([A-Z]+-\d{1,2}[SWJ]?-[2-9A-HJ-NP-Z]{6})/.exec(label);
+    let id='',open='';
+    if(m){id=m[1];open=page+'?p='+m[1]}
+    else if(label&&window.PZ&&PZ.playDate){
+      const n=String(PZ.dayNum(PZ.playDate())),iso=n.slice(0,4)+'-'+n.slice(4,6)+'-'+n.slice(6);
+      id='Daily '+iso;open=PZ.isPast()?page+'?d='+n:page+' (the daily for '+iso+')';
+    }
+    const timer=q('#timer').trim(),extra=q('#hintCt').trim();
+    const lines=[
+      '**What went wrong?**','','','**What did you expect?**','','',
+      '---','_Filled in automatically. Edit or delete anything before submitting._','',
+      id?`- Puzzle: ${id}`:'- Puzzle: none (not on a puzzle page)',
+      open?`- Open it: ${open}`:null,
+      label?`- Details: ${label}`:null,
+      timer?`- Timer: ${timer}${extra?' · '+extra:''}`:null,
+      `- Game: ${game}`,
+      `- Page: ${page}`,
+      `- Browser: ${navigator.userAgent}`
+    ].filter(l=>l!==null);
+    const title=`Problem with ${game}${id?': '+id:''}`;
+    return `https://github.com/${REPO}/issues/new?title=${encodeURIComponent(title)}&body=${encodeURIComponent(lines.join('\n'))}`;
+  };
 
   const el=(h)=>{const t=document.createElement('template');t.innerHTML=h.trim();return t.content.firstElementChild};
   let deleted=false;
@@ -149,7 +186,11 @@ dialog.pz-dlg::backdrop{background:rgba(10,7,24,.72)}
     const foot=el(`<footer class="pz-legal" aria-label="Site information">
       <button type="button" data-open="pz-privacy">Privacy</button>
       <button type="button" data-open="pz-ack">Acknowledgements</button>
+      ${REPO?'<a id="pz-report" href="#" target="_blank" rel="noopener noreferrer">Report a problem</a>':''}
     </footer>`);
+    /* the link is rebuilt just before it is used, so it always names the puzzle now on screen */
+    const rep=foot.querySelector('#pz-report');
+    if(rep){const upd=()=>{rep.href=reportURL()};['pointerdown','pointerenter','focus','touchstart','click'].forEach(ev=>rep.addEventListener(ev,upd));upd()}
     foot.addEventListener('click',e=>{
       const b=e.target.closest('[data-open]');if(!b)return;
       const d=document.getElementById(b.dataset.open);pauseGame();d.showModal();
