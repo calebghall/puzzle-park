@@ -8,7 +8,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,800&family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="common.css">
 <style>
-#pb{background:#17132b;cursor:pointer}
+:root{--w-giv:#3e3470;--w-riv:#8a80b8;--w-x:#8a80b8;--w-o:#b9b3d6}
+html.day{--w-giv:#cfc6b4;--w-riv:#756b5c;--w-x:#574f73;--w-o:#3c3557}
+#pb{background:var(--bg);cursor:pointer}
 #pb svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 .water{animation:flow 1.2s linear infinite}
 @keyframes flow{to{stroke-dashoffset:-.6}}
@@ -149,20 +151,20 @@ function pipeD(m,cx,cy){
 }
 const PR=.3,PB=.25;/* spare space right of and below the grid */
 function render(){
-  const n=R.n,W=n+1,wt=wet();let s=`<rect width="${W+PR}" height="${W+PB}" fill="#17132b"/>`;
+  const n=R.n,W=n+1,wt=wet();let s=`<rect width="${W+PR}" height="${W+PB}" fill="var(--bg)"/>`;
   const rows=[...Array(n)].map((_,y)=>[...Array(n)].filter((_,x)=>isPipe(y*n+x)).length),cols=[...Array(n)].map((_,x)=>[...Array(n)].filter((_,y)=>isPipe(y*n+x)).length);
-  const col=(have,want)=>have===want?'#ffc35a':have>want?'#ff6b6b':'#f6efe2';
+  const col=(have,want)=>have===want?'var(--accent)':have>want?'var(--bad)':'var(--ink)';
   for(let i=0;i<n;i++){
     s+=`<text x="${i+1.5}" y=".68" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800" font-size=".42" fill="${col(cols[i],R.colC[i])}">${R.colC[i]}</text>`;
     /* row counts sit in one column at the far left, leaving room for the inlet tap */
     s+=`<text x=".45" y="${i+1.65}" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800" font-size=".42" fill="${col(rows[i],R.rowC[i])}">${R.rowC[i]}</text>`;
   }
   for(let i=0;i<n*n;i++){const x=i%n+1,y=Math.floor(i/n)+1,g=R.given.has(i);
-    s+=`<rect x="${x+.02}" y="${y+.02}" width=".96" height=".96" rx=".08" fill="${g?'#3e3470':'#2a2350'}"/>`;
-    if(g)s+=`<circle cx="${x+.13}" cy="${y+.13}" r=".035" fill="#8a80b8"/><circle cx="${x+.87}" cy="${y+.87}" r=".035" fill="#8a80b8"/>`;
+    s+=`<rect x="${x+.02}" y="${y+.02}" width=".96" height=".96" rx=".08" fill="${g?'var(--w-giv)':'var(--cell)'}"/>`;
+    if(g)s+=`<circle cx="${x+.13}" cy="${y+.13}" r=".035" fill="var(--w-riv)"/><circle cx="${x+.87}" cy="${y+.87}" r=".035" fill="var(--w-riv)"/>`;
     const mk=mark.get(i);
-    if(mk==='x'&&!H[i])s+=`<path d="M${x+.38} ${y+.38}l.24 .24m0 -.24l-.24 .24" stroke="#8a80b8" stroke-width=".07" stroke-linecap="round"/>`;
-    else if(mk==='o'&&!H[i])s+=`<circle cx="${x+.5}" cy="${y+.5}" r=".14" fill="none" stroke="#b9b3d6" stroke-width=".07"/>`}
+    if(mk==='x'&&!H[i])s+=`<path d="M${x+.38} ${y+.38}l.24 .24m0 -.24l-.24 .24" stroke="var(--w-x)" stroke-width=".07" stroke-linecap="round"/>`;
+    else if(mk==='o'&&!H[i])s+=`<circle cx="${x+.5}" cy="${y+.5}" r=".14" fill="none" stroke="var(--w-o)" stroke-width=".07"/>`}
   /* inlet tap and drain, drawn as pipe stubs leaving the grid */
   const sy=Math.floor(R.start/n)+1.5,ex=R.exit%n+1.5,inWet=wt.size>0,outWet=wt.has(R.exit)&&!!(H[R.exit]&BIT[2]);
   let all='',water='',open='',coll='',knobs=[];
@@ -175,14 +177,14 @@ function render(){
   /* a lone end is capped with a round knob at the middle of its square */
   const knob=(r,f,only)=>knobs.filter(k=>!only||k[2]).map(([x,y])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`).join('');
   const io=`M.9 ${sy}H1.02M${ex} ${W-.02}V${W+.1}`;
-  s+=`<g fill="none" stroke-linecap="butt"><path d="${io}" stroke="#0f0c1f" stroke-width=".5"/><path d="${io}" stroke="#8d86b4" stroke-width=".36"/></g>`;
-  s+=`<g fill="none" stroke-linecap="butt" stroke-linejoin="round"><g stroke="#0f0c1f" stroke-width=".5">${all}</g>${knob(.25,'#0f0c1f')}<g stroke="#8d86b4" stroke-width=".36">${all}</g>${knob(.18,'#8d86b4')}<g stroke="#cfc9ec" stroke-width=".06" transform="translate(-.06 -.06)" opacity=".55">${all}</g><g stroke="#423a6e" stroke-width=".18">${all}</g>${knob(.09,'#423a6e')}`+
+  s+=`<g fill="none" stroke-linecap="butt"><path d="${io}" stroke="var(--line)" stroke-width=".5"/><path d="${io}" stroke="#8d86b4" stroke-width=".36"/></g>`;
+  s+=`<g fill="none" stroke-linecap="butt" stroke-linejoin="round"><g stroke="var(--line)" stroke-width=".5">${all}</g>${knob(.25,'var(--line)')}<g stroke="#8d86b4" stroke-width=".36">${all}</g>${knob(.18,'#8d86b4')}<g stroke="#cfc9ec" stroke-width=".06" transform="translate(-.06 -.06)" opacity=".55">${all}</g><g stroke="#423a6e" stroke-width=".18">${all}</g>${knob(.09,'#423a6e')}`+
     (water?`<g stroke="#3aa6e0" stroke-width=".2">${water}</g>${knob(.1,'#3aa6e0',1)}<g class="water" stroke="#a9e4ff" stroke-width=".07" stroke-dasharray=".12 .48">${water}</g>`:'')+`</g>`;
-  s+=`<g fill="#ffc35a" stroke="#0f0c1f" stroke-width=".03">${open}</g><g fill="#6f6898" stroke="#0f0c1f" stroke-width=".03">${coll}</g>`;
+  s+=`<g fill="#ffc35a" stroke="var(--line)" stroke-width=".03">${open}</g><g fill="#6f6898" stroke="var(--line)" stroke-width=".03">${coll}</g>`;
   s+=`<path d="M.9 ${sy}H1.02" stroke="${inWet?'#3aa6e0':'#423a6e'}" stroke-width=".18"/><path d="M${ex} ${W-.02}V${W+.1}" stroke="${outWet?'#3aa6e0':'#423a6e'}" stroke-width=".18"/>`;
-  s+=`<rect x=".84" y="${sy-.28}" width=".12" height=".56" rx=".06" fill="#ffc35a" stroke="#0f0c1f" stroke-width=".04"/>`;
-  s+=`<rect x="${ex-.28}" y="${W+.04}" width=".56" height=".12" rx=".05" fill="#ffc35a" stroke="#0f0c1f" stroke-width=".04"/>`;
-  if(kbd){const x=cur%n+1,y=Math.floor(cur/n)+1;s+=`<rect x="${x+.04}" y="${y+.04}" width=".92" height=".92" rx=".1" fill="none" stroke="#ffc35a" stroke-width=".07"/>`}
+  s+=`<rect x=".84" y="${sy-.28}" width=".12" height=".56" rx=".06" fill="#ffc35a" stroke="var(--line)" stroke-width=".04"/>`;
+  s+=`<rect x="${ex-.28}" y="${W+.04}" width=".56" height=".12" rx=".05" fill="#ffc35a" stroke="var(--line)" stroke-width=".04"/>`;
+  if(kbd){const x=cur%n+1,y=Math.floor(cur/n)+1;s+=`<rect x="${x+.04}" y="${y+.04}" width=".92" height=".92" rx=".1" fill="none" stroke="var(--accent)" stroke-width=".07"/>`}
   $('undo').disabled=!hist.length;$('redo').disabled=!redo.length;
   const sv=$('psvg');sv.setAttribute('viewBox',`0 0 ${W+PR} ${W+PB}`);sv.innerHTML=s;
   $('pb').style.aspectRatio=`${W+PR}/${W+PB}`;

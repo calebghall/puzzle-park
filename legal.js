@@ -8,7 +8,7 @@
   const REPO='calebghall/puzzle-park';
   const SRC=REPO?`<a href="https://github.com/${REPO}" target="_blank" rel="noopener noreferrer">github.com/${REPO}</a>`:'';
   /* every localStorage key the site writes: one per game, plus shared settings */
-  const KEYS=['lanterns','path','flower-patch','acorn-stash','word-garden','number-playground','water-works','pigeon-plotter','pond-boats','pz-fold','pz-diff'];
+  const KEYS=['lanterns','path','flower-patch','acorn-stash','word-garden','number-playground','water-works','pigeon-plotter','pond-boats','pz-fold','pz-diff','pp-theme'];
 
   const css=`
 .pz-legal{max-width:1040px;margin:0 auto;padding:8px max(5vw,16px) 40px;display:flex;flex-wrap:wrap;gap:4px 18px;font:14px/1.5 Figtree,system-ui,sans-serif}
@@ -49,6 +49,21 @@ dialog.pz-dlg::backdrop{background:rgba(10,7,24,.72)}
 .pz-dlg footer button.pz-primary:hover{background:#ffd27f}
 .pz-dlg footer button.pz-danger{border-color:#ff5d5d;color:#ffb3b3}
 .pz-dlg footer .pz-btns{display:flex;gap:8px;flex-wrap:wrap}
+html.day .pz-legal button,html.day .pz-legal a{color:#686085}
+html.day .pz-legal a:hover,html.day .pz-legal button:hover{color:#a35000}
+html.day .pz-legal a:focus-visible,html.day .pz-legal button:focus-visible,html.day .pz-x:focus-visible,html.day .pz-dlg footer button:focus-visible{outline-color:#a35000}
+html.day dialog.pz-dlg{border-color:#d6cebe;background:#fffdf8;color:#1d1836;box-shadow:0 30px 80px -20px rgba(29,24,54,.3)}
+html.day dialog.pz-dlg::backdrop{background:rgba(29,24,54,.42)}
+html.day .pz-dlg header,html.day .pz-dlg footer,html.day .pz-body th,html.day .pz-body td{border-color:#d6cebe}
+html.day .pz-dlg header p,html.day .pz-x,html.day .pz-body th,html.day .pz-dlg footer .pz-note{color:#574f73}
+html.day .pz-x:hover{background:#ebe4d6;color:#1d1836}
+html.day .pz-body .pz-box{background:rgba(29,24,54,.05)}
+html.day .pz-body h4,html.day .pz-body strong{color:#1d1836}
+html.day .pz-body h3,html.day .pz-body li::marker,html.day .pz-body a,html.day .pz-dlg header p a{color:#a35000}
+html.day .pz-body code{background:#f4efe4;border-color:#d6cebe;color:#1d1836}
+html.day .pz-dlg footer button:not(.pz-primary){color:#1d1836;background:#ebe4d6;border-color:#c4baaa}
+html.day .pz-dlg footer button:not(.pz-primary):hover{background:#dfd6c5}
+html.day .pz-dlg footer button.pz-danger{border-color:#c92a2a;color:#a81c1c}
 @media print{.pz-legal,dialog.pz-dlg{display:none!important}}`;
 
   const PRIVACY=`

@@ -8,16 +8,18 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,800&family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="common.css">
 <style>
-#fb{background:#17132b;cursor:pointer}
+:root{--sea:#203a5e;--wave:#7fa9d6;--ship:#f6efe2;--ship-g:#ffc35a;--ship-q:#17132b}
+html.day{--sea:#b8d4ec;--wave:#3b6b99;--ship:#332d52;--ship-g:#b85b00;--ship-q:#fffdf8}
+#fb{background:var(--bg);cursor:pointer}
 #fb svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 .boats{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
 .ship{display:flex;gap:2px;opacity:.4}
 .ship.done{opacity:1}
-.ship i{width:16px;height:14px;background:#f6efe2;border-radius:2px}
+.ship i{width:16px;height:14px;background:var(--ship);border-radius:2px}
 .ship i:first-child{border-radius:7px 2px 2px 7px}
 .ship i:last-child{border-radius:2px 7px 7px 2px}
 .ship i:only-child{border-radius:50%;width:14px}
-.ship.done i{background:var(--amber)}
+.ship.done i{background:var(--ship-g)}
 </style></head>
 <body>
 <script src="common.js"></script>
@@ -246,7 +248,7 @@ function shipShape(x,y,i,has,fill,stroke,rx){
   return s;
 }
 /* a given square drawn with its true shape: whole ship, middle piece, or an end */
-function givenShape(x,y,v){const f='#ffc35a';
+function givenShape(x,y,v){const f='var(--ship-g)';
   if(v===2)return `<circle cx="${x+.5}" cy="${y+.5}" r=".37" fill="${f}"/>`;
   if(v===3)return `<rect x="${x+.13}" y="${y+.13}" width=".74" height=".74" rx=".06" fill="${f}"/>`;
   const d=v-4;let s=`<rect x="${x+.13}" y="${y+.13}" width=".74" height=".74" rx=".37" fill="${f}"/>`;
@@ -255,19 +257,19 @@ function givenShape(x,y,v){const f='#ffc35a';
 function render(){
   const n=F.n,W=n+1;let s='';
   const rows=[...Array(n)].map((_,y)=>st.slice(y*n,y*n+n).filter(v=>v===1).length),cols=[...Array(n)].map((_,x)=>st.filter((v,i)=>v===1&&i%n===x).length);
-  const col=(have,want)=>have===want?'#ffc35a':have>want?'#ff6b6b':'#f6efe2',fs=n>8?.4:.44;
+  const col=(have,want)=>have===want?'var(--accent)':have>want?'var(--bad)':'var(--ink)',fs=n>8?.4:.44;
   for(let i=0;i<n;i++){
     s+=`<text x="${i+1.5}" y=".68" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800" font-size="${fs}" fill="${col(cols[i],F.colC[i])}">${F.colC[i]}</text>`;
     s+=`<text x=".5" y="${i+1.65}" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800" font-size="${fs}" fill="${col(rows[i],F.rowC[i])}">${F.rowC[i]}</text>`;
   }
   /* sea first, then ships drawn joined to their neighbours */
   for(let i=0;i<n*n;i++){const x=i%n+1,y=Math.floor(i/n)+1,v=st[i],given=F.reveal.has(i);
-    s+=`<rect x="${x}" y="${y}" width="1" height="1" fill="${v===2?'#203a5e':'#2a2350'}" stroke="#0f0c1f" stroke-width=".03"/>`;
-    if(v===2)s+=`<path d="M${x+.22} ${y+.55}q.14 -.12 .28 0t.28 0" fill="none" stroke="${given?'#f6efe2':'#7fa9d6'}" stroke-width=".06" stroke-linecap="round"/>`;
-    if(given)s+=`<rect x="${x+.04}" y="${y+.04}" width=".92" height=".92" rx=".1" fill="none" stroke="#ffc35a" stroke-width=".05" stroke-dasharray=".12 .08"/>`;}
+    s+=`<rect x="${x}" y="${y}" width="1" height="1" fill="${v===2?'var(--sea)':'var(--cell)'}" stroke="var(--line)" stroke-width=".03"/>`;
+    if(v===2)s+=`<path d="M${x+.22} ${y+.55}q.14 -.12 .28 0t.28 0" fill="none" stroke="${given?'var(--ink)':'var(--wave)'}" stroke-width=".06" stroke-linecap="round"/>`;
+    if(given)s+=`<rect x="${x+.04}" y="${y+.04}" width=".92" height=".92" rx=".1" fill="none" stroke="var(--ship-g)" stroke-width=".05" stroke-dasharray=".12 .08"/>`;}
   for(let i=0;i<n*n;i++){if(!isShip(i))continue;const x=i%n+1,y=Math.floor(i/n)+1;
-    const v=F.reveal.get(i);s+=v>=2?givenShape(x,y,v):v===1?shipShape(x,y,i,isShip,'#ffc35a',null,.16)+`<text x="${x+.5}" y="${y+.53}" text-anchor="middle" dominant-baseline="central" font-family="Figtree,sans-serif" font-weight="800" font-size=".5" fill="#17132b">?</text>`:shipShape(x,y,i,isShip,'#f6efe2');}
-  if(kbd&&cur>=0)s+=`<rect x="${cur%n+1+.04}" y="${Math.floor(cur/n)+1+.04}" width=".92" height=".92" rx=".12" fill="none" stroke="#ffc35a" stroke-width=".09"/>`;
+    const v=F.reveal.get(i);s+=v>=2?givenShape(x,y,v):v===1?shipShape(x,y,i,isShip,'var(--ship-g)',null,.16)+`<text x="${x+.5}" y="${y+.53}" text-anchor="middle" dominant-baseline="central" font-family="Figtree,sans-serif" font-weight="800" font-size=".5" fill="var(--ship-q)">?</text>`:shipShape(x,y,i,isShip,'var(--ship)');}
+  if(kbd&&cur>=0)s+=`<rect x="${cur%n+1+.04}" y="${Math.floor(cur/n)+1+.04}" width=".92" height=".92" rx=".12" fill="none" stroke="var(--accent)" stroke-width=".09"/>`;
   syncUR();
   const sv=$('fsvg');sv.setAttribute('viewBox',`0 0 ${W} ${W}`);sv.innerHTML=s;
   /* boat list: count finished ships (straight runs closed by water or the edge) */

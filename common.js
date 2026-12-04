@@ -1,5 +1,8 @@
 /* Shared helpers for every puzzle page: seeded random, page shell, timer, pause, records. */
 window.PZ=(()=>{
+  const syncDay=()=>{try{if(typeof localStorage!=='undefined'&&document.documentElement)document.documentElement.classList.toggle('day',localStorage.getItem('pp-theme')==='day')}catch(e){}};
+  syncDay();
+  if(window.addEventListener){window.addEventListener('pageshow',syncDay);window.addEventListener('storage',e=>{if(e.key==='pp-theme')syncDay()})}
   const $=id=>document.getElementById(id);
   const rng=seed=>{let s=Math.abs(Math.floor(seed))%2147483647;if(s<=0)s+=2147483646;return()=>(s=s*16807%2147483647)/2147483647};
   const shuffle=(a,r)=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};

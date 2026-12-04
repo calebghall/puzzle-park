@@ -8,6 +8,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,800&family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="common.css">
 <style>
+:root{--p-vis:#5b3f6e;--p-wall:#f6efe2;--p-line:#ffc35a;--p-head:#fff1c9}
+html.day{--p-vis:#dfd0ec;--p-wall:#2a2421;--p-line:#e59619;--p-head:#fff6d6}
 #tb svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 #tb{cursor:pointer}
 </style></head>
@@ -123,18 +125,18 @@ const K=()=>Math.max(...T.cp.values());
 const nextNum=()=>1+path.filter(c=>T.cp.has(c)).length;
 function render(){
   const n=T.n,N=n*n,inPath=new Set(path),xy=i=>[i%n+.5,Math.floor(i/n)+.5];
-  let s=`<rect width="${n}" height="${n}" fill="#2a2350"/>`;
-  for(let i=0;i<N;i++){const [x,y]=xy(i);if(inPath.has(i))s+=`<rect x="${x-.5}" y="${y-.5}" width="1" height="1" fill="#5b3f6e"/>`}
-  for(let i=1;i<n;i++)s+=`<path d="M${i} 0V${n}M0 ${i}H${n}" stroke="#0f0c1f" stroke-width=".03"/>`;
+  let s=`<rect width="${n}" height="${n}" fill="var(--cell)"/>`;
+  for(let i=0;i<N;i++){const [x,y]=xy(i);if(inPath.has(i))s+=`<rect x="${x-.5}" y="${y-.5}" width="1" height="1" fill="var(--p-vis)"/>`}
+  for(let i=1;i<n;i++)s+=`<path d="M${i} 0V${n}M0 ${i}H${n}" stroke="var(--line)" stroke-width=".03"/>`;
   T.walls.forEach(e=>{const [a,b]=e.split('-').map(Number),ax=a%n,ay=Math.floor(a/n);
-    s+=b===a+1?`<path d="M${ax+1} ${ay}V${ay+1}" stroke="#f6efe2" stroke-width=".11" stroke-linecap="round"/>`:`<path d="M${ax} ${ay+1}H${ax+1}" stroke="#f6efe2" stroke-width=".11" stroke-linecap="round"/>`});
+    s+=b===a+1?`<path d="M${ax+1} ${ay}V${ay+1}" stroke="var(--p-wall)" stroke-width=".11" stroke-linecap="round"/>`:`<path d="M${ax} ${ay+1}H${ax+1}" stroke="var(--p-wall)" stroke-width=".11" stroke-linecap="round"/>`});
   if(path.length){
     const pts=path.map(c=>xy(c).join(' ')).join(' L');
-    s+=`<path d="M${pts}" fill="none" stroke="#ffc35a" stroke-width=".42" stroke-linecap="round" stroke-linejoin="round" opacity=".95"/>`;
-    const [hx,hy]=xy(path[path.length-1]);s+=`<circle cx="${hx}" cy="${hy}" r=".3" fill="#fff1c9"/>`;
+    s+=`<path d="M${pts}" fill="none" stroke="var(--p-line)" stroke-width=".42" stroke-linecap="round" stroke-linejoin="round" opacity=".95"/>`;
+    const [hx,hy]=xy(path[path.length-1]);s+=`<circle cx="${hx}" cy="${hy}" r=".3" fill="var(--p-head)"/>`;
   }
   T.cp.forEach((v,c)=>{const [x,y]=xy(c),done=inPath.has(c);
-    s+=`<circle cx="${x}" cy="${y}" r=".33" fill="${done?'#ffc35a':'#17132b'}" stroke="#ffc35a" stroke-width=".05"/><text x="${x}" y="${y+.12}" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800" font-size=".34" fill="${done?'#17132b':'#f6efe2'}">${v}</text>`});
+    s+=`<circle cx="${x}" cy="${y}" r=".33" fill="${done?'var(--amber)':'var(--bg)'}" stroke="${done?'var(--amber)':'var(--accent)'}" stroke-width=".05"/><text x="${x}" y="${y+.12}" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800" font-size=".34" fill="${done?'#17132b':'var(--ink)'}">${v}</text>`});
   $('undo').disabled=!hist.length;$('redo').disabled=!redo.length;
   const sv=$('tsvg');sv.setAttribute('viewBox',`0 0 ${n} ${n}`);sv.innerHTML=s;
   if(path.length===N&&path[N-1]===[...T.cp].find(([,v])=>v===K())[0])C.win('Path complete.');
