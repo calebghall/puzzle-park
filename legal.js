@@ -124,6 +124,9 @@ html.day .pz-dlg footer button.pz-danger{border-color:#c92a2a;color:#a81c1c}
 <h3>The puzzles</h3>
 <p>Puzzle Park is plain HTML, CSS and JavaScript with no build step and no third-party code libraries. The puzzle generators, solvers, hint logic, drawings and interface are original to this project. The games are inspired by the daily puzzle games on LinkedIn and by the puzzles of Krazydad (krazydad.com), and they build on classic pencil-puzzle ideas such as sudoku, rectangle division and hidden-fleet puzzles. Only the general ideas are shared: no puzzles, text, artwork or code were copied from any of them. Puzzle Park is an independent project and is not affiliated with, sponsored by or endorsed by LinkedIn, Krazydad or any other maker of similar puzzles. All product names belong to their owners.</p>
 
+<h3>Word list</h3>
+<p>Word Garden checks each garden against a list of common English words, so that it avoids gardens hiding look-alike words. The list is SCOWL (Spell Checker Oriented Word Lists) by Kevin Atkinson and contributors, size 60, US spelling, used under its permissive license: <a href="http://wordlist.aspell.net/" target="_blank" rel="noopener noreferrer">wordlist.aspell.net</a>. The words in the games themselves were chosen for this project.</p>
+
 <h3>Artwork</h3>
 <p>The lanterns, acorns, flowers, pigeons, boats, pipes and board drawings are inline graphics made for this project.</p>
 
