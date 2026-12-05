@@ -191,14 +191,15 @@ window.PZ=(()=>{
         setTimeout(()=>{
         st.solved=(st.solved||0)+1;st.best=st.best||{};
         /* best times count only solves made without hints */
-        const prev=st.best[cur.name],rec=!hints&&(prev==null||elapsed<prev);
+        /* daily puzzles change difficulty every day, so a best time means nothing there: they never record or show one */
+        const prev=daily?null:st.best[cur.name],rec=!daily&&!hints&&(prev==null||elapsed<prev);
         if(rec)st.best[cur.name]=elapsed;
         if(daily&&isPast()){st.past=st.past||{};st.pastHints=st.pastHints||{};st.pastChecks=st.pastChecks||{};const k=dayNum(playDate());
           const ph=st.pastHints[k]||0;if(st.past[k]==null||hints<ph||(hints===ph&&elapsed<st.past[k])){st.past[k]=elapsed;st.pastHints[k]=hints;st.pastChecks[k]=checks}}
         else if(daily){st.daily=todaySeed();st.dailyTime=elapsed;st.dailyHints=hints;st.dailyChecks=checks}
         save(cfg.key,st);
         $('winTitle').textContent=title||'Solved.';
-        $('winText').textContent=`${cur.name} in ${fmt(elapsed)}`+(hints?` with ${hintWord(hints)}`+(prev!=null?` · best without hints ${fmt(prev)}`:''):rec?' · no hints · a new best':` · no hints · best ${fmt(prev)}`)+(checks?` · ${checkWord(checks)} that found mistakes`:'');
+        $('winText').textContent=`${cur.name} in ${fmt(elapsed)}`+(hints?` with ${hintWord(hints)}`+(!daily&&prev!=null?` · best without hints ${fmt(prev)}`:''):daily?' · no hints':rec?' · no hints · a new best':` · no hints · best ${fmt(prev)}`)+(checks?` · ${checkWord(checks)} that found mistakes`:'');
         if(daily)setNext($('winNew'),cfg.key);else{$('winNew').textContent='Next puzzle';$('winNew').onclick=()=>api.go(cur,false)}
         $('win').hidden=false;stats();
         },0);

@@ -488,13 +488,14 @@ function onWin(){
   boardEl.classList.add('won');
   store.solved=(store.solved||0)+1;store.best=store.best||{};
   /* best times count only solves made without hints */
-  const prev=store.best[P.n],rec=!hints&&(prev==null||elapsed<prev);
-  if(rec)store.best[P.n]=elapsed;
   const isDay=label.startsWith('Daily')||label.startsWith('Earlier');
+  /* daily puzzles change difficulty every day, so they never record or show a best time */
+  const prev=isDay?null:store.best[P.n],rec=!isDay&&!hints&&(prev==null||elapsed<prev);
+  if(rec)store.best[P.n]=elapsed;
   if(isDay&&PZ.isPast()){store.past=store.past||{};store.pastHints=store.pastHints||{};store.pastChecks=store.pastChecks||{};const k=todaySeed(),ph=store.pastHints[k]||0;if(store.past[k]==null||hints<ph||(hints===ph&&elapsed<store.past[k])){store.past[k]=elapsed;store.pastHints[k]=hints;store.pastChecks[k]=checks}}
   else if(isDay){store.daily=PZ.dayNum(new Date());store.dailyTime=elapsed;store.dailyHints=hints;store.dailyChecks=checks}save();
   if(isDay)PZ.setNext($('winNew'),'lanterns');else{$('winNew').textContent='Next puzzle';$('winNew').onclick=randomNext}
-  $('winText').textContent=`${P.n}×${P.n} in ${fmt(elapsed)}`+(hints?` with ${PZ.hintWord(hints)}`+(prev!=null?` · best without hints ${fmt(prev)}`:''):rec?' · no hints · a new best':` · no hints · best ${fmt(prev)}`)+(checks?` · ${checkWord(checks)} that found mistakes`:'');
+  $('winText').textContent=`${P.n}×${P.n} in ${fmt(elapsed)}`+(hints?` with ${PZ.hintWord(hints)}`+(!isDay&&prev!=null?` · best without hints ${fmt(prev)}`:''):isDay?' · no hints':rec?' · no hints · a new best':` · no hints · best ${fmt(prev)}`)+(checks?` · ${checkWord(checks)} that found mistakes`:'');
 }
 function setMark(i,v){
   if(solved||paused||marks[i]===v)return false;

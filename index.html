@@ -233,11 +233,10 @@ document.getElementById('grid').innerHTML=GAMES.map(g=>{
   const cn=done?(past?(st.pastChecks||{})[today]||0:st.dailyChecks||0):0;
   const secs=done?(past?pt:st.dailyTime):null;if(secs!=null)totalSecs+=secs;
   results.push({name:g.name,done,time:done?(past?fmt(pt):st.dailyTime!=null?fmt(st.dailyTime):''):'',hints:hn,checks:cn});
-  const bests=Object.values(st.best||{}),best=bests.length?Math.min(...bests):null;
   return `<a class="card${done?' done':''}" href="${g.href}${dq}">
     <div class="pic">${ART[g.key]()}</div>
     <div class="body"><h2>${g.name}</h2><p>${g.rule}</p>
-      <div class="status"><span class="s">${done?(past?'Solved':'Solved today')+(hn?` · ${hn} hint${hn>1?'s':''}`:'')+(cn?` · ${cw(cn)}`:''):(past?'Puzzle is ready':'Today’s puzzle is ready')}</span><span class="b">${best!=null?'Best '+fmt(best):(st.solved?st.solved+' solved':'')}</span></div>
+      <div class="status"><span class="s">${done?(past?'Solved':'Solved today')+(hn?` · ${hn} hint${hn>1?'s':''}`:'')+(cn?` · ${cw(cn)}`:''):(past?'Puzzle is ready':'Today’s puzzle is ready')}</span><span class="b">${secs!=null?fmt(secs):(st.solved?st.solved+' solved':'')}</span></div>
     </div></a>`;
 }).join('');
 document.getElementById('count').textContent=solved;

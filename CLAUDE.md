@@ -12,7 +12,7 @@ Puzzle Park: static HTML puzzle hub, published as a multi-file claude.ai artifac
 - Controls: undo / redo / clear are icon buttons in the top bar; Check and Hint sit in the top side panel. Check is free (`C.checked`), Hint adds to the hint count. Shortcuts: Cmd/Ctrl+Z, Cmd/Ctrl+Shift+Z or Ctrl+Y, H, C; arrows/Space per game via `cfg.keys`.
 - `index.html` hub, `print.html` print set.
 - PWA: `manifest.webmanifest`, `sw.js` (precaches the shell, stale-while-revalidate), `pwa.js` (registers the worker, syncs `theme-color` with day/night, footer "Install app" link), `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` (regenerate from `favicon.svg`). Every page links the manifest and loads `pwa.js` after `legal.js`. Add any new page or asset to `SHELL` in `sw.js` and bump `VERSION` on every release or installed copies stay stale.
-- Win polish: Flower Patch gives each colour its own wildflower print (`SPECIES`, same order as `COLORS`) and a bloom/petal/butterfly scene (`garden()`); Lanterns plant each lantern on a lamp-post (`LAN`, `.won .lan` keyframes). Both respect `prefers-reduced-motion`.
+- Win polish: Flower Patch gives each colour its own wildflower print (`SPECIES`, same order as `COLORS`) and a bloom/petal/butterfly scene (`garden()`); Lanterns plant each lantern on a lamp-post (`LAN`, `.won .lan` keyframes); Path walks footprints along the solved route (`footsteps()`). Both respect `prefers-reduced-motion`.
 - Day mode: shared tokens live in `common.css` (`html.day`); each game page has its own `html.day` overrides, and the hub thumbnails use `--t-*` variables in `index.html`. Check every change in both modes.
 
 ## Conventions
@@ -21,7 +21,7 @@ Puzzle Park: static HTML puzzle hub, published as a multi-file claude.ai artifac
 - Puzzles must be reproducible from `(level, difficulty, seed)`; codes are `TAG-<level><S|W|J>-<5 base32><check>`.
 - Hints must be logical next steps (`C.hint(h,g)` with reason and target cells); they add to the hint count, not to time.
 - Check is free and never blocks a best time. A Check that finds mistakes adds to a separate "checks" count (`api.checked`, saved as `dailyChecks`/`pastChecks`), shown beside the hint count and on the hub and share card. The hub also sums the day's solved times.
-- Best times record only hint-free solves.
+- Best times record only hint-free solves of random (non-daily) puzzles. Daily puzzles change difficulty each day, so they never record or show a best time; the hub card shows the day's solve time instead.
 - Game names in `index.html`, `print.html` and the `ORDER` list in `common.js` must match.
 
 ## Testing

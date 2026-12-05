@@ -38,6 +38,25 @@ html.day .cc{background:#fffbf0}html.day .cc.shade{background:#e6d9f3}html.day .
 .week span b{color:var(--ink);font-weight:700}
 .week span.today{outline:2px solid var(--accent);color:var(--ink)}
 .cc.kcur{box-shadow:inset 0 0 0 3px var(--accent);z-index:1}
+/* win scene: seeds are scattered and the pigeons wander off the perches to peck at them, then fly home */
+#pw{position:absolute;inset:4px;overflow:hidden;pointer-events:none;z-index:5}
+#cg.eating .cc svg{visibility:hidden}
+.fp{position:absolute;transition:left var(--mv,.5s) ease-in-out,top var(--mv,.5s) ease-in-out}
+.fp .fi{width:100%;height:100%;transform-origin:50% 90%}
+.fp svg{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 2px 1px rgba(0,0,0,.25))}
+.fp.l svg{transform:scaleX(-1)}
+.fp.walk .fi{animation:waddle .3s ease-in-out infinite}
+.fp.peck .fi{animation:peck .4s ease-in-out 3}
+.fp.l.peck .fi{animation-name:peckL}
+@keyframes waddle{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-7%) rotate(4deg)}}
+@keyframes peck{0%,100%{transform:rotate(0)}45%{transform:rotate(30deg) translateY(4%)}}
+@keyframes peckL{0%,100%{transform:rotate(0)}45%{transform:rotate(-30deg) translateY(4%)}}
+.sd{position:absolute;transform:translate(-50%,-50%);transition:transform .25s ease-in,opacity .25s}
+.sd svg{display:block;width:100%;height:auto}
+.sd.gone{transform:translate(-50%,-50%) scale(0);opacity:0}
+#win:not([hidden]){animation:winin .5s ease 2.8s both}
+@keyframes winin{from{opacity:0;transform:translateY(10px)}}
+@media(prefers-reduced-motion:reduce){#pw{display:none}#cg.eating .cc svg{visibility:visible}#win:not([hidden]){animation:none!important}}
 </style></head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -248,12 +267,45 @@ const C=PZ.boot({
   /* difficulty-aware building: make a puzzle (aiming at want), rate it, then put it on the board */
   make:(lvl,r,want)=>{const p=pigeonMake(lvl,r,want);if(p)p.L=lvl;return p},
   rate:p=>pigeonRate(p),
-  use:p=>{P=p;st=Array(P.n*P.n).fill(0);hist=[];fut=[];cur=0;kbd=false;if(p.L&&p.L.note)C.say(p.L.note+' Exactly one solution.');render()},
+  use:p=>{wasWon=false;endScene();P=p;st=Array(P.n*P.n).fill(0);hist=[];fut=[];cur=0;kbd=false;if(p.L&&p.L.note)C.say(p.L.note+' Exactly one solution.');render()},
   start:(lvl,r)=>{P=makePigeonPlotter(lvl,r);st=Array(P.n*P.n).fill(0);hist=[];fut=[];cur=0;kbd=false;if(lvl.note)C.say(lvl.note+' Exactly one solution.');render()}
 });
 function week(){const today=PZ.playDate().getDay();
   $('wk').innerHTML=DAYS.map((d,q)=>{const gd=DAYIDX[q];return `<span class="${gd===today?'today':''}"><b>${d}</b>${SHORT[WEEK[gd]]}</span>`}).join('')}
+/* ---- win scene ---- */
+let wasWon=false,scn=0;
+const SEEDSVG='<svg viewBox="0 0 10 10" aria-hidden="true"><ellipse cx="5" cy="5" rx="3.8" ry="2.2" fill="#d9b36b" stroke="#6b4a1e" stroke-width=".8" transform="rotate(-25 5 5)"/><path d="M2.6 6.3 7.4 3.7" stroke="#6b4a1e" stroke-width=".6" opacity=".6"/></svg>';
+function endScene(){scn++;const l=$('pw');if(l)l.remove();$('cg').classList.remove('eating')}
+function scene(){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  endScene();
+  const my=scn,n=P.n,g=$('cg'),S=.7,rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+  const later=(f,ms)=>setTimeout(()=>{if(my===scn)f()},ms),pc=v=>(v/n*100)+'%';
+  const pig=[],free=[];st.forEach((v,i)=>{if(v===1)pig.push(i);else if(!P.clue.has(i))free.push(i)});
+  /* the dots that mark empty squares turn into the seeds: one per empty square, eaten until the squares are blank */
+  const seeds=free.map(i=>({x:i%n+.5,y:Math.floor(i/n)+.55,taken:false}));
+  const layer=document.createElement('div');layer.id='pw';layer.setAttribute('aria-hidden','true');
+  layer.innerHTML=seeds.map((s,k)=>`<i class="sd" id="sd${k}" style="left:${pc(s.x)};top:${pc(s.y)};width:${pc(.24)}">${SEEDSVG}</i>`).join('')+
+    pig.map((i,k)=>`<div class="fp" id="fp${k}" style="left:${pc(i%n+(1-S)/2)};top:${pc(Math.floor(i/n)+(1-S)/2)};width:${pc(S)};height:${pc(S)}"><div class="fi"><svg viewBox="0 0 40 40"><use href="#limeS"/></svg></div></div>`).join('');
+  g.parentNode.appendChild(layer);g.classList.add('eating');
+  const ag=pig.map((i,k)=>({i,k,el:layer.querySelector('#fp'+k),x:i%n+(1-S)/2,y:Math.floor(i/n)+(1-S)/2}));
+  let home=0;
+  const go=(a,bx,by,cb)=>{const ms=Math.round(clamp(Math.hypot(bx-a.x,by-a.y)*340+120,160,1400));
+    a.el.classList.remove('peck');a.el.classList.add('walk');a.el.style.setProperty('--mv',ms+'ms');a.el.style.left=pc(bx);a.el.style.top=pc(by);a.x=bx;a.y=by;
+    later(()=>{a.el.classList.remove('walk');cb()},ms+30)};
+  const next=a=>{
+    let s=null,bd=1e9;seeds.forEach(q=>{if(q.taken)return;const d=Math.hypot(q.x-(a.x+S/2),q.y-(a.y+S*.9));if(d<bd){bd=d;s=q}});
+    if(!s){go(a,a.i%n+(1-S)/2,Math.floor(a.i/n)+(1-S)/2,()=>{a.el.classList.remove('l');if(++home===ag.length)later(endScene,300)});return}
+    s.taken=true;const right=s.x>=a.x+S/2;a.el.classList.toggle('l',!right);
+    go(a,clamp(right?s.x-S*.95:s.x-S*.05,-.2,n-.5),clamp(s.y-S*.88,-.15,n-.55),()=>{
+      a.el.classList.add('peck');
+      later(()=>{a.el.classList.remove('peck');const e=layer.querySelector('#sd'+seeds.indexOf(s));if(e){e.classList.add('gone');later(()=>e.remove(),300)}later(()=>next(a),rnd(80,350))},1250)});
+  };
+  ag.forEach(a=>later(()=>next(a),rnd(0,800)));
+  later(endScene,30000);
+}
 function render(pop){
+  const won=st.every((v,i)=>(v===1)===(P.sol[i]===1)),noDots=won&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
   const n=P.n,lime=i=>st[i]===1,cnt=P.units.map(u=>u.filter(lime).length);
   const overSet=new Set();if(OPT.red)P.units.forEach((u,q)=>{if(cnt[q]>P.k)u.forEach(i=>overSet.add(i))});
   const g=$('cg');g.style.gridTemplateColumns=g.style.gridTemplateRows=`repeat(${n},minmax(0,1fr))`;
@@ -262,7 +314,7 @@ function render(pop){
     const sh=P.shaded.has(i)?' shade':'';
     if(P.clue.has(i)){const want=P.clue.get(i),on=P.near[i].filter(lime).length,und=P.near[i].filter(j=>!P.clue.has(j)&&st[j]===0).length;
       return `<div class="cc clue${sh}${kbd&&i===cur?' kcur':''}${on>want&&OPT.red?' over':on===want&&!und?' ok':''}" style="${style}"><b>${want}</b></div>`}
-    const inner=v===1?'<svg viewBox="0 0 40 40"><use href="#limeS"/></svg>':v===2?'<span class="dot"></span>':'';
+    const inner=v===1?'<svg viewBox="0 0 40 40"><use href="#limeS"/></svg>':v===2&&!noDots?'<span class="dot"></span>':'';
     return `<div class="cc${sh}${kbd&&i===cur?' kcur':''}${v===1&&overSet.has(i)?' over-unit':''}${i===pop?' pop':''}" data-i="${i}" style="${style}" aria-label="Row ${y+1} column ${x+1}, ${v===1?'pigeon':v===2?'no pigeon':'empty'}">${inner}</div>`;
   }).join('');
   const dg=$('cdiag');dg.setAttribute('viewBox',`0 0 ${n} ${n}`);
@@ -270,7 +322,9 @@ function render(pop){
   const placed=st.filter(v=>v===1).length;
   $('tl').innerHTML=`<span><b>${P.k}</b> per row, column and region</span><span><b>${placed}</b> of ${n*P.k} pigeons placed</span>`;
   $('undo').disabled=!hist.length;$('redo').disabled=!fut.length;
-  if(st.every((v,i)=>(v===1)===(P.sol[i]===1)))C.win('Every pigeon has its perch.');
+  if(won&&!wasWon)scene();else if(!won&&wasWon)endScene();
+  wasWon=won;
+  if(won)C.win('Every pigeon has its perch.');
 }
 /* options, kept in this browser */
 const OPT=Object.assign({dot:true,red:true},PZ.load('pigeon-plotter-opts'));
