@@ -1,6 +1,6 @@
 /* Puzzle Park service worker: precaches the whole site so every game plays offline.
    Bump VERSION whenever any file changes so installed copies refresh. */
-const VERSION='pp-v6';
+const VERSION='pp-v1.0.6';
 const SHELL=['./','index.html','print.html','lanterns.html','path.html','flower-patch.html','acorn-stash.html','word-garden.html','number-playground.html','water-works.html','pigeon-plotter.html','pond-boats.html','common.js','common.css','print.css','legal.js','pwa.js','favicon.svg','favicon-32.png','apple-touch-icon.png','icon-192.png','icon-512.png','icon-maskable-512.png','manifest.webmanifest'];
 const FONTS=/^https:\/\/fonts\.(googleapis|gstatic)\.com\//;
 
