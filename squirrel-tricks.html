@@ -23,12 +23,17 @@
 .rclue span{display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border-radius:8px;background:var(--btn);border:1px solid var(--edge2);white-space:nowrap}
 .rclue.ok span{border-color:var(--accent);color:var(--accent)}
 .rclue.bad span{border-color:var(--bad);color:var(--bad)}
-.cclue{display:flex;flex-direction:column;align-items:center;gap:3px;padding-top:4px;font:700 clamp(10.5px,2vw,12.5px)/1.25 Figtree,sans-serif;color:var(--mute);text-align:center}
-.cclue .pill{padding:2px 7px;border-radius:6px;background:var(--btn);border:1px solid var(--edge);color:var(--ink);white-space:nowrap}
+.cclue{display:flex;flex-direction:column;align-items:center;gap:4px;padding-top:6px;font:700 clamp(11px,2.2vw,13px)/1.25 Figtree,sans-serif;color:var(--mute);text-align:center}
+.cclue .pill{display:inline-flex;align-items:center;justify-content:center;gap:2px 4px;flex-wrap:wrap;max-width:100%;padding:3px 6px;border-radius:7px;background:var(--btn);border:1px solid var(--edge2);color:var(--ink)}
 .cclue .pill.ok{border-color:var(--accent);color:var(--accent)}
 .cclue .pill.bad{border-color:var(--bad);color:var(--bad)}
+.cclue .cicons{display:inline-flex;align-items:center;gap:2px;white-space:nowrap}
+.scount{display:inline-flex;align-items:center;gap:1px;white-space:nowrap}
+.ssym{font-size:1.2em;line-height:1}
+.ssym.red{color:#ff8594}
+html.day .ssym.red{color:#c92238}
 
-.tcell{position:relative;aspect-ratio:1;min-height:46px;border-radius:9px;border:2px solid var(--edge2);background:var(--cell);display:grid;place-items:center;cursor:pointer;padding:2px;transition:transform .1s,border-color .1s;font:inherit;color:inherit;min-width:0}
+.tcell{position:relative;container-type:inline-size;aspect-ratio:1;min-height:46px;border-radius:9px;border:2px solid var(--edge2);background:var(--cell);display:grid;place-items:center;cursor:pointer;padding:2px;transition:transform .1s,border-color .1s;font:inherit;color:inherit;min-width:0}
 .tcell:hover{border-color:var(--accent)}
 .tcell:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .tcell.sel{border-color:var(--amber);box-shadow:0 0 0 2px var(--amber)}
@@ -42,16 +47,27 @@ html.day .tcell.given{background:#e8dec8;border-color:#b5a88e}
 .tcell .lead-tag{position:absolute;top:2px;left:4px;font:800 9px/1 Figtree,sans-serif;letter-spacing:.03em;color:var(--accent);pointer-events:none;z-index:2}
 .tcell.given .lead-tag{color:#7a4200}
 
-.cardface{width:100%;height:100%;border-radius:6px;background:#f7f1e3;color:#1d1836;display:flex;flex-direction:column;align-items:center;justify-content:center;font:800 clamp(15px,3.6vw,24px)/1 Figtree,sans-serif;box-shadow:0 2px 0 rgba(0,0,0,.22);user-select:none}
+.cardface{width:100%;height:100%;border-radius:6px;background:#f7f1e3;color:#1d1836;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:0;font:800 clamp(10px,35cqw,24px)/1 Figtree,sans-serif;box-shadow:0 2px 0 rgba(0,0,0,.22);user-select:none}
+.tcell.lead .cardface{padding-top:14%}
 .tcell.given .cardface{background:transparent;box-shadow:none}
 .cardface.red{color:#c92238}
 .cardface.joker{background:#ffe8aa;color:#6e3a00}
 .tcell.given .cardface.joker{background:#ffe8aa}
-.cardface .s{font-size:.82em;line-height:1}
-.cardface .r{font-size:.95em;line-height:1.05}
+.cardface .s{font-size:1em;line-height:1;margin-left:.06em}
+.cardface .r{font-size:.95em;line-height:1;letter-spacing:-.04em}
+.sq-custom .cardface .s{margin-left:.03em}
+
+.suit-ico{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.22em;flex:none}
+.cardface .s .suit-ico{width:1.05em;height:1.05em;vertical-align:0;display:block}
+.cclue .suit-ico,.rclue .suit-ico{width:1.32em;height:1.32em;vertical-align:-.26em}
+.suit-ico.red{color:#ff8594}
+html.day .suit-ico.red{color:#c92238}
+.rclue.ok .suit-ico,.rclue.bad .suit-ico,.cclue .pill.ok .suit-ico,.cclue .pill.bad .suit-ico,.rclue.ok .ssym,.rclue.bad .ssym,.cclue .pill.ok .ssym,.cclue .pill.bad .ssym{color:inherit}
 
 .cnotes{width:100%;height:100%;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:2px;padding:10px 2px 2px;overflow:hidden}
-.cnotes i{font:700 clamp(9px,1.7vw,11px)/1.1 Figtree,sans-serif;font-style:normal;padding:1px 3px;border-radius:4px;background:rgba(255,255,255,.1);color:var(--ink)}
+.tcell.lead .cnotes{padding-top:12px}
+.cnotes i{display:inline-flex;align-items:center;gap:1px;font:700 clamp(9px,1.7vw,11px)/1.1 Figtree,sans-serif;font-style:normal;padding:1px 3px;border-radius:4px;background:rgba(255,255,255,.1);color:var(--ink)}
+.cnotes .suit-ico{width:1.15em;height:1.15em;vertical-align:-.2em}
 .cnotes i.red{color:#ff8a99}
 html.day .cnotes i{background:rgba(29,24,54,.08);color:#1d1836}
 html.day .cnotes i.red{color:#b81d31}
@@ -62,7 +78,8 @@ html.day .cnotes i.red{color:#b81d31}
 .deckhead button{min-height:34px;padding:0 12px;font-size:13px}
 .deckgrid{display:grid;gap:6px}
 .drow{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
-.dsuit{width:26px;height:34px;min-height:34px;padding:0;display:grid;place-items:center;font-size:16px;border-radius:7px}
+.dsuit{width:28px;height:34px;min-height:34px;padding:0;display:grid;place-items:center;font-size:16px;border-radius:7px}
+.dsuit .suit-ico{width:20px;height:20px;vertical-align:0}
 .dsuit.red{color:#ff8594}
 html.day .dsuit.red{color:#c92238}
 .dcard{flex:1;min-width:36px;min-height:36px;padding:0 4px;border-radius:7px;font:800 14px/1 Figtree,sans-serif;background:#f7f1e3;color:#1d1836;border:1px solid #b9ad96;display:inline-flex;align-items:center;justify-content:center;gap:2px}
@@ -74,18 +91,36 @@ html.day .dsuit.red{color:#c92238}
 .dcard sub{font-size:10px;font-weight:700;opacity:.85}
 .meta{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:14px;font-weight:600;margin:0}
 .meta b{color:var(--accent)}
+.trump-b{display:inline-flex;align-items:center;gap:4px}
+.opt{display:flex;gap:8px;align-items:flex-start;font-size:14px;color:var(--ink);margin-top:4px;cursor:pointer;line-height:1.35}
+.opt input{accent-color:var(--accent);width:16px;height:16px;margin-top:1px;flex:none}
 @media(max-width:560px){
   .tcell{min-height:38px}
   .rclue span{padding:3px 5px;font-size:10.5px}
-  .cclue .pill{padding:2px 4px;font-size:10px}
+  .cclue .pill{padding:2px 4px;font-size:10.5px}
 }
 </style></head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="sqDefs"></defs></svg>
 <script src="js/common.js"></script>
 <script>
 {
 const $=PZ.$,{shuffle,pick}=PZ;
 const SUITS=['♠','♥','♦','♣'];
+const SUIT_NAMES=['Squirrel','Duck','Rabbit','Raccoon'];
+/* simple, high-contrast silhouettes in 0 0 100 100:
+   0 Squirrel (black, trump): sweeping C-tail + open back gap + upright snout
+   1 Duck (red): plump rounded body, forward S-neck & rounded bill, upturned tail, clear leg + webbed foot
+   2 Rabbit (red): flat sitting base, round bobtail, two wide V-split ears
+   3 Raccoon (black): symmetrical front face scaled down slightly to balance solid ink weight */
+const SUIT_PATHS=[
+  'M40 86C29 73 27 56 28 45C26 36 16 36 10 45C4 28 15 8 36 8C52 8 56 24 50 41C34 50 32 70 40 86ZM43 89C37 70 41 50 58 43C63 40 65 37 66 34L68 23L73 32L78 24L80 35C87 38 92 43 92 47C92 50 87 52 79 52L76 56L86 57C90 57 90 64 85 64L74 63C76 72 74 81 69 85L76 85C80 85 80 91 75 91L48 91C45 91 44 90 43 89Z',
+  'M67 11C74 11 78 15 78 20C84 20 91 21 91 24C91 27 83 28 77 27C74 29 70 30 69 34C68 38 75 43 78 51C81 61 73 71 56 72L56 80L64 84L51 91L38 84L46 80L46 72C29 71 17 62 11 48L19 48L14 39C25 45 34 46 43 45C50 44 56 42 58 37C59 32 57 27 57 21C57 15 61 11 67 11Z',
+  'M35 9C40 9 40 20 39 33C44 21 51 11 56 12C61 14 56 28 48 41C64 39 81 46 82 64C82 67 81 69 81 70C87 69 91 72 91 77C91 82 86 85 81 84C79 84 78 83 78 83C77 87 74 89 69 89L46 89C42 89 42 84 46 84L58 84C52 81 46 76 44 70L37 85C35 88 33 89 29 89C25 89 25 84 29 84L33 78C26 72 25 64 25 58C18 58 14 55 13 51C12 46 16 42 20 38C23 32 28 29 31 29C30 18 31 9 35 9Z',
+  'M50 25C57 25 62 27 66 30C71 22 77 18 80 20C84 21 82 31 78 41C81 46 84 50 87 53L79 56L84 62C75 68 66 72 60 76C57 80 53 82 50 82C47 82 43 80 40 76C34 72 25 68 16 62L21 56L13 53C16 50 19 46 22 41C18 31 16 21 20 20C23 18 29 22 34 30C38 27 43 25 50 25Z'
+];
+$('sqDefs').innerHTML=SUIT_PATHS.map((d,s)=>`<symbol id="sq-s${s}" viewBox="0 0 100 100"><path d="${d}" fill="currentColor"/></symbol>`).join('');
+const OPT=Object.assign({std:false},PZ.load('squirrel-tricks-opts'));
 const PLAYERS=['A','B','C','D','E'];
 function deckOf(n){
   const ranks=n===4?['J','Q','K','A']:['9','10','J','Q','K','A'];
@@ -94,7 +129,12 @@ function deckOf(n){
 }
 const suitOf=(D,id)=>id===D.joker?0:Math.floor(id/D.R);
 const rankOf=(D,id)=>id===D.joker?99:id%D.R;
-const cardStr=(D,id)=>id===D.joker?'🃏+':SUITS[suitOf(D,id)]+D.ranks[rankOf(D,id)];
+const suitTitle=s=>OPT.std?SUITS[s]:SUIT_NAMES[s];
+const suitHtml=(s,redCls)=>{const red=redCls&&(s===1||s===2);
+  if(OPT.std)return redCls?`<span class="ssym${red?' red':''}">${SUITS[s]}</span>`:SUITS[s];
+  return `<svg class="suit-ico${red?' red':''}" viewBox="0 0 100 100" aria-hidden="true"><use href="#sq-s${s}"/></svg>`};
+const cardStr=(D,id)=>id===D.joker?'🃏+':D.ranks[rankOf(D,id)]+(OPT.std?SUITS[suitOf(D,id)]:' '+SUIT_NAMES[suitOf(D,id)]);
+const cardHtml=(D,id)=>id===D.joker?'🃏+':D.ranks[rankOf(D,id)]+suitHtml(suitOf(D,id));
 const isRedCard=(D,id)=>id!==D.joker&&(suitOf(D,id)===1||suitOf(D,id)===2);
 function cardScore(D,id,ledSuit){
   if(id===D.joker)return 2000;
@@ -509,25 +549,33 @@ const C=PZ.boot({
   sub:'Rebuild a whole card game by pure deduction: follow suit, track voids and crown each trick’s winner.',
   stage:'<div class="board" id="sqWrap" role="application" aria-label="Squirrel Tricks grid"><div id="sq"></div></div>',
   below:`<div class="deckbox" id="deckBox"><div class="deckhead"><span id="deckStatus"></span><div class="btns"><button id="notesBtn" type="button" aria-pressed="false">Notes off</button><button id="eraseBtn" type="button">Erase</button></div></div><div class="deckgrid" id="deckGrid"></div></div>`,
-  extra:'<div class="panel"><h2>The deck</h2><p class="meta" id="meta"></p></div>',
+  extra:'<div class="panel"><h2>Options</h2><label class="opt"><input type="checkbox" id="optStd"> Use standard suits (♠ ♥ ♦ ♣)</label></div><div class="panel"><h2>The deck</h2><p class="meta" id="meta"></p></div>',
   rules:['Columns are the players’ hands and rows are the tricks, played from top to bottom. Every card of the deck appears once in the grid. Fill each square with the card played there.',
     'Player A leads trick 1. After that, the winner of each trick leads the next one.',
     'The lead card sets the led suit. A player who still holds that suit must play it. Only a player with none left may play any other card, including a trump.',
-    'The highest ♠ trump wins the trick. With no trump played, the highest card of the led suit wins (A &gt; K &gt; Q &gt; J, and 10 and 9 below in 5×5). Other suits never win.',
-    'In 5×5 the 🃏+ is the highest trump. It counts as a ♠: lead it, follow a ♠ lead with it, or play it when void of the led suit.',
-    'Clues: <b>Win</b> and <b>Won w/</b> describe a trick’s winning card, <b>Void</b> is a suit missing from a hand, a count like <b>2♠</b> is how many of that suit a hand holds, and <b>Tricks</b> is how many tricks a player wins. Outlined starter cards are given.',
+    'The highest <span data-sq-t></span> trump wins the trick. With no trump played, the highest card of the led suit wins (A &gt; K &gt; Q &gt; J, and 10 and 9 below in 5×5). Other suits never win.',
+    'In 5×5 the 🃏+ is the highest trump. It counts as a <span data-sq-t></span>: lead it, follow a <span data-sq-t></span> lead with it, or play it when void of the led suit.',
+    'Clues: <b>Win</b> and <b>Won w/</b> describe a trick’s winning card, <b>Void</b> is a suit missing from a hand, a count like <b><span data-sq-ex></span></b> is how many of that suit a hand holds, and <b>Tricks</b> is how many tricks a player wins. Outlined starter cards are given.',
     'Tap a square, then a card. Turn on Notes to pencil in candidates.'],
   buttons:[['undo','Undo'],['clear','Clear'],['hint','Hint']],
   levels:[{name:'4×4',n:4},{name:'5×5',n:5}],
   daily:()=>PZ.playDate().getDay()%6===0?1:0,
   intro:'Every puzzle has exactly one solution. Outlined squares are given.',
-  keys:'<kbd>←↑↓→</kbd> move · <kbd>1</kbd>–<kbd>4</kbd> suit (♠♥♦♣) then <kbd>J Q K A</kbd> card (<kbd>9</kbd> <kbd>0</kbd> in 5×5, <kbd>*</kbd> joker) · <kbd>N</kbd> notes · <kbd>⌫</kbd> erase',
+  keys:'<kbd>←↑↓→</kbd> move · <kbd>1</kbd>–<kbd>4</kbd> suit (<span data-sq-all></span>) then <kbd>J Q K A</kbd> card (<kbd>9</kbd> <kbd>0</kbd> in 5×5, <kbd>*</kbd> joker) · <kbd>N</kbd> notes · <kbd>⌫</kbd> erase',
   print:()=>printIt(),
   make:squirrelMake,
   rate:p=>p.d,
   use:p=>useP(p),
   start:(lvl,r)=>useP(squirrelMake(lvl,r,1))
 });
+$('optStd').checked=OPT.std;
+$('optStd').onchange=e=>{OPT.std=e.target.checked;PZ.save('squirrel-tricks-opts',OPT);render()};
+function syncSuitUI(){
+  const t=suitHtml(0),ex='2'+suitHtml(0),all=OPT.std?'♠♥♦♣':[0,1,2,3].map(s=>suitHtml(s)).join('');
+  document.querySelectorAll('[data-sq-t]').forEach(el=>{el.innerHTML=t});
+  document.querySelectorAll('[data-sq-ex]').forEach(el=>{el.innerHTML=ex});
+  document.querySelectorAll('[data-sq-all]').forEach(el=>{el.innerHTML=all});
+}
 function useP(p){P=p;board=Array.from({length:P.n},(_,r)=>Array.from({length:P.n},(__,c)=>P.clues.starters.get(r*P.n+c)??-1));
     notes=Array.from({length:P.n},()=>Array.from({length:P.n},()=>new Set()));hist=[];redo=[];pendingSuit=-1;clearMarks();
     sel=[0,0];outer:for(let r=0;r<P.n;r++)for(let c=0;c<P.n;c++)if(board[r][c]<0){sel=[r,c];break outer}
@@ -541,8 +589,10 @@ const isRed=id=>isRedCard(P.D,id);
 
 function render(){
   if(!P)return;
+  $('sqWrap').classList.toggle('sq-custom',!OPT.std);
+  syncSuitUI();
   const D=P.D,n=P.n,{starters,rowWinners,rowWinRank,rowWinSuit,colSuits,colTricks}=P.clues;
-  $('meta').innerHTML=`<span>Trump: <b>♠ Spades</b></span><span>Ranks: <b>${D.ranks.slice().reverse().join(' &gt; ')}</b></span>`+(n===5?`<span><b>🃏+</b> is the highest ♠</span>`:'');
+  $('meta').innerHTML=`<span>Trump: <b class="trump-b">${OPT.std?'♠ Spades':suitHtml(0)+' Squirrel'}</b></span><span>Ranks: <b>${D.ranks.slice().reverse().join(' &gt; ')}</b></span>`+(n===5?`<span><b>🃏+</b> is the highest <span class="trump-b">${suitHtml(0)}</span></span>`:'');
 
   /* the lead of each trick, as far as the clues and the board reveal it (never from the hidden answer) */
   const knownLead=Array(n).fill(-1);knownLead[0]=0;
@@ -563,17 +613,17 @@ function render(){
       let inner='';
       if(v>=0){
         const jok=v===D.joker;
-        inner=`<div class="cardface${isRed(v)?' red':''}${jok?' joker':''}">${jok?'<span class="r">🃏+</span>':`<span class="s">${SUITS[suitOf(D,v)]}</span><span class="r">${D.ranks[rankOf(D,v)]}</span>`}</div>`;
+        inner=`<div class="cardface${isRed(v)?' red':''}${jok?' joker':''}">${jok?'<span class="r">🃏+</span>':`<span class="r">${D.ranks[rankOf(D,v)]}</span><span class="s">${suitHtml(suitOf(D,v))}</span>`}</div>`;
       }else if(notes[r][c].size){
-        inner=`<div class="cnotes">${[...notes[r][c]].sort((a,b)=>a-b).map(id=>`<i class="${isRed(id)?'red':''}">${cardStr(D,id)}</i>`).join('')}</div>`;
+        inner=`<div class="cnotes">${[...notes[r][c]].sort((a,b)=>a-b).map(id=>`<i class="${isRed(id)?'red':''}">${cardHtml(D,id)}</i>`).join('')}</div>`;
       }
-      const cls=['tcell',giv&&'given',sel[0]===r&&sel[1]===c&&'sel',bad.has(idx)&&'bad',hlR.has(idx)&&'hr',hlT.has(idx)&&'ht'].filter(Boolean).join(' ');
+      const cls=['tcell',L===c&&'lead',giv&&'given',sel[0]===r&&sel[1]===c&&'sel',bad.has(idx)&&'bad',hlR.has(idx)&&'hr',hlT.has(idx)&&'ht'].filter(Boolean).join(' ');
       h.push(`<button type="button" class="${cls}" data-r="${r}" data-c="${c}" aria-label="Trick ${r+1} Player ${PLAYERS[c]} ${v>=0?cardStr(D,v):'empty'}${L===c?', leads':''}">${L===c?'<span class="lead-tag">LEAD</span>':''}${inner}</button>`);
     }
     const parts=[];
     if(rowWinners[r]!=null)parts.push(`Win: P${PLAYERS[rowWinners[r]]}`);
     if(rowWinRank[r]!=null)parts.push(`Won w/ ${D.ranks[rowWinRank[r]]}`);
-    if(rowWinSuit[r]!=null)parts.push(`Won w/ ${SUITS[rowWinSuit[r]]}`);
+    if(rowWinSuit[r]!=null)parts.push(`Won w/ ${suitHtml(rowWinSuit[r],true)}`);
     let rCls='';
     if(rowFull&&L>=0){
       const wc=board[r][rowW];
@@ -590,12 +640,12 @@ function render(){
     let pills='';
     if(voids.length){
       const broke=voids.some(s=>have[s]>0);
-      pills+=`<span class="pill${broke?' bad':colFull?' ok':''}">Void: ${voids.map(s=>SUITS[s]).join('')}</span>`;
+      pills+=`<span class="pill${broke?' bad':colFull?' ok':''}"><span>Void</span><span class="cicons">${voids.map(s=>suitHtml(s,true)).join('')}</span></span>`;
     }
     if(counts.length){
       const over=counts.some(s=>have[s]>colSuits[c][s]);
       const exact=colFull&&counts.every(s=>have[s]===colSuits[c][s]);
-      pills+=`<span class="pill${over?' bad':exact?' ok':''}">${counts.map(s=>colSuits[c][s]+SUITS[s]).join(' ')}</span>`;
+      pills+=`<span class="pill counts${over?' bad':exact?' ok':''}">${counts.map(s=>`<span class="scount">${colSuits[c][s]}${suitHtml(s,true)}</span>`).join('')}</span>`;
     }
     if(colTricks[c]!=null){
       let won=0,decided=true;
@@ -615,7 +665,7 @@ function render(){
   /* deck picker */
   const cur=notes[sel[0]][sel[1]],dh=[];
   for(let s=0;s<4;s++){
-    dh.push(`<div class="drow"><button type="button" class="dsuit${s===1||s===2?' red':''}" data-suit="${s}" aria-label="${notesMode?'Toggle all '+SUITS[s]+' notes':'Suit '+SUITS[s]}" title="${notesMode?'Toggle all '+SUITS[s]+' notes':'Suit '+SUITS[s]}">${SUITS[s]}</button>`);
+    dh.push(`<div class="drow"><button type="button" class="dsuit${s===1||s===2?' red':''}" data-suit="${s}" aria-label="${notesMode?'Toggle all '+suitTitle(s)+' notes':'Suit '+suitTitle(s)}" title="${notesMode?'Toggle all '+suitTitle(s)+' notes':'Suit '+suitTitle(s)}">${suitHtml(s)}</button>`);
     for(let rk=0;rk<D.R;rk++){
       const id=s*D.R+rk,where=usedAt.get(id);
       dh.push(`<button type="button" class="dcard${s===1||s===2?' red':''}${where?' used':''}${cur.has(id)?' in-note':''}" data-card="${id}" aria-label="${cardStr(D,id)}${where?', placed':''}">${D.ranks[rk]}${where?`<sub>${PLAYERS[where[1]]}</sub>`:''}</button>`);
@@ -724,7 +774,7 @@ document.addEventListener('keydown',e=>{
   if(d){e.preventDefault();pendingSuit=-1;sel=[Math.max(0,Math.min(n-1,sel[0]+d[0])),Math.max(0,Math.min(n-1,sel[1]+d[1]))];render();return}
   if(e.key==='Backspace'||e.key==='Delete'){e.preventDefault();pendingSuit=-1;eraseCell();return}
   if(k==='n'){e.preventDefault();$('notesBtn').click();return}
-  if(k>='1'&&k<='4'){pendingSuit=+k-1;C.say(`Suit ${SUITS[pendingSuit]} selected. Press a rank (${P.D.ranks.map(x=>x==='10'?'0':x).join(' ')}).`);return}
+  if(k>='1'&&k<='4'){pendingSuit=+k-1;C.say(`Suit ${suitTitle(pendingSuit)} selected. Press a rank (${P.D.ranks.map(x=>x==='10'?'0':x).join(' ')}).`);return}
   if(k==='*'&&P.D.joker>=0){e.preventDefault();pendingSuit=-1;placeCard(P.D.joker);return}
   if(pendingSuit>=0){
     const map=n===4?{j:0,q:1,k:2,a:3}:{'9':0,'0':1,t:1,j:2,q:3,k:4,a:5};
@@ -736,6 +786,7 @@ document.addEventListener('keydown',e=>{
 function printIt(){
   const D=P.D,n=P.n,{starters,rowWinners,rowWinRank,rowWinSuit,colSuits,colTricks}=P.clues,S=PZ.S,ox=S,oy=S*1.1,cw=S*3.4;
   let b='';
+  const prSuit=(cx,cy,sz,s)=>`<g transform="translate(${cx-sz/2} ${cy-sz/2}) scale(${sz/100})"><path d="${SUIT_PATHS[s]}" fill="#000"/></g>`;
   const lead=[0,...rowWinners.slice(0,-1).map(w=>w==null?-1:w)];
   for(let c=0;c<n;c++)b+=PZ.prText(ox+(c+.5)*S,oy*.5,'P'+PLAYERS[c],{sz:4.4,w:800});
   b+=PZ.prText(ox+n*S+cw/2,oy*.5,'Clue',{sz:3.6,w:700});
@@ -743,29 +794,51 @@ function printIt(){
     b+=PZ.prText(ox*.5,oy+(r+.5)*S,'T'+(r+1),{sz:3.8,w:700});
     for(let c=0;c<n;c++){
       const x=ox+c*S,y=oy+r*S,v=starters.get(r*n+c);
-      if(v!==undefined){b+=`<rect x="${x+.7}" y="${y+.7}" width="${S-1.4}" height="${S-1.4}" rx="1.2" fill="#e6e6e6"/>`+PZ.prText(x+S/2,y+S/2+.2,v===D.joker?'Jkr+':SUITS[suitOf(D,v)]+D.ranks[rankOf(D,v)],{sz:v===D.joker?3.6:4.8,w:800})}
+      if(v!==undefined){
+        b+=`<rect x="${x+.7}" y="${y+.7}" width="${S-1.4}" height="${S-1.4}" rx="1.2" fill="#e6e6e6"/>`;
+        if(v===D.joker)b+=PZ.prText(x+S/2,y+S/2+.2,'Jkr+',{sz:3.6,w:800});
+        else if(OPT.std)b+=PZ.prText(x+S/2,y+S/2+.2,D.ranks[rankOf(D,v)]+SUITS[suitOf(D,v)],{sz:4.8,w:800});
+        else{const rk=D.ranks[rankOf(D,v)],w2=rk.length>1;b+=PZ.prText(x+(w2?3.1:3.3),y+S/2+.2,rk,{sz:w2?3.2:3.7,w:800})+prSuit(x+(w2?7.4:6.9),y+S/2-.1,3.6,suitOf(D,v))}
+      }
       if(lead[r]===c)b+=`<text x="${x+1.3}" y="${y+2.2}" font-family="Figtree,Arial,sans-serif" font-weight="800" font-size="2.6" fill="#000">L</text>`;
     }
     const parts=[];
-    if(rowWinners[r]!=null)parts.push(`Win P${PLAYERS[rowWinners[r]]}`);
-    if(rowWinRank[r]!=null)parts.push(`Won w/ ${D.ranks[rowWinRank[r]]}`);
-    if(rowWinSuit[r]!=null)parts.push(`Won w/ ${SUITS[rowWinSuit[r]]}`);
-    (parts.length?parts:['—']).forEach((t,i,a)=>{b+=PZ.prText(ox+n*S+cw/2,oy+(r+.5)*S+(i-(a.length-1)/2)*3.9,t,{sz:3.3,w:700})});
+    if(rowWinners[r]!=null)parts.push({t:`Win P${PLAYERS[rowWinners[r]]}`});
+    if(rowWinRank[r]!=null)parts.push({t:`Won w/ ${D.ranks[rowWinRank[r]]}`});
+    if(rowWinSuit[r]!=null)parts.push(OPT.std?{t:`Won w/ ${SUITS[rowWinSuit[r]]}`}:{t:'Won w/',s:rowWinSuit[r]});
+    (parts.length?parts:[{t:'—'}]).forEach((p,i,a)=>{
+      const py=oy+(r+.5)*S+(i-(a.length-1)/2)*3.9,px=ox+n*S+cw/2;
+      if(p.s!=null)b+=PZ.prText(px-2.2,py,p.t,{sz:3.3,w:700})+prSuit(px+5.2,py-.1,3.6,p.s);
+      else b+=PZ.prText(px,py,p.t,{sz:3.3,w:700});
+    });
   }
   b+=PZ.prGrid(n,n,null,ox,oy);
   const by=oy+n*S;b+=PZ.prText(ox*.5,by+4,'Hand',{sz:3,w:700});
   for(let c=0;c<n;c++){
     const lines=[],vo=[],ct=[];
-    for(let s=0;s<4;s++){if(colSuits[c][s]===0)vo.push(SUITS[s]);else if(colSuits[c][s]!=null)ct.push(colSuits[c][s]+SUITS[s])}
-    if(vo.length)lines.push('Void',vo.join(''));
-    for(let i=0;i<ct.length;i+=2)lines.push(ct.slice(i,i+2).join(' '));
-    if(colTricks[c]!=null)lines.push('Won '+colTricks[c]);
-    lines.forEach((t,i)=>{b+=PZ.prText(ox+(c+.5)*S,by+4+i*3.4,t,{sz:2.9,w:700})});
+    for(let s=0;s<4;s++){if(colSuits[c][s]===0)vo.push(s);else if(colSuits[c][s]!=null)ct.push(s)}
+    if(vo.length){
+      lines.push({t:'Void'});
+      lines.push(OPT.std?{t:vo.map(s=>SUITS[s]).join('')}:{suits:vo});
+    }
+    for(let i=0;i<ct.length;i+=2){
+      const pair=ct.slice(i,i+2);
+      lines.push(OPT.std?{t:pair.map(s=>colSuits[c][s]+SUITS[s]).join(' ')}:{counts:pair.map(s=>[colSuits[c][s],s])});
+    }
+    if(colTricks[c]!=null)lines.push({t:'Won '+colTricks[c]});
+    lines.forEach((ln,i)=>{
+      const cx=ox+(c+.5)*S,cy=by+4+i*3.4;
+      if(ln.suits)ln.suits.forEach((s,j)=>{b+=prSuit(cx+(j-(ln.suits.length-1)/2)*3.6,cy-.1,3.2,s)});
+      else if(ln.counts)ln.counts.forEach(([cnt,s],j)=>{const x0=cx+(j-(ln.counts.length-1)/2)*5.4;b+=PZ.prText(x0-1.4,cy,cnt,{sz:2.9,w:700})+prSuit(x0+1.1,cy-.1,3.0,s)});
+      else b+=PZ.prText(cx,cy,ln.t,{sz:2.9,w:700});
+    });
   }
+  const tInline=OPT.std?'♠':`<svg viewBox="0 0 100 100" style="height:12px;width:12px;vertical-align:-2px"><path d="${SUIT_PATHS[0]}" fill="#000"/></svg>`;
+  const trumpLabel=OPT.std?'♠':SUIT_NAMES[0];
   const rules=['Columns are players and rows are tricks, played top to bottom. Every card appears once. Write the card played in each empty square; grey squares are given.',
     'Player A leads trick 1, then each trick’s winner leads the next (L marks a known lead). A player holding the led suit must follow it; only a player with none left may play anything else.',
-    `♠ is trump and beats every other suit; otherwise the highest card of the led suit wins${n===5?', and Jkr+ is the highest trump (it counts as a ♠)':''}. Void = suits missing from that hand, 2♠ = cards of that suit held, Won = tricks won.`];
-  return {svg:PZ.prSvg(ox+n*S+cw,oy+n*S+22,b),foot:`<b>Ranks, high to low:</b> ${D.ranks.slice().reverse().join(' ')} · <b>Trump:</b> ♠${n===5?' · <b>Jkr+</b> = high joker':''}`,rules};
+    `${trumpLabel} is trump and beats every other suit; otherwise the highest card of the led suit wins${n===5?`, and Jkr+ is the highest trump (it counts as a ${trumpLabel})`:''}. Void = suits missing from that hand, 2 ${trumpLabel} = cards of that suit held, Won = tricks won.`];
+  return {svg:PZ.prSvg(ox+n*S+cw,oy+n*S+22,b),foot:`<b>Ranks, high to low:</b> ${D.ranks.slice().reverse().join(' ')} · <b>Trump:</b> ${tInline}${OPT.std?'':' '+SUIT_NAMES[0]}${n===5?' · <b>Jkr+</b> = high joker':''}`,rules};
 }
 C.begin();
 }
