@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="images/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="images/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="images/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#17132b">
 <meta name="mobile-web-app-capable" content="yes">
@@ -11,7 +11,7 @@
 <title>Word Garden Puzzle</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,800&family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="common.css">
+<link rel="stylesheet" href="css/common.css">
 <style>
 :root{--wg-bg:#1d1838;--wg-w1:#2a2350;--wg-w2:#231d45;--wg-line:#ffc35a}
 html.day{--wg-bg:#cfc3a8;--wg-w1:#b9ad92;--wg-w2:#ada187;--wg-line:#c46f00}html.day .lt{box-shadow:0 3px 0 rgba(43,36,71,.22)}
@@ -30,8 +30,8 @@ html.day{--wg-bg:#cfc3a8;--wg-w1:#b9ad92;--wg-w2:#ada187;--wg-line:#c46f00}html.
 .lt.kcur{outline:3px solid var(--accent);outline-offset:1px;z-index:2}
 </style></head>
 <body>
-<script src="common.js"></script>
-<script src="wordgarden-dict.js"></script>
+<script src="js/common.js"></script>
+<script src="js/wordgarden-dict.js"></script>
 <script>
 {
 /*GEN*/
@@ -53,7 +53,7 @@ const derivedForm=w=>{
   for(const p of ['RE','UN','DIS','MIS','PRE'])if(w.startsWith(p)&&w.length-p.length>=4&&LIST.has(w.slice(p.length)))return true;
   return false};
 const POOL={};for(const k in W)POOL[k]=W[k].filter(w=>!derivedForm(w));
-/* the dictionary for look-alike words: the SCOWL list in wordgarden-dict.js (about 28,000 common words) plus the curated lists */
+/* the dictionary for look-alike words: the SCOWL list in js/wordgarden-dict.js (about 28,000 common words) plus the curated lists */
 const TRIE={};for(const w of [...LIST,...(typeof WG_DICT==='string'?WG_DICT.toUpperCase().split(' '):[])]){let q=TRIE;for(const c of w)q=q[c]||(q[c]={});q.$=w}
 /* Wend rule 2, never mislead: dictionary words other than the answers that can be traced in the garden (false words),
    scored by length minus 2, so a six-letter look-alike counts for four and a three-letter one for one */
@@ -313,6 +313,6 @@ function printIt(){const {n,wall,letters,words}=V,S=PZ.S;let b='';
 C.begin();
 }
 </script>
-<script src="legal.js"></script>
-<script src="pwa.js"></script>
+<script src="js/legal.js"></script>
+<script src="js/pwa.js"></script>
 </body></html>

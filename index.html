@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8">
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="images/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="images/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="images/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#17132b">
 <meta name="mobile-web-app-capable" content="yes">
@@ -255,8 +255,16 @@ document.getElementById('share').onclick=async()=>{
 };document.getElementById('ofN').textContent=`of ${GAMES.length} solved${past?'':' today'}`;
 document.getElementById('dots').innerHTML=GAMES.map((g,i)=>`<i class="${i<solved?'on':''}"></i>`).join('');
 {const lb=document.getElementById('lanternBtn'),sync=()=>{const d=document.documentElement.classList.contains('day'),t=d?'Switch to nighttime mode':'Switch to daytime mode';lb.setAttribute('aria-pressed',d);lb.setAttribute('aria-label',t);lb.querySelector('title').textContent=t},tog=()=>{const d=document.documentElement.classList.toggle('day');try{localStorage.setItem('pp-theme',d?'day':'night')}catch(e){}sync()};sync();lb.addEventListener('mousedown',e=>e.preventDefault());lb.addEventListener('click',tog);lb.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tog()}})}
+/* Pigeon Plotter's daily takes a few seconds to build, so build it here, off the main thread, once the hub has settled:
+   today's (unless already solved), then tomorrow's. The game page opens a saved one at once. */
+if(!past)window.addEventListener('load',()=>setTimeout(()=>{
+  if(typeof PigeonDaily==='undefined'||typeof Worker==='undefined')return;
+  const t=PigeonDaily.dayNum(new Date());
+  PigeonDaily.warm((load('pigeon-plotter').daily===t?[]:[t]).concat(PigeonDaily.tomorrow())).catch(()=>{});
+},400));
 }
 </script>
-<script src="legal.js"></script>
-<script src="pwa.js"></script>
+<script src="js/pigeon-daily.js"></script>
+<script src="js/legal.js"></script>
+<script src="js/pwa.js"></script>
 </body></html>

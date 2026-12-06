@@ -216,10 +216,17 @@ window.PZ=(()=>{
         /* the board stays blurred behind Begin; the clock starts when the player does */
         waiting=true;$('stage').classList.add('waiting');$('startVeil').hidden=false;
         if(cfg.make&&cfg.rate){
-          $('startTitle').textContent='Building…';$('startBtn').disabled=true;
-          $('startInfo').textContent=isDaily?dailyLabel():asked?`Looking for a ${lvl.name} ${DIFF[want]} puzzle`:`A ${lvl.name} puzzle`;
-          await new Promise(r=>setTimeout(r,30));
-          const got=isDaily?(()=>{const p=cfg.make(lvl,rng(seed),null);return {p,d:cfg.rate(p)}})():await buildPuzzle(cfg.make,cfg.rate,lvl,raw,want);
+          /* cfg.savedDaily (optional): get(day,lv,seed) returns a daily saved earlier, or null; build(day,lv,seed) builds and saves one
+             off the main thread, or resolves null (then the page builds it here). A saved daily opens with no wait. */
+          const day=dayNum(playDate()),saved=isDaily&&cfg.savedDaily?cfg.savedDaily.get(day,lv,seed):null;
+          if(!saved){
+            $('startTitle').textContent='Building…';$('startBtn').disabled=true;
+            $('startInfo').textContent=isDaily?dailyLabel():asked?`Looking for a ${lvl.name} ${DIFF[want]} puzzle`:`A ${lvl.name} puzzle`;
+            await new Promise(r=>setTimeout(r,30));
+          }
+          const built=!saved&&isDaily&&cfg.savedDaily?await cfg.savedDaily.build(day,lv,seed):null;
+          const ready=saved||built;
+          const got=ready?{p:ready,d:cfg.rate(ready)}:isDaily?(()=>{const p=cfg.make(lvl,rng(seed),null);return {p,d:cfg.rate(p)}})():await buildPuzzle(cfg.make,cfg.rate,lvl,raw,want);
           if(my!==build)return;/* a newer puzzle was asked for meanwhile */
           diff=got.d;cfg.use(got.p);
         }else{diff=null;cfg.start(lvl,PZ.rng(seed))}

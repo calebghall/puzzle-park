@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="images/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="images/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="images/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#17132b">
 <meta name="mobile-web-app-capable" content="yes">
@@ -11,7 +11,7 @@
 <title>Flower Patch Puzzle</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,800&family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="common.css">
+<link rel="stylesheet" href="css/common.css">
 <style>
 #qb{cursor:crosshair;background-color:var(--cell);background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px)}
 .patch{position:absolute;border-radius:9px;border:2px solid rgba(15,12,31,.55);transition:opacity .15s}
@@ -56,7 +56,7 @@ html.day .clue.rect span::after{background:transparent;border-color:#2b2447;box-
 html.day .clue.rect.done span::before{background:#fffdf8;border-color:#2b2447}html.day .clue.rect.done span::after{border-color:#2b2447}html.day .clue.rect.done span{color:#2b2447}
 </style></head>
 <body>
-<script src="common.js"></script>
+<script src="js/common.js"></script>
 <script>
 {
 /*GEN*/
@@ -338,6 +338,6 @@ function printIt(){const {n,clues}=Q,S=PZ.S;let b=PZ.prGrid(n,n);
 C.begin();
 }
 </script>
-<script src="legal.js"></script>
-<script src="pwa.js"></script>
+<script src="js/legal.js"></script>
+<script src="js/pwa.js"></script>
 </body></html>

@@ -25,8 +25,19 @@ Nine daily logic puzzles in plain HTML, CSS and JavaScript. There is no build st
 - **Puzzle codes:** each puzzle has a code such as `WATER-2W-K3QF7X` that rebuilds it exactly. Open one with `?p=CODE` or the code box.
 - **Hints:** each hint shows the next logical step. Hints add to the hint count, not the time.
 - **Installable and offline:** a web app manifest and service worker let the site be installed and played without a connection.
-- **Saving:** progress and stats are stored in the browser (localStorage).
+- **Saving:** progress and stats are stored in the browser (localStorage). Pigeon Plotter's daily, the slowest to build, is built once in a background worker and saved, along with tomorrow's, so it opens at once.
 - **Privacy and acknowledgements:** every page has footer links that open both dialogs. Saved data can be deleted from the Privacy dialog.
+
+## Layout
+
+| Folder      | Contents                                                              |
+|-------------|-----------------------------------------------------------------------|
+| (root)      | `index.html`, `print.html`, one page per game, `sw.js`, `manifest.webmanifest` |
+| `css/`      | shared styles                                                         |
+| `js/`       | shared scripts, the Pigeon Plotter core, worker and daily cache, dictionary |
+| `images/`   | favicon and app icons                                                 |
+| `data/`     | source word lists (not served)                                        |
+| `tests/`    | Node checks                                                           |
 
 ## Run locally (from this folder)
 
