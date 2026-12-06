@@ -1,6 +1,6 @@
 /* Puzzle Park service worker: precaches the whole site so every game plays offline.
    Bump VERSION whenever any file changes so installed copies refresh. */
-const VERSION='pp-v1.2.0';
+const VERSION='pp-v1.2.1';
 const SHELL=['./','index.html','print.html','lanterns.html','path.html','flower-patch.html','acorn-stash.html','word-garden.html','number-playground.html','water-works.html','pigeon-plotter.html','pond-boats.html','squirrel-tricks.html',
   'css/common.css','css/print.css',
   'js/common.js','js/legal.js','js/pwa.js','js/wordgarden-dict.js','js/pigeon-core.js','js/pigeon-daily.js','js/pigeon-worker.js',

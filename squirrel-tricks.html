@@ -682,7 +682,7 @@ function render(){
 
   /* deck picker */
   const cur=notes[sel[0]][sel[1]],dh=[];
-  for(let s=0;s<4;s++){
+  for(const s of [0,1,3,2]){
     dh.push(`<div class="drow"><button type="button" class="dsuit${s===1||s===2?' red':''}" data-suit="${s}" aria-label="${notesMode?'Toggle all '+suitTitle(s)+' notes':'Suit '+suitTitle(s)}" title="${notesMode?'Toggle all '+suitTitle(s)+' notes':'Suit '+suitTitle(s)}">${suitHtml(s)}</button>`);
     for(let rk=0;rk<D.R;rk++){
       const id=s*D.R+rk,where=usedAt.get(id);
