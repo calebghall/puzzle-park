@@ -12,12 +12,15 @@ window.PZ=(()=>{
   const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
   /* the day being played: today, or an earlier day picked with ?d=YYYYMMDD (never a future one) */
   const dayNum=d=>d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate();
-  const playDate=(()=>{const q=/[?&]d=(\d{8})/.exec(location.search);if(!q)return ()=>new Date();
-    const v=+q[1],d=new Date(Math.floor(v/10000),Math.floor(v/100)%100-1,v%100);
+  const query=new URLSearchParams(location.search);
+  const queryValue=(...keys)=>{for(const key of keys)if(query.has(key))return query.get(key);return null};
+  const playDate=(()=>{const q=queryValue('date','d');if(!q||!/^(?:\d{8}|\d{4}-\d{2}-\d{2})$/.test(q))return ()=>new Date();
+    const v=+q.replace(/-/g,''),d=new Date(Math.floor(v/10000),Math.floor(v/100)%100-1,v%100);
     return dayNum(d)===v&&v<dayNum(new Date())?()=>d:()=>new Date()})();
   const isPast=()=>dayNum(playDate())<dayNum(new Date());
   const dayQ=()=>isPast()?'?d='+dayNum(playDate()):'';
-  const dailyLabel=()=>(isPast()?'Earlier puzzle · ':'Daily puzzle · ')+playDate().toLocaleDateString(undefined,{month:'short',day:'numeric'})+(isPast()&&playDate().getFullYear()!==new Date().getFullYear()?', '+playDate().getFullYear():'');
+  const dateLabel=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  const dailyLabel=()=>(isPast()?'Earlier puzzle · ':'Daily puzzle · ')+dateLabel(playDate());
   /* hub order, so a finished daily can lead on to the next unsolved one */
   const ORDER=[['lanterns','lanterns.html','Lanterns'],['path','path.html','Path'],['flower-patch','flower-patch.html','Flower Patch'],['acorn-stash','acorn-stash.html','Acorn Stash'],['word-garden','word-garden.html','Word Garden'],['number-playground','number-playground.html','Number Playground'],['water-works','water-works.html','Water Works'],['pigeon-plotter','pigeon-plotter.html','Pigeon Plotter'],['pond-boats','pond-boats.html','Pond Boats'],['squirrel-tricks','squirrel-tricks.html','Squirrel Tricks']];
   const doneOn=(k)=>{const st=load(k);return isPast()?!!(st.past&&st.past[dayNum(playDate())]!=null):st.daily===dayNum(new Date())};
@@ -69,11 +72,15 @@ window.PZ=(()=>{
   const readCode=txt=>{const m=/^([A-Z]+)-(\d{1,2})([SWJ]?)-([2-9A-HJ-NP-Z]{5})([2-9A-HJ-NP-Z])$/.exec(String(txt).toUpperCase().replace(/\s+/g,''));
     if(!m||!keyOf(m[1]))return null;const lv=+m[2]-1,body=m[4];if(lv<0||check(m[1],m[2]+m[3],body)!==m[5])return null;
     let seed=0;for(const c of body)seed=seed*32+B32.indexOf(c);return {key:keyOf(m[1]),lv,d:m[3]?DL.indexOf(m[3]):null,seed}};
-  const codeParam=()=>{const q=/[?&]p=([^&#]+)/.exec(location.search);return q?decodeURIComponent(q[1]):null};
+  const codeParam=()=>queryValue('code','p');
   const codeBox=()=>`<form class="codebox" id="codeForm"><label for="codeIn">Have a puzzle code?</label><span><input id="codeIn" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. WATER-2W-K3QF7X"><button type="submit">Play</button></span></form>`;
+  const codeHref=c=>PAGE[c.key]+'?code='+encodeURIComponent(makeCode(c.key,c.lv,c.d,c.seed));
+  const puzzleUrl=(code,day)=>{const u=new URL(location.href);u.search='';u.hash='';
+    if(code)u.searchParams.set('code',code);else{const d=String(day);u.searchParams.set('date',d.slice(0,4)+'-'+d.slice(4,6)+'-'+d.slice(6))}
+    return u.href};
   /* open a code: play(c) here if it belongs to this game (returns an error text or ''), otherwise go to its own page */
   const openCode=(txt,key,play)=>{const c=readCode(txt);if(!c)return 'That code was not recognised. Check it for typos.';
-    if(c.key!==key){location.href=PAGE[c.key]+'?p='+makeCode(c.key,c.lv,c.d,c.seed);return ''}
+    if(c.key!==key){location.href=codeHref(c);return ''}
     return play(c)};
   /* difficulty picker for new random puzzles; the choice is kept per game in this browser */
   const diffPref=key=>{const v=load('pz-diff')[key];return v==null?-1:v};
@@ -139,7 +146,7 @@ window.PZ=(()=>{
       <div class="game">
         <div class="boardbox">
           <div class="bar">
-            <span class="tagwrap"><span class="tag" id="label"></span><button class="codecopy" id="codeCopy" hidden title="Copy this puzzle code">Copy code</button></span>
+            <span class="tagwrap"><span class="tag" id="label"></span><button class="codecopy" id="codeCopy" hidden aria-label="Copy puzzle code" title="Copy puzzle code">Copy code</button><button class="codecopy" id="linkCopy" hidden aria-label="Copy puzzle link" title="Copy puzzle link">Copy link</button></span>
             <span class="clock"><span class="hintct" id="hintCt" hidden></span><span class="timer" id="timer">0:00</span>
               <button class="pausebtn" id="pause" aria-label="Pause" title="Pause" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path id="pauseIcon" d="${PAUSE}"/></svg></button>${iconBtn('undo','Undo',MOD+'Z')}${iconBtn('redo','Redo',MOD+'⇧Z')}${cfg.buttons.some(b=>b[0]==='clear'||b[0]==='reset')?iconBtn(cfg.buttons.some(b=>b[0]==='reset')?'reset':'clear',cfg.buttons.some(b=>b[0]==='reset')?'Restart':'Clear','','clear'):''}</span>
           </div>
@@ -211,7 +218,7 @@ window.PZ=(()=>{
         if(want==null&&!isDaily)want=diffPref(cfg.key);
         /* "Any" picks a target from the seed, so the code can always name the difficulty that was asked for */
         const asked=want>=0;if(!isDaily&&cfg.make&&cfg.rate&&!asked)want=raw%3;
-        api.setPaused(false);$('win').hidden=true;$('codeCopy').hidden=true;
+        api.setPaused(false);$('win').hidden=true;$('codeCopy').hidden=true;$('linkCopy').hidden=true;
         show();sizes();stats();api.say(cfg.intro||'');
         /* the board stays blurred behind Begin; the clock starts when the player does */
         waiting=true;$('stage').classList.add('waiting');$('startVeil').hidden=false;
@@ -234,11 +241,13 @@ window.PZ=(()=>{
         /* the print page waits for this, so it only appears once a puzzle exists */
         if(cfg.print)window.PZ_SHEET=api.sheet;
         const dn=diff!=null?` · ${DIFF[diff]}`:'';
-        $('label').textContent=isDaily?dailyLabel()+` · ${lvl.name}${dn}`:`Puzzle ${code} · ${lvl.name}${dn}`;$('codeCopy').hidden=isDaily;
+        $('label').textContent=isDaily?dailyLabel()+` · ${lvl.name}${dn}`:`Puzzle ${code} · ${lvl.name}${dn}`;$('codeCopy').hidden=isDaily;$('linkCopy').hidden=isDaily;
         $('startTitle').textContent='Ready?';$('startBtn').disabled=false;
         $('startInfo').textContent=$('label').textContent+(!isDaily&&asked&&diff!==want?` (no ${DIFF[want]} puzzle turned up, so this is the closest)`:'');
       },
-      begin:()=>{const c=codeParam()&&readCode(codeParam());if(c&&c.key===cfg.key&&cfg.levels[c.lv]){api.go(cfg.levels[c.lv],false,c.seed,c.d);return}api.go(dailyLvl(),true)},
+      begin:()=>{const param=codeParam(),c=param&&readCode(param);if(c&&c.key===cfg.key&&cfg.levels[c.lv]){api.go(cfg.levels[c.lv],false,c.seed,c.d);return}
+        if(c&&c.key!==cfg.key){location.href=codeHref(c);return}
+        api.go(dailyLvl(),true)},
       code:()=>code,
       /* show a logical hint: h={msg, reason:[cells], target:[cells]}; g = board geometry for flash() */
       hint:(h,g)=>{hints++;started=true;showHints();api.say(h.msg);if(g)flash(g,h.reason,h.target)},
@@ -259,6 +268,7 @@ window.PZ=(()=>{
     $('sizes').onsubmit=e=>{e.preventDefault();const v=$('codeIn').value.trim();if(!v)return;
       const r=openCode(v,cfg.key,c=>{if(!cfg.levels[c.lv])return 'That code was not recognised. Check it for typos.';api.go(cfg.levels[c.lv],false,c.seed,c.d);return ''});if(r)api.say(r)};
     $('codeCopy').onclick=async()=>{if(!code)return;api.say(await copyText(code)?`Copied ${code}. Anyone can enter it under New puzzle to play this exact puzzle.`:`This puzzle's code is ${code}.`)};
+    $('linkCopy').onclick=async()=>{const url=puzzleUrl(code,daily?dayNum(playDate()):null);api.say(await copyText(url)?'Copied puzzle link.':`Puzzle link: ${url}`)};
     $('pause').onclick=()=>api.setPaused(!paused);
     /* the current puzzle as a printable card (blank, no progress) */
     api.sheet=()=>{const p=cfg.print();return sheet({title:cfg.title,label:$('label').textContent,...p})};
@@ -271,5 +281,5 @@ window.PZ=(()=>{
   /* map a pointer position to a cell index on a square board element */
   const cellFrom=(el,e,n,m)=>{const r=el.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)/r.width*n),y=Math.floor((e.clientY-r.top)/r.height*(m||n));return x<0||y<0||x>=n||y>=(m||n)?-1:y*n+x};
 
-  return {ICON,shortcuts,fold,DIFF,diffPref,setDiffPref,diffPicker,buildPuzzle,hintWord,makeCode,readCode,codeParam,codeBox,openCode,copyText,TAG,dayNum,playDate,isPast,dayQ,nextDaily,setNext,dayPicker,$,rng,shuffle,pick,nb,todaySeed,fmt,load,save,esc,boot,cellFrom,S,prGrid,prText,prSvg,sheet,printCards,flash,unflash};
+  return {ICON,shortcuts,fold,DIFF,diffPref,setDiffPref,diffPicker,buildPuzzle,hintWord,makeCode,readCode,codeParam,codeHref,puzzleUrl,codeBox,openCode,copyText,TAG,dayNum,playDate,isPast,dayQ,nextDaily,setNext,dayPicker,$,rng,shuffle,pick,nb,todaySeed,fmt,load,save,esc,boot,cellFrom,S,prGrid,prText,prSvg,sheet,printCards,flash,unflash};
 })();

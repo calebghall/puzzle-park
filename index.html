@@ -226,7 +226,8 @@ const GAMES=[
   {key:'squirrel-tricks',href:'squirrel-tricks.html',name:'Squirrel Tricks',rule:'Rebuild a hand of trick-taking cards: follow suit, track voids, crown each winner.'}
 ];
 const now=new Date(),todayN=now.getFullYear()*10000+(now.getMonth()+1)*100+now.getDate();
-const q=/[?&]d=(\d{8})/.exec(location.search),qv=q?+q[1]:0,qd=q?new Date(Math.floor(qv/10000),Math.floor(qv/100)%100-1,qv%100):null;
+const query=new URLSearchParams(location.search),q=query.has('date')?query.get('date'):query.get('d');
+const qv=q&&/^(?:\d{8}|\d{4}-\d{2}-\d{2})$/.test(q)?+q.replace(/-/g,''):0,qd=qv?new Date(Math.floor(qv/10000),Math.floor(qv/100)%100-1,qv%100):null;
 const past=!!(qd&&qv<todayN&&qd.getFullYear()*10000+(qd.getMonth()+1)*100+qd.getDate()===qv);
 const d=past?qd:now,today=past?qv:todayN,dq=past?'?d='+qv:'';
 const load=k=>{try{return JSON.parse(localStorage.getItem(k)||'{}')}catch(e){return {}}};
