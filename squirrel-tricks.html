@@ -134,7 +134,7 @@ $('sqDefs').innerHTML=SUIT_PATHS.map((d,s)=>`<symbol id="sq-s${s}" viewBox="0 0 
   `<symbol id="sq-doe" viewBox="0 0 100 100"><path d="${DOE_PATH}" fill="currentColor"/></symbol>`+
   `<symbol id="sq-crown" viewBox="0 0 24 24"><path d="M3.5 19.5 2.5 8 7.5 12.8 12 4.5 16.5 12.8 21.5 8 20.5 19.5Z" fill="#ffc35a" stroke="#1d1836" stroke-width="2.6" stroke-linejoin="round" style="paint-order:stroke"/><circle cx="2.5" cy="7.5" r="1.2" fill="#ffc35a" stroke="#1d1836" stroke-width="1.6" style="paint-order:stroke"/><circle cx="12" cy="4.2" r="1.3" fill="#ffc35a" stroke="#1d1836" stroke-width="1.6" style="paint-order:stroke"/><circle cx="21.5" cy="7.5" r="1.2" fill="#ffc35a" stroke="#1d1836" stroke-width="1.6" style="paint-order:stroke"/></symbol>`;
 const OPT=Object.assign({std:false},PZ.load('squirrel-tricks-opts'));
-const PLAYERS=['Andy','Bart','Coby','Didi','Ewan'];
+const PLAYERS=['Andy','Bart','Coby','Didi','Evan'];
 function deckOf(n){
   const ranks=n===4?['J','Q','K','A']:['9','10','J','Q','K','A'];
   const R=ranks.length,N=n*n,joker=n===5?24:-1;
