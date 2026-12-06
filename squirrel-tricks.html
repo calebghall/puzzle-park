@@ -132,7 +132,7 @@ $('sqDefs').innerHTML=SUIT_PATHS.map((d,s)=>`<symbol id="sq-s${s}" viewBox="0 0 
   `<symbol id="sq-buck" viewBox="0 0 100 100"><path d="${BUCK_PATH}" fill="currentColor"/></symbol>`+
   `<symbol id="sq-doe" viewBox="0 0 100 100"><path d="${DOE_PATH}" fill="currentColor"/></symbol>`;
 const OPT=Object.assign({std:false},PZ.load('squirrel-tricks-opts'));
-const PLAYERS=['Andy','Bart','Coby','Didi','Ewan'];
+const PLAYERS=['Andy','Bart','Coby','Didi','Evan'];
 function deckOf(n){
   const ranks=n===4?['J','Q','K','A']:['9','10','J','Q','K','A'];
   const R=ranks.length,N=n*n,joker=n===5?24:-1;
