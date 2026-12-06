@@ -169,7 +169,7 @@ function pigeonStep(P,st,smart){
   const uname=q=>q<n?`row ${q+1}`:q<2*n?`column ${q-n+1}`:q<3*n?'the outlined region':P.diag&&q<3*n+2?(q===3*n?'the diagonal from top left':'the diagonal from top right'):P.mid?'the group of shaded centre squares':'the shaded window';
   /* every rule is a count: these squares must hold exactly `want` pigeons */
   const K=[];
-  units.forEach((u,q)=>K.push({cells:u.filter(i=>!clue.has(i)),want:k,name:uname(q),show:u,unit:1}));
+  units.forEach((u,q)=>K.push({cells:u.filter(i=>!clue.has(i)),want:k,name:uname(q),show:u,unit:1,q}));
   clue.forEach((w,c)=>K.push({cells:near[c].filter(j=>!clue.has(j)),want:w,name:`the ${w} at ${rc(c)}`,show:[c,...near[c]],clue:c}));
   /* hints only: a clue's open squares inside one unit fix the count for the rest of that unit */
   if(smart)K.filter(c=>c.clue!==undefined).forEach(c=>{const o=c.cells.filter(i=>st[i]===0),r=c.want-c.cells.filter(i=>st[i]===1).length;if(!o.length||r<1)return;
@@ -208,8 +208,13 @@ function pigeonStep(P,st,smart){
       pick(0,[],new Set());
       for(const a of sets){const [a0,a1,a2]=a.bits;for(const b of sets){if(a===b||(a0&~b.bits[0])|(a1&~b.bits[1])|(a2&~b.bits[2]))continue;
         const rest=[...b.cells].filter(i=>!a.cells.has(i)),d=b.r-a.r;if(!rest.length||(d!==0&&d!==rest.length))continue;
-        const names=x=>x.got.map(t=>t.c.name==='the outlined region'?'an outlined region':t.c.name).join(', ');
-        return {v:d?1:2,cells:rest,show:[...a.got,...b.got].flatMap(t=>t.c.show),msg:`Compare two groups. Group A (${names(a)}) needs ${a.r} more, all inside group B (${names(b)}), which needs ${b.r} more. So the squares only in B ${d?'all hold pigeons':'are empty'}.`}}}}
+        const and=l=>l.length<2?l.join(''):l.slice(0,-1).join(', ')+' and '+l.at(-1);
+        const names=x=>{const rows=[],cols=[],oth=[];let reg=0;x.got.forEach(t=>{const q=t.c.q;if(q<n)rows.push(q+1);else if(q<2*n)cols.push(q-n+1);else if(q<3*n)reg++;else oth.push(t.c.name)});
+          const o=[];if(rows.length)o.push(`row${rows.length>1?'s':''} ${and(rows.sort((a,b)=>a-b))}`);if(cols.length)o.push(`column${cols.length>1?'s':''} ${and(cols.sort((a,b)=>a-b))}`);
+          if(reg)o.push(`${reg===1?'one outlined region':reg+' outlined regions'}`);const win=oth.filter(t=>t==='the shaded window').length;if(win>1)o.push(win+' shaded windows');return and(o.concat(win>1?oth.filter(t=>t!=='the shaded window'):oth))};
+        const A=names(a),B=names(b),one=rest.length===1;
+        /* dashed squares = the open squares of group A; solid squares = the squares only group B has */
+        return {v:d?1:2,cells:rest,show:[...a.cells],msg:`The dashed squares are the open squares of ${A}. They need ${a.r} more ${a.r===1?'pigeon':'pigeons'} and all lie inside ${B}, which need${b.got.length>1?'':'s'} ${b.r}. `+(d?`That leaves ${pl(d,'pigeon')} for the ${one?'only other open square':`${rest.length} other open squares`} in ${B}, so ${one?'it holds a pigeon':'they hold pigeons'}.`:`That is all ${B} need${b.got.length>1?'':'s'}, so ${one?'its only other open square is':`its ${rest.length} other open squares are`} empty.`)}}}}
     return null};
   /* clue patterns: try every way to fill a number's neighbours; a square that never changes is decided */
   const pattern=s=>{for(const c of K){if(c.clue===undefined)continue;const t=stat(c,s);if(!t.open.length||t.r<0)continue;
