@@ -1,7 +1,7 @@
 {
   "name": "Puzzle Park",
   "short_name": "Puzzle Park",
-  "description": "Nine daily logic puzzles. Plays offline.",
+  "description": "Ten daily logic puzzles. Plays offline.",
   "id": "./index.html",
   "start_url": "./index.html",
   "scope": "./",

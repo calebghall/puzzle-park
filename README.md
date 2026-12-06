@@ -1,6 +1,6 @@
 # Puzzle Park
 
-Nine daily logic puzzles in plain HTML, CSS and JavaScript. There is no build step and nothing to install.
+Ten daily logic puzzles in plain HTML, CSS and JavaScript. There is no build step and nothing to install.
 
 ## Games
 
@@ -15,6 +15,7 @@ Nine daily logic puzzles in plain HTML, CSS and JavaScript. There is no build st
 | water-works.html       | Water Works       | Run one pipe from inlet to drain, matching the count for every row and column. |
 | pigeon-plotter.html    | Pigeon Plotter    | Perch pigeons evenly by row, column and region, guided by neighbour counts.    |
 | pond-boats.html        | Pond Boats        | Find the hidden boats from the counts along each row and column.               |
+| squirrel-tricks.html   | Squirrel Tricks   | Rebuild a trick-taking card game: follow suit, track voids, crown each winner. |
 
 `index.html` is the hub, and `print.html` prints today's set.
 

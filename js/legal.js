@@ -8,7 +8,7 @@
   const REPO='calebghall/puzzle-park';
   const SRC=REPO?`<a href="https://github.com/${REPO}" target="_blank" rel="noopener noreferrer">github.com/${REPO}</a>`:'';
   /* every localStorage key the site writes: one per game, plus shared settings */
-  const KEYS=['lanterns','path','flower-patch','acorn-stash','word-garden','number-playground','water-works','pigeon-plotter','pigeon-plotter-opts','pigeon-plotter-daily','pond-boats','pz-fold','pz-diff','pp-theme'];
+  const KEYS=['lanterns','path','flower-patch','acorn-stash','word-garden','number-playground','water-works','pigeon-plotter','pigeon-plotter-opts','pigeon-plotter-daily','pond-boats','squirrel-tricks','pz-fold','pz-diff','pp-theme'];
 
   const css=`
 .pz-legal{max-width:1040px;margin:0 auto;padding:8px max(5vw,16px) 40px;display:flex;flex-wrap:wrap;gap:4px 18px;font:14px/1.5 Figtree,system-ui,sans-serif}
