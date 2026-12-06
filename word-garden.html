@@ -176,6 +176,7 @@ const C=PZ.boot({
   rate:p=>rateWordGarden(p),
   use:p=>{V=p;found=V.words.map(()=>null);sel=[];reveal=V.words.map(()=>0);hist=[];redo=[];cur=-1;kbd=false;ktrace=false;render()}
 });
+const vb=$('vb');
 const byLength=ws=>ws.map((w,k)=>k).sort((a,b)=>ws[a].length-ws[b].length||a-b);
 function owner(i){return found.findIndex(p=>p&&p.includes(i))}
 function alignSvg(){
@@ -195,7 +196,7 @@ function alignSvg(){
 }
 window.addEventListener('resize',alignSvg);
 function render(){
-  const n=V.n,vb=$('vb');vb.style.gridTemplateColumns=vb.style.gridTemplateRows=`repeat(${n},minmax(0,1fr))`;
+  const n=V.n;vb.style.gridTemplateColumns=vb.style.gridTemplateRows=`repeat(${n},minmax(0,1fr))`;
   const starts=new Set(V.words.map((w,k)=>!found[k]&&reveal[k]?V.paths[k][0]:-1));
   vb.innerHTML=V.letters.map((l,i)=>{
     if(V.wall.has(i))return `<div class="lt wall"></div>`;
@@ -236,7 +237,6 @@ function render(){
   $('undo').disabled=!hist.length;$('redo').disabled=!redo.length;
   if(found.every(Boolean))C.win('Every word found.');
 }
-const vb=$('vb');
 /* every move goes through rec(): it saves the words for Undo and forgets anything set aside for Redo */
 const rec=()=>{hist.push(found.slice());redo=[]};
 const free=i=>i>=0&&!V.wall.has(i)&&owner(i)<0;
