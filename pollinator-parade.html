@@ -317,6 +317,56 @@ function solveHex(grid, playableList, peers, maxD, givens, bedRules, limit = 2) 
   return sols;
 }
 
+function paradeStep(p, vals) {
+  const options = [];
+  for (const id of p.playable) {
+    if (vals[id] != null) continue;
+    const seen = new Set(p.peers[id].map(pid => vals[pid]).filter(v => v != null));
+    const candidates = [];
+    for (let d = 1; d <= p.maxD; d++) {
+      if (!seen.has(d)) candidates.push(d);
+    }
+    if (candidates.length === 1) return { id, d: candidates[0], reason: 'lines' };
+    options.push({ id, candidates });
+  }
+
+  const assigned = new Map(p.givens);
+  for (const id of p.playable) {
+    if (vals[id] != null) assigned.set(id, vals[id]);
+  }
+  options.sort((a, b) => a.candidates.length - b.candidates.length);
+
+  for (const { id, candidates } of options) {
+    let forced = null;
+    let multiple = false;
+    for (const d of candidates) {
+      const trial = new Map(assigned);
+      trial.set(id, d);
+      if (solveHex(p.grid, p.playable, p.peers, p.maxD, trial, p.bedRules, 1).length) {
+        if (forced != null) {
+          multiple = true;
+          break;
+        }
+        forced = d;
+      }
+    }
+    if (!multiple && forced != null) return { id, d: forced, reason: 'contradiction' };
+  }
+  return null;
+}
+
+function canSolveParade(p) {
+  const vals = Array(p.grid.cells.length).fill(null);
+  for (const [id, d] of p.givens) vals[id] = d;
+  for (let stepCount = p.givens.size; stepCount < p.playable.length; stepCount++) {
+    const step = paradeStep(p, vals);
+    if (!step) return false;
+    vals[step.id] = step.d;
+  }
+  return p.playable.every(id => vals[id] === p.solVals[id]) &&
+    checkBedRules(p.grid, p.playable, vals, p.bedRules);
+}
+
 function generateLatinHex(grid, playableList, peers, maxD, r) {
   for (let t = 0; t < 200; t++) {
     const vals = Array(grid.cells.length).fill(null);
@@ -474,7 +524,7 @@ function makeParade(lvl, r, want) {
     }
 
     const diff = givens.size >= (R === 2 ? 8 : 16) ? 0 : givens.size <= (R === 2 ? 4 : 11) ? 2 : 1;
-    return {
+    const puzzle = {
       lvl,
       r: R,
       maxD,
@@ -488,6 +538,7 @@ function makeParade(lvl, r, want) {
       givens,
       d: diff
     };
+    if (canSolveParade(puzzle)) return puzzle;
   }
   return null;
 }
@@ -980,45 +1031,27 @@ $('hint').onclick = () => {
     return;
   }
 
-  // 2. Look for naked single (only 1 valid digit along its 3 straight lines)
-  for (const id of G.playable) {
-    if (vals[id] != null) continue;
-    const seen = new Set();
-    G.peers[id].forEach(pid => {
-      if (vals[pid] != null) seen.add(vals[pid]);
-    });
-    const cands = [];
-    for (let d = 1; d <= G.maxD; d++) {
-      if (!seen.has(d)) cands.push(d);
-    }
-    if (cands.length === 1) {
-      pushHist();
-      vals[id] = cands[0];
-      notes[id].clear();
-      selId = id;
-      C.hint({
-        msg: `This hex can only be ${cands[0]} because all other digits appear on its lines.`,
-        target: [id]
-      }, null);
-      renderBoard();
-      return;
-    }
-  }
-
-  // 3. Fallback: reveal one open cell from the solution
-  const open = G.playable.filter(id => vals[id] == null);
-  if (open.length > 0) {
-    const pickId = open[0];
+  // 2. Find a move forced by the lines and flower-bed rules.
+  const step = paradeStep(G, vals);
+  if (step) {
     pushHist();
-    vals[pickId] = G.solVals[pickId];
-    notes[pickId].clear();
-    selId = pickId;
+    vals[step.id] = step.d;
+    notes[step.id].clear();
+    selId = step.id;
     C.hint({
-      msg: `Placed ${vals[pickId]} to advance the bee flight trail toward the flower bed.`,
-      target: [pickId]
+      msg: step.reason === 'lines'
+        ? `This hex can only be ${step.d} because all other digits appear on its lines.`
+        : `Only ${step.d} leaves a complete board consistent with all line and flower-bed rules; every other candidate leads to a contradiction.`,
+      target: [step.id]
     }, null);
     renderBoard();
+    return;
   }
+
+  C.hint({
+    msg: 'No forced move was found. This puzzle should be solvable from its clues; please report this puzzle so it can be checked.',
+    target: []
+  }, null);
 };
 
 // Keyboard controls
