@@ -211,6 +211,7 @@ html.day .pz-dlg footer button.pz-danger{border-color:#c92a2a;color:#a81c1c}
       <button type="button" data-open="pz-privacy">Privacy</button>
       <button type="button" data-open="pz-ack">Acknowledgements</button>
       ${REPO?'<a id="pz-report" href="#" target="_blank" rel="noopener noreferrer">Report a problem</a>':''}
+      <a href="pollinator-parade.html">Test a new puzzle</a>
     </footer>`);
     /* the link is rebuilt just before it is used, so it always names the puzzle now on screen */
     const rep=foot.querySelector('#pz-report');
