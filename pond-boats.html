@@ -325,7 +325,8 @@ function shipShape(x,y,i,linkAt,fill,stroke,rx){
 }
 function givenShape(x,y,i,v,linkAt){const f='var(--ship-g)';
   if(v===1){const linked=[0,1,2,3].some(d=>linkAt(i,d));
-    return (linked?shipShape(x,y,i,linkAt,'var(--ship)'):'')+`<rect x="${x+.29}" y="${y+.29}" width=".42" height=".42" rx=".03" fill="${f}"/>`}
+    const walled=!linked&&[0,1,2,3].every(d=>{const j=nbr(i,d);return j<0||st[j]===2});
+    return (linked?shipShape(x,y,i,linkAt,'var(--ship)'):walled?`<circle cx="${x+.5}" cy="${y+.5}" r=".37" fill="var(--ship)"/>`:'')+`<rect x="${x+.29}" y="${y+.29}" width=".42" height=".42" rx=".03" fill="${f}"/>`}
   if(v===2)return `<circle cx="${x+.5}" cy="${y+.5}" r=".37" fill="${f}"/>`;
   if(v===3)return `<rect x="${x+.13}" y="${y+.13}" width=".74" height=".74" rx=".06" fill="${f}"/>`;
   const d=v-4;let s=`<rect x="${x+.13}" y="${y+.13}" width=".74" height=".74" rx=".37" fill="${f}"/>`;
