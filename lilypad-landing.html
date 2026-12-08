@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="images/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#17132b">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Puzzle Park">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Lilypad Landing — Puzzle Park</title>
+  <style>
+    :root {
+      --bg: #faf8f2;
+      --paper: #ffffff;
+      --ink: #1e2421;
+      --muted: #5c6660;
+      --border: #1e2421;
+      --water: #e6f2ef;
+      --water-grid: #bfd6d0;
+      --path: #efe8d8;
+      --accent: #2b7a5b;
+      --accent-soft: #d2ebe0;
+      --warn: #b84a39;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px 14px 40px;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Georgia", "Times New Roman", serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .back {
+      align-self: flex-start;
+      max-width: 680px;
+      width: 100%;
+      margin: 0 auto 10px;
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 680px;
+      background: var(--paper);
+      border: 2px solid var(--border);
+      padding: 18px 20px 22px;
+      box-shadow: 4px 4px 0 var(--border);
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+      gap: 8px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.55rem;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .rules {
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.85rem;
+      line-height: 1.45;
+      margin: 0 0 14px;
+      color: var(--ink);
+    }
+
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+
+    .control-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    button, select {
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.8rem;
+      font-weight: 600;
+      background: var(--paper);
+      color: var(--ink);
+      border: 1.5px solid var(--border);
+      padding: 5px 9px;
+      cursor: pointer;
+    }
+
+    button:hover:not(:disabled) {
+      background: var(--accent-soft);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    button.active {
+      background: var(--ink);
+      color: var(--paper);
+    }
+
+    .hud {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      border: 1.5px solid var(--border);
+      padding: 8px 10px;
+      margin-bottom: 12px;
+      font-family: system-ui, -apple-system, sans-serif;
+      text-align: center;
+      background: #fcfbf7;
+    }
+
+    .hud-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+
+    .hud-val {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .board-wrap {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 12px;
+    }
+
+    canvas {
+      width: 100%;
+      max-width: 560px;
+      height: auto;
+      border: 2px solid var(--border);
+      background: #f5f3eb;
+      touch-action: manipulation;
+      cursor: crosshair;
+    }
+
+    .status-banner {
+      min-height: 36px;
+      padding: 8px 12px;
+      border: 1.5px solid var(--border);
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.86rem;
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: #fcfbf7;
+    }
+
+    .status-banner.win {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: #144230;
+    }
+
+    .status-banner.fail {
+      background: #fbeae7;
+      border-color: var(--warn);
+      color: #6e2318;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-top: 12px;
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    @media print {
+      body {
+        background: #fff;
+        padding: 0;
+      }
+      .container {
+        box-shadow: none;
+        border: 1.5px solid #000;
+        max-width: 100%;
+      }
+      .no-print {
+        display: none !important;
+      }
+      canvas {
+        max-width: 480px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a class="back no-print" href="new-puzzles.html">‹ Test puzzles</a>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Lilypad Landing</h1>
+        <div class="subtitle" id="seedLabel">Daily Pond • Seed #2026-12-07</div>
+      </div>
+      <div class="control-group no-print">
+        <button id="prevDayBtn" title="Previous Day">◀ Day</button>
+        <button id="todayBtn" title="Reset to Today">Today</button>
+        <button id="nextDayBtn" title="Next Day">Day ▶</button>
+        <button id="randomSeedBtn" title="Random Pond">🎲 Random</button>
+      </div>
+    </header>
+
+    <p class="rules">
+      Swim your tadpole across the deep pond to reach the <strong>lilypad</strong> within the move limit. Each turn, your current momentum carries forward (shifted by any <strong>current arrow</strong> you start on), and you may adjust X and Y velocity by <strong>−1, 0, or +1</strong>. Stay in deep water—don't beach yourself on the mudbank!
+    </p>
+
+    <div class="controls-bar no-print">
+      <div class="control-group">
+        <button id="modeCalmBtn" class="active">Calm Pond</button>
+        <button id="modeSwirlBtn">Swirling Currents</button>
+      </div>
+      <div class="control-group">
+        <button id="landingSoftBtn" class="active" title="Must land on lilypad with |vx| ≤ 1 and |vy| ≤ 1">Soft Landing</button>
+        <button id="landingEasyBtn" title="Passing through or over the lilypad counts">Beginner Pass</button>
+      </div>
+      <div class="control-group">
+        <button id="undoBtn">Undo</button>
+        <button id="resetBtn">Reset</button>
+        <button onclick="window.print()">Print</button>
+      </div>
+    </div>
+
+    <div class="hud">
+      <div>
+        <div class="hud-label">Moves</div>
+        <div class="hud-val" id="movesVal">0 / 8</div>
+      </div>
+      <div>
+        <div class="hud-label">Par</div>
+        <div class="hud-val" id="parVal">6</div>
+      </div>
+      <div>
+        <div class="hud-label">Velocity</div>
+        <div class="hud-val" id="velVal">(0, 0)</div>
+      </div>
+      <div>
+        <div class="hud-label">Landing Rule</div>
+        <div class="hud-val" id="ruleVal">|v| ≤ 1</div>
+      </div>
+    </div>
+
+    <div class="board-wrap">
+      <canvas id="pondCanvas" width="560" height="560"></canvas>
+    </div>
+
+    <div class="status-banner" id="statusBanner">
+      <span id="statusText">Click a highlighted intersection to swim.</span>
+      <button id="shareBtn" class="no-print" style="display:none;">Copy Result</button>
+    </div>
+
+    <div class="legend">
+      <span><strong>●</strong> Tadpole</span>
+      <span><strong>✿</strong> Goal Lilypad</span>
+      <span><strong>➔</strong> Water Current (+1 shift)</span>
+      <span><strong>✕</strong> Projected Inertia Point</span>
+    </div>
+  </div>
+
+  <script>
+    const GRID_SIZE = 16;
+    const CELL_PX = 32;
+    const MARGIN_PX = 24;
+
+    const canvas = document.getElementById("pondCanvas");
+    const ctx = canvas.getContext("2d");
+
+    // Game configuration state
+    let dayOffset = 0;
+    let customSeed = null;
+    let difficulty = "calm"; // "calm" | "swirl"
+    let landingMode = "soft"; // "soft" | "easy"
+
+    // Level data
+    let level = null;
+    let history = [];
+    let gameState = "playing"; // "playing" | "won" | "lost"
+
+    // Deterministic PRNG (Mulberry32-style, seeded from a string hash)
+    function hashString(str) {
+      let h = 1779033703 ^ str.length;
+      for (let i = 0; i < str.length; i++) {
+        h = Math.imul(h ^ str.charCodeAt(i), 3432918353);
+        h = (h << 13) | (h >>> 19);
+      }
+      return function () {
+        h = Math.imul(h ^ (h >>> 16), 2246822507);
+        h = Math.imul(h ^ (h >>> 13), 3266489909);
+        return ((h ^= h >>> 16) >>> 0) / 4294967296;
+      };
+    }
+
+    function getDateLabel(offset) {
+      const base = new Date();
+      base.setHours(12, 0, 0, 0);
+      base.setDate(base.getDate() + offset);
+      const y = base.getFullYear();
+      const m = String(base.getMonth() + 1).padStart(2, "0");
+      const d = String(base.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function inBounds(x, y) {
+      return x >= 1 && x < GRID_SIZE - 1 && y >= 1 && y < GRID_SIZE - 1;
+    }
+
+    // Check segment water validity via dense supersampling
+    function isSegmentInWater(water, x0, y0, x1, y1) {
+      if (!inBounds(x1, y1) || !water[y1][x1]) return false;
+      const steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) * 6;
+      if (steps === 0) return water[y0][x0];
+      for (let i = 1; i <= steps; i++) {
+        const t = i / steps;
+        const sx = Math.round(x0 + (x1 - x0) * t);
+        const sy = Math.round(y0 + (y1 - y0) * t);
+        if (!inBounds(sx, sy) || !water[sy][sx]) return false;
+      }
+      return true;
+    }
+
+    function segmentHitsGoal(goal, x0, y0, x1, y1) {
+      const steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) * 6;
+      if (steps === 0) return x0 === goal.x && y0 === goal.y;
+      for (let i = 1; i <= steps; i++) {
+        const t = i / steps;
+        const sx = Math.round(x0 + (x1 - x0) * t);
+        const sy = Math.round(y0 + (y1 - y0) * t);
+        if (sx === goal.x && sy === goal.y) return true;
+      }
+      return false;
+    }
+
+    // BFS solver for the exact optimal Par
+    function solvePar(water, currents, start, goal, mode) {
+      const queue = [{ x: start.x, y: start.y, vx: 0, vy: 0, moves: 0 }];
+      const visited = new Set([`${start.x},${start.y},0,0`]);
+      for (let head = 0; head < queue.length; head++) {
+        const cur = queue[head];
+        if (cur.moves >= 16) continue;
+        const c = currents[cur.y][cur.x];
+        const baseVx = cur.vx + c.dx;
+        const baseVy = cur.vy + c.dy;
+        for (let ax = -1; ax <= 1; ax++) {
+          for (let ay = -1; ay <= 1; ay++) {
+            const nvx = baseVx + ax;
+            const nvy = baseVy + ay;
+            const nx = cur.x + nvx;
+            const ny = cur.y + nvy;
+            if (!isSegmentInWater(water, cur.x, cur.y, nx, ny)) continue;
+            const nextMoves = cur.moves + 1;
+            if (mode === "soft") {
+              if (nx === goal.x && ny === goal.y && Math.abs(nvx) <= 1 && Math.abs(nvy) <= 1) {
+                return nextMoves;
+              }
+            } else if (segmentHitsGoal(goal, cur.x, cur.y, nx, ny)) {
+              return nextMoves;
+            }
+            const key = `${nx},${ny},${nvx},${nvy}`;
+            if (!visited.has(key)) {
+              visited.add(key);
+              queue.push({ x: nx, y: ny, vx: nvx, vy: nvy, moves: nextMoves });
+            }
+          }
+        }
+      }
+      return null;
+    }
+
+    // Procedural irregular pond + minimum-complexity filter
+    function generateLevel(seedStr, diff, mode, isFallback) {
+      for (let attempt = 0; attempt < 120; attempt++) {
+        const rng = hashString(`${seedStr}|${diff}|${attempt}`);
+        const water = Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(false));
+        const currents = Array.from({ length: GRID_SIZE }, () =>
+          Array.from({ length: GRID_SIZE }, () => ({ dx: 0, dy: 0 }))
+        );
+
+        // Organic irregular pond from overlapping lobes plus a bay cutout
+        const cx = 7.5 + (rng() - 0.5) * 1.2;
+        const cy = 7.5 + (rng() - 0.5) * 1.2;
+        const lobes = [
+          { x: cx - 2.3, y: cy - 1.5, rx: 4.3 + rng() * 1.1, ry: 4.0 + rng() * 1.1 },
+          { x: cx + 2.3, y: cy + 1.5, rx: 4.3 + rng() * 1.1, ry: 4.0 + rng() * 1.1 },
+          { x: cx + 1.8, y: cy - 2.1, rx: 3.7 + rng() * 1.0, ry: 3.6 + rng() * 1.0 },
+          { x: cx - 1.8, y: cy + 2.1, rx: 3.7 + rng() * 1.0, ry: 3.6 + rng() * 1.0 }
+        ];
+        const cutout1 = {
+          x: cx + (rng() - 0.5) * 3.2,
+          y: cy + (rng() - 0.5) * 3.2,
+          r: 1.8 + rng() * 0.9
+        };
+
+        const waterCells = [];
+        for (let y = 2; y < GRID_SIZE - 2; y++) {
+          for (let x = 2; x < GRID_SIZE - 2; x++) {
+            const inLobe = lobes.some(
+              (l) => ((x - l.x) / l.rx) ** 2 + ((y - l.y) / l.ry) ** 2 <= 1.0
+            );
+            const inCutout = Math.hypot(x - cutout1.x, y - cutout1.y) <= cutout1.r;
+            if (inLobe && !inCutout) {
+              water[y][x] = true;
+              waterCells.push({ x, y });
+            }
+          }
+        }
+        if (waterCells.length < 55) continue;
+
+        // Distant start and goal
+        const start = waterCells[Math.floor(rng() * waterCells.length)];
+        const candidates = waterCells.filter(
+          (p) => Math.hypot(p.x - start.x, p.y - start.y) >= 8.5
+        );
+        if (candidates.length === 0) continue;
+        const goal = candidates[Math.floor(rng() * candidates.length)];
+
+        // Minimum complexity: the straight line must not be unobstructed
+        if (isSegmentInWater(water, start.x, start.y, goal.x, goal.y)) continue;
+
+        // Directional current tiles
+        const dirs = [
+          { dx: 1, dy: 0 }, { dx: -1, dy: 0 }, { dx: 0, dy: 1 }, { dx: 0, dy: -1 }
+        ];
+        const currentRatio = diff === "swirl" ? 0.24 : 0.09;
+        for (const cell of waterCells) {
+          if ((cell.x === start.x && cell.y === start.y) || (cell.x === goal.x && cell.y === goal.y)) continue;
+          if (rng() < currentRatio) {
+            currents[cell.y][cell.x] = dirs[Math.floor(rng() * dirs.length)];
+          }
+        }
+
+        const par = solvePar(water, currents, start, goal, mode);
+        const minPar = mode === "soft" ? 5 : 4;
+        if (par !== null && par >= minPar && par <= 11) {
+          const buffer = diff === "swirl" ? 2 : 3;
+          return { seedStr, water, currents, start, goal, par, maxMoves: par + buffer };
+        }
+      }
+      // Fallback if the filter was exhausted (one retry only, so this cannot recurse forever)
+      if (isFallback) return null;
+      return generateLevel(seedStr + "-fb", "calm", "easy", true);
+    }
+
+    function initGame() {
+      const seedStr = customSeed || getDateLabel(dayOffset);
+      document.getElementById("seedLabel").textContent = customSeed
+        ? `Practice Pond • Seed #${seedStr}`
+        : `Daily Pond • ${seedStr}`;
+      level = generateLevel(seedStr, difficulty, landingMode, false);
+      history = [{ x: level.start.x, y: level.start.y, vx: 0, vy: 0 }];
+      gameState = "playing";
+      updateUI();
+      drawBoard();
+    }
+
+    function getValidNextMoves() {
+      if (gameState !== "playing") return [];
+      const cur = history[history.length - 1];
+      const c = level.currents[cur.y][cur.x];
+      const baseVx = cur.vx + c.dx;
+      const baseVy = cur.vy + c.dy;
+      const options = [];
+      for (let ax = -1; ax <= 1; ax++) {
+        for (let ay = -1; ay <= 1; ay++) {
+          const nvx = baseVx + ax;
+          const nvy = baseVy + ay;
+          const nx = cur.x + nvx;
+          const ny = cur.y + nvy;
+          options.push({
+            x: nx, y: ny, vx: nvx, vy: nvy,
+            valid: isSegmentInWater(level.water, cur.x, cur.y, nx, ny),
+            isNeutral: ax === 0 && ay === 0
+          });
+        }
+      }
+      return options;
+    }
+
+    function handleMove(opt) {
+      if (!opt.valid || gameState !== "playing") return;
+      const prev = history[history.length - 1];
+      history.push({ x: opt.x, y: opt.y, vx: opt.vx, vy: opt.vy });
+      const movesUsed = history.length - 1;
+      const landed =
+        landingMode === "soft"
+          ? opt.x === level.goal.x && opt.y === level.goal.y &&
+            Math.abs(opt.vx) <= 1 && Math.abs(opt.vy) <= 1
+          : segmentHitsGoal(level.goal, prev.x, prev.y, opt.x, opt.y);
+      if (landed) gameState = "won";
+      else if (movesUsed >= level.maxMoves) gameState = "lost";
+      updateUI();
+      drawBoard();
+    }
+
+    function updateUI() {
+      const cur = history[history.length - 1];
+      const movesUsed = history.length - 1;
+      document.getElementById("movesVal").textContent = `${movesUsed} / ${level.maxMoves}`;
+      document.getElementById("parVal").textContent = level.par;
+      document.getElementById("velVal").textContent = `(${cur.vx}, ${cur.vy})`;
+      document.getElementById("ruleVal").textContent = landingMode === "soft" ? "|v| ≤ 1" : "Pass";
+      document.getElementById("undoBtn").disabled = history.length <= 1;
+      document.getElementById("resetBtn").disabled = history.length <= 1;
+
+      const banner = document.getElementById("statusBanner");
+      const statusText = document.getElementById("statusText");
+      const shareBtn = document.getElementById("shareBtn");
+      banner.className = "status-banner";
+      shareBtn.style.display = "none";
+
+      if (gameState === "won") {
+        banner.classList.add("win");
+        const diffText =
+          movesUsed === level.par ? "Exact Par!"
+            : movesUsed < level.par ? "Under Par!"
+              : `+${movesUsed - level.par} over Par`;
+        statusText.textContent = `🐸 Frog transformed! Landed in ${movesUsed} moves (${diffText}).`;
+        shareBtn.style.display = "inline-block";
+      } else if (gameState === "lost") {
+        banner.classList.add("fail");
+        statusText.textContent = `Out of moves (${level.maxMoves} max)! Undo or Reset to refine your line.`;
+      } else if (cur.x === level.goal.x && cur.y === level.goal.y && landingMode === "soft") {
+        statusText.textContent = "Too fast to land! Speed must be |vx| ≤ 1 and |vy| ≤ 1.";
+      } else {
+        statusText.textContent = "Select a dot around your projected inertia point (✕).";
+      }
+    }
+
+    function toPx(gridCoord) {
+      return MARGIN_PX + gridCoord * CELL_PX;
+    }
+
+    function drawBoard() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // 1. Park grass and walking path perimeter
+      ctx.fillStyle = "#f2efe6";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.strokeStyle = "#d6ccb8";
+      ctx.lineWidth = 22;
+      ctx.strokeRect(22, 22, canvas.width - 44, canvas.height - 44);
+      ctx.setLineDash([6, 6]);
+      ctx.strokeStyle = "#9c927e";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(22, 22, canvas.width - 44, canvas.height - 44);
+      ctx.setLineDash([]);
+
+      // 2. Irregular pond water cells and shoreline border
+      for (let y = 0; y < GRID_SIZE; y++) {
+        for (let x = 0; x < GRID_SIZE; x++) {
+          if (!level.water[y][x]) continue;
+          const px = toPx(x) - CELL_PX / 2;
+          const py = toPx(y) - CELL_PX / 2;
+          ctx.fillStyle = "#dff0ec";
+          ctx.fillRect(px, py, CELL_PX, CELL_PX);
+          ctx.strokeStyle = "#2b4c43";
+          ctx.lineWidth = 2.5;
+          if (!level.water[y - 1]?.[x]) { ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + CELL_PX, py); ctx.stroke(); }
+          if (!level.water[y + 1]?.[x]) { ctx.beginPath(); ctx.moveTo(px, py + CELL_PX); ctx.lineTo(px + CELL_PX, py + CELL_PX); ctx.stroke(); }
+          if (!level.water[y]?.[x - 1]) { ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px, py + CELL_PX); ctx.stroke(); }
+          if (!level.water[y]?.[x + 1]) { ctx.beginPath(); ctx.moveTo(px + CELL_PX, py); ctx.lineTo(px + CELL_PX, py + CELL_PX); ctx.stroke(); }
+        }
+      }
+
+      // 3. Grid intersections and directional current arrows inside water
+      for (let y = 1; y < GRID_SIZE - 1; y++) {
+        for (let x = 1; x < GRID_SIZE - 1; x++) {
+          if (!level.water[y][x]) continue;
+          const px = toPx(x);
+          const py = toPx(y);
+          ctx.fillStyle = "#8ab0a6";
+          ctx.beginPath();
+          ctx.arc(px, py, 2, 0, Math.PI * 2);
+          ctx.fill();
+          const cur = level.currents[y][x];
+          if (cur.dx !== 0 || cur.dy !== 0) drawArrow(px, py, cur.dx, cur.dy);
+        }
+      }
+
+      // 4. Goal lilypad
+      const gx = toPx(level.goal.x);
+      const gy = toPx(level.goal.y);
+      ctx.fillStyle = "#5aa878";
+      ctx.strokeStyle = "#1e2421";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(gx, gy);
+      ctx.arc(gx, gy, 13, 0.25 * Math.PI, 1.85 * Math.PI);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // 5. Player path history
+      if (history.length > 1) {
+        ctx.strokeStyle = "#1e2421";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(toPx(history[0].x), toPx(history[0].y));
+        for (let i = 1; i < history.length; i++) ctx.lineTo(toPx(history[i].x), toPx(history[i].y));
+        ctx.stroke();
+        for (let i = 0; i < history.length - 1; i++) {
+          ctx.fillStyle = "#1e2421";
+          ctx.beginPath();
+          ctx.arc(toPx(history[i].x), toPx(history[i].y), 3.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // 6. Inertia projection and the nine candidate moves
+      const current = history[history.length - 1];
+      if (gameState === "playing") {
+        const options = getValidNextMoves();
+        const neutral = options.find((o) => o.isNeutral);
+        if (neutral) {
+          ctx.setLineDash([4, 4]);
+          ctx.strokeStyle = "#5c6660";
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(toPx(current.x), toPx(current.y));
+          ctx.lineTo(toPx(neutral.x), toPx(neutral.y));
+          ctx.stroke();
+          ctx.setLineDash([]);
+          const nx = toPx(neutral.x);
+          const ny = toPx(neutral.y);
+          ctx.beginPath();
+          ctx.moveTo(nx - 4, ny - 4); ctx.lineTo(nx + 4, ny + 4);
+          ctx.moveTo(nx + 4, ny - 4); ctx.lineTo(nx - 4, ny + 4);
+          ctx.stroke();
+        }
+        for (const opt of options) {
+          const ox = toPx(opt.x);
+          const oy = toPx(opt.y);
+          if (opt.valid) {
+            ctx.fillStyle = "#2b7a5b";
+            ctx.strokeStyle = "#ffffff";
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc(ox, oy, 6.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          } else if (inBounds(opt.x, opt.y)) {
+            ctx.fillStyle = "rgba(184, 74, 57, 0.25)";
+            ctx.beginPath();
+            ctx.arc(ox, oy, 3.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+
+      // 7. Tadpole (or frog once won)
+      const px = toPx(current.x);
+      const py = toPx(current.y);
+      if (gameState === "won") {
+        ctx.fillStyle = "#2b7a5b";
+        ctx.strokeStyle = "#1e2421";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(px, py, 9, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#fff";
+        ctx.beginPath();
+        ctx.arc(px - 4, py - 7, 3, 0, Math.PI * 2);
+        ctx.arc(px + 4, py - 7, 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = "#1e2421";
+        ctx.beginPath();
+        ctx.arc(px, py, 6.5, 0, Math.PI * 2);
+        ctx.fill();
+        const angle = current.vx === 0 && current.vy === 0 ? 0 : Math.atan2(current.vy, current.vx);
+        ctx.strokeStyle = "#1e2421";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(px - Math.cos(angle) * 5, py - Math.sin(angle) * 5);
+        ctx.lineTo(px - Math.cos(angle) * 14, py - Math.sin(angle) * 14);
+        ctx.stroke();
+      }
+    }
+
+    function drawArrow(px, py, dx, dy) {
+      ctx.strokeStyle = "#2b7a5b";
+      ctx.lineWidth = 1.6;
+      const len = 8;
+      const sx = px - dx * (len / 2);
+      const sy = py - dy * (len / 2);
+      const ex = px + dx * (len / 2);
+      const ey = py + dy * (len / 2);
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(ex, ey);
+      ctx.stroke();
+      const angle = Math.atan2(dy, dx);
+      ctx.beginPath();
+      ctx.moveTo(ex, ey);
+      ctx.lineTo(ex - 4.5 * Math.cos(angle - 0.6), ey - 4.5 * Math.sin(angle - 0.6));
+      ctx.moveTo(ex, ey);
+      ctx.lineTo(ex - 4.5 * Math.cos(angle + 0.6), ey - 4.5 * Math.sin(angle + 0.6));
+      ctx.stroke();
+    }
+
+    // Canvas click / tap selection
+    canvas.addEventListener("click", (e) => {
+      if (gameState !== "playing") return;
+      const rect = canvas.getBoundingClientRect();
+      const clickX = (e.clientX - rect.left) * (canvas.width / rect.width);
+      const clickY = (e.clientY - rect.top) * (canvas.height / rect.height);
+      let closest = null;
+      let bestDist = 18;
+      for (const opt of getValidNextMoves()) {
+        if (!opt.valid) continue;
+        const d = Math.hypot(clickX - toPx(opt.x), clickY - toPx(opt.y));
+        if (d < bestDist) { bestDist = d; closest = opt; }
+      }
+      if (closest) handleMove(closest);
+    });
+
+    // UI event listeners
+    const setActive = (onId, offId) => {
+      document.getElementById(onId).classList.add("active");
+      document.getElementById(offId).classList.remove("active");
+    };
+    document.getElementById("prevDayBtn").addEventListener("click", () => { customSeed = null; dayOffset--; initGame(); });
+    document.getElementById("todayBtn").addEventListener("click", () => { customSeed = null; dayOffset = 0; initGame(); });
+    document.getElementById("nextDayBtn").addEventListener("click", () => { customSeed = null; dayOffset++; initGame(); });
+    document.getElementById("randomSeedBtn").addEventListener("click", () => {
+      customSeed = Math.random().toString(36).substring(2, 7).toUpperCase();
+      initGame();
+    });
+    document.getElementById("modeCalmBtn").addEventListener("click", () => { difficulty = "calm"; setActive("modeCalmBtn", "modeSwirlBtn"); initGame(); });
+    document.getElementById("modeSwirlBtn").addEventListener("click", () => { difficulty = "swirl"; setActive("modeSwirlBtn", "modeCalmBtn"); initGame(); });
+    document.getElementById("landingSoftBtn").addEventListener("click", () => { landingMode = "soft"; setActive("landingSoftBtn", "landingEasyBtn"); initGame(); });
+    document.getElementById("landingEasyBtn").addEventListener("click", () => { landingMode = "easy"; setActive("landingEasyBtn", "landingSoftBtn"); initGame(); });
+    document.getElementById("undoBtn").addEventListener("click", () => {
+      if (history.length > 1) { history.pop(); gameState = "playing"; updateUI(); drawBoard(); }
+    });
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      history = [history[0]]; gameState = "playing"; updateUI(); drawBoard();
+    });
+    document.getElementById("shareBtn").addEventListener("click", () => {
+      const movesUsed = history.length - 1;
+      const seedStr = customSeed || getDateLabel(dayOffset);
+      const modeLabel = difficulty === "swirl" ? "Swirling" : "Calm";
+      const text = `Puzzle Park — Lilypad Landing (${seedStr}, ${modeLabel})\n🐸 Solved in ${movesUsed}/${level.maxMoves} moves (Par ${level.par})`;
+      try { navigator.clipboard?.writeText(text); } catch (e) {}
+      document.getElementById("shareBtn").textContent = "Copied!";
+      setTimeout(() => { document.getElementById("shareBtn").textContent = "Copy Result"; }, 1500);
+    });
+
+    initGame();
+  </script>
+  <script src="js/legal.js"></script>
+  <script src="js/pwa.js"></script>
+</body>
+</html>
