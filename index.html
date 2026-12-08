@@ -272,10 +272,13 @@ if(!past)window.addEventListener('load',()=>setTimeout(()=>{
   if(typeof PigeonDaily==='undefined'||typeof Worker==='undefined')return;
   const t=PigeonDaily.dayNum(new Date());
   PigeonDaily.warm((load('pigeon-plotter').daily===t?[]:[t]).concat(PigeonDaily.tomorrow())).catch(()=>{});
+  /* Squirrel Tricks builds in well under a second, but a saved copy still opens at once; it follows Pigeon Plotter's build in the same way */
+  if(typeof SquirrelDaily!=='undefined')SquirrelDaily.warm((load('squirrel-tricks').daily===t?[]:[t]).concat(SquirrelDaily.tomorrow())).catch(()=>{});
 },400));
 }
 </script>
 <script src="js/pigeon-daily.js"></script>
+<script src="js/squirrel-daily.js"></script>
 <script src="js/legal.js"></script>
 <script src="js/pwa.js"></script>
 </body></html>

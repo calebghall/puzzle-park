@@ -97,7 +97,7 @@ button[aria-pressed=true]{background:var(--edge2);border-color:var(--accent)}
 .pz-flash .fb{border:3px solid #ff6b81;background:rgba(255,107,129,.22);box-shadow:0 0 10px rgba(255,107,129,.6)}
 .keys{color:var(--mute);font-size:12.5px;margin:8px 0 0;line-height:1.7}
 .keys kbd{font:600 11.5px Figtree,sans-serif;background:var(--btn);border:1px solid var(--edge2);border-bottom-width:2px;border-radius:5px;padding:0 5px;color:var(--ink)}
-@media(hover:none){.keys{display:none}}
+@media(hover:none){.keys,details[data-fold="keys"]{display:none}}
 /* collapsible side panels */
 details.fold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:28px}
 details.fold>summary::-webkit-details-marker{display:none}

@@ -158,9 +158,10 @@ window.PZ=(()=>{
           <div class="win" id="win" hidden><div><strong id="winTitle">Solved.</strong><p id="winText"></p></div><button class="primary" id="winNew">Next puzzle</button></div>
         </div>
         <div class="side">
-          <div class="panel"><div class="btns">${[['check','Check'],...cfg.buttons.filter(b=>!['undo','redo','clear','reset','check'].includes(b[0]))].map(([id,l])=>`<button id="${id}">${l}</button>`).join('')}</div><p class="hint" id="msg"></p>${shortcuts(cfg.keys)}</div>
+          <div class="panel"><div class="btns">${[['check','Check'],...cfg.buttons.filter(b=>!['undo','redo','clear','reset','check'].includes(b[0]))].map(([id,l])=>`<button id="${id}">${l}</button>`).join('')}</div><p class="hint" id="msg"></p></div>
           ${cfg.extra||''}
           ${fold('rules','How to play',`<ol class="rules">${cfg.rules.map(r=>`<li>${r}</li>`).join('')}</ol>`)}
+          ${fold('keys','Keyboard',shortcuts(cfg.keys))}
           ${fold('new','New puzzle','<div class="sizes" id="sizes"></div>')}
           ${fold('stats','Stats','<div class="stats" id="stats"></div>')}
         </div>

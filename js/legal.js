@@ -8,7 +8,7 @@
   const REPO='calebghall/puzzle-park';
   const SRC=REPO?`<a href="https://github.com/${REPO}" target="_blank" rel="noopener noreferrer">github.com/${REPO}</a>`:'';
   /* every localStorage key the site writes: one per game, plus shared settings */
-  const KEYS=['lanterns','path','flower-patch','acorn-stash','word-garden','number-playground','water-works','pigeon-plotter','pigeon-plotter-opts','pigeon-plotter-daily','pond-boats','squirrel-tricks','pz-fold','pz-diff','pp-theme'];
+  const KEYS=['lanterns','path','flower-patch','acorn-stash','word-garden','number-playground','water-works','pigeon-plotter','pigeon-plotter-opts','pigeon-plotter-daily','pond-boats','squirrel-tricks','squirrel-tricks-opts','squirrel-tricks-daily','pz-fold','pz-diff','pp-theme'];
 
   const css=`
 .pz-legal{max-width:1040px;margin:0 auto;padding:8px max(5vw,16px) 40px;display:flex;flex-wrap:wrap;gap:4px 18px;font:14px/1.5 Figtree,system-ui,sans-serif}
@@ -98,7 +98,7 @@ html.day .pz-dlg footer button.pz-danger{border-color:#c92a2a;color:#a81c1c}
 
 <h3>3. Local storage (persistent settings)</h3>
 <p>This site uses <code>localStorage</code>, a standard web technology that allows us to store data locally on your own device.</p>
-<p><strong>What is stored:</strong> For each game: puzzles solved, best times, today's solved state, hints used, checks that found mistakes and the difficulty you last picked. It also remembers which side panels you left open and the Pigeon Plotter options. Pigeon Plotter's puzzles for today and tomorrow, which take a few seconds to build on this device, are saved too so they open at once; they are built here from the date and never downloaded. No names, accounts or personal identifiers are stored.</p>
+<p><strong>What is stored:</strong> For each game: puzzles solved, best times, today's solved state, hints used, checks that found mistakes and the difficulty you last picked. It also remembers which side panels you left open and the Pigeon Plotter and Squirrel Tricks options. The Pigeon Plotter and Squirrel Tricks puzzles for today and tomorrow, which take a moment to build on this device, are saved too so they open at once; they are built here from the date and never downloaded. No names, accounts or personal identifiers are stored.</p>
 <p><strong>Your control:</strong> This data stays on your device indefinitely until you manually clear your browser's cache/site data or use the <strong>Delete saved data</strong> button below. This data cannot be accessed, seen, or deleted from any other system because it never leaves your device.</p>
 
 <p><strong>Offline copy:</strong> So the games work without a connection and can be installed as an app, a service worker saves a copy of the site's own pages, scripts and fonts in your browser's cache storage on this device. It holds no personal data and nothing in it is sent anywhere. Clearing this site's data in your browser settings removes it.</p>

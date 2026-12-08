@@ -53,6 +53,10 @@ html.day .tcell .lead-tag{background:#1d1836;color:#ffe08a;border-color:transpar
 .tcell.given .cardface{background:transparent;box-shadow:none}
 .cardface.red{color:#c92238}
 .cardface.joker{background:#ffe8aa;color:#6e3a00}
+.cardface.doe,.tcell.given .cardface.doe,.cnotes i.doe,html.day .cnotes i.doe{background:#dff1c9;color:#2c5b16}
+.dcard.doe{background:#dff1c9;color:#2c5b16;border-color:#7fb04f}
+.tcell .win-crown.drv{opacity:.55}
+.tcell.winbad .win-crown{filter:grayscale(1) drop-shadow(0 0 2px var(--bad))}
 .tcell.given .cardface.joker{background:#ffe8aa}
 .cardface .s{font-size:1em;line-height:1;margin-left:.06em}
 .cardface .r{font-size:.95em;line-height:1;letter-spacing:-.04em}
@@ -110,6 +114,8 @@ html.day .dsuit.red{color:#c92238}
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="sqDefs"></defs></svg>
 <script src="js/common.js"></script>
+<script src="js/squirrel-core.js"></script>
+<script src="js/squirrel-daily.js"></script>
 <script>
 {
 const $=PZ.$,{shuffle,pick}=PZ;
@@ -134,428 +140,27 @@ $('sqDefs').innerHTML=SUIT_PATHS.map((d,s)=>`<symbol id="sq-s${s}" viewBox="0 0 
   `<symbol id="sq-doe" viewBox="0 0 100 100"><path d="${DOE_PATH}" fill="currentColor"/></symbol>`+
   `<symbol id="sq-crown" viewBox="0 0 24 24"><path d="M3.5 19.5 2.5 8 7.5 12.8 12 4.5 16.5 12.8 21.5 8 20.5 19.5Z" fill="#ffc35a" stroke="#1d1836" stroke-width="2.6" stroke-linejoin="round" style="paint-order:stroke"/><circle cx="2.5" cy="7.5" r="1.2" fill="#ffc35a" stroke="#1d1836" stroke-width="1.6" style="paint-order:stroke"/><circle cx="12" cy="4.2" r="1.3" fill="#ffc35a" stroke="#1d1836" stroke-width="1.6" style="paint-order:stroke"/><circle cx="21.5" cy="7.5" r="1.2" fill="#ffc35a" stroke="#1d1836" stroke-width="1.6" style="paint-order:stroke"/></symbol>`;
 const OPT=Object.assign({std:false},PZ.load('squirrel-tricks-opts'));
-const PLAYERS=['Andy','Bart','Coby','Didi','Evan'];
-function deckOf(n){
-  const ranks=n===4?['J','Q','K','A']:['9','10','J','Q','K','A'];
-  const R=ranks.length,N=n*n,joker=n===5?24:-1;
-  return {n,N,R,ranks,joker,trump:0};
-}
-const suitOf=(D,id)=>id===D.joker?0:Math.floor(id/D.R);
-const rankOf=(D,id)=>id===D.joker?99:id%D.R;
+const Core=SquirrelCore,{PLAYERS,suitOf,rankOf,trickWinner}=Core;
 const suitTitle=s=>OPT.std?SUITS[s]:SUIT_NAMES[s];
 const suitHtml=(s,redCls)=>{const red=redCls&&(s===1||s===2);
   if(OPT.std)return redCls?`<span class="ssym${red?' red':''}">${SUITS[s]}</span>`:SUITS[s];
   return `<svg class="suit-ico${red?' red':''}" viewBox="0 0 100 100" aria-hidden="true"><use href="#sq-s${s}"/></svg>`};
 const buckHtml=(cls='buck-ico')=>OPT.std?'🃏+':`<svg class="suit-ico ${cls}" viewBox="0 0 100 100" aria-hidden="true"><use href="#sq-buck"/></svg>`;
-const cardStr=(D,id)=>id===D.joker?(OPT.std?'🃏+':'Buck'):D.ranks[rankOf(D,id)]+(OPT.std?SUITS[suitOf(D,id)]:' '+SUIT_NAMES[suitOf(D,id)]);
-const cardHtml=(D,id)=>id===D.joker?(OPT.std?'🃏+':buckHtml('buck-note-ico')):D.ranks[rankOf(D,id)]+suitHtml(suitOf(D,id));
-const isRedCard=(D,id)=>id!==D.joker&&(suitOf(D,id)===1||suitOf(D,id)===2);
-function cardScore(D,id,ledSuit){
-  if(id===D.joker)return 2000;
-  const s=suitOf(D,id),rk=rankOf(D,id);
-  if(s===D.trump)return 1000+rk;
-  if(s===ledSuit)return 100+rk;
-  return -1;
-}
-function trickWinner(D,rowCards,leadCol){
-  const ledSuit=suitOf(D,rowCards[leadCol]);
-  let bestC=leadCol,bestS=cardScore(D,rowCards[leadCol],ledSuit);
-  for(let c=0;c<D.n;c++){
-    if(c===leadCol)continue;
-    const sc=cardScore(D,rowCards[c],ledSuit);
-    if(sc>bestS){bestS=sc;bestC=c}
-  }
-  return bestC;
-}
-
-/* ===================== DEAL & CONSTRAINT SOLVER ===================== */
-function dealPlay(D,r){
-  const n=D.n,deck=shuffle([...Array(D.N).keys()],r);
-  const hands=[...Array(n)].map((_,c)=>deck.slice(c*n,c*n+n));
-  const sol=Array.from({length:n},()=>Array(n).fill(-1));
-  const winners=[],leads=[0];
-  let L=0;
-  for(let tr=0;tr<n;tr++){
-    const lc=pick(hands[L],r);
-    hands[L]=hands[L].filter(x=>x!==lc);
-    sol[tr][L]=lc;
-    const ledSuit=suitOf(D,lc);
-    for(let c=0;c<n;c++){
-      if(c===L)continue;
-      const follow=hands[c].filter(x=>suitOf(D,x)===ledSuit);
-      const choices=follow.length?follow:hands[c];
-      const ch=pick(choices,r);
-      hands[c]=hands[c].filter(x=>x!==ch);
-      sol[tr][c]=ch;
-    }
-    const w=trickWinner(D,sol[tr],L);
-    winners.push(w);
-    if(tr+1<n)leads.push(w);
-    L=w;
-  }
-  return {sol,winners,leads};
-}
-
-function solveSquirrelTricks(D,clues,lim,cap){
-  const n=D.n,N=D.N;
-  const {starters,rowWinners,rowWinRank,rowWinSuit,colSuits,colTricks}=clues;
-  const used=new Uint8Array(N);
-  const placed=Array.from({length:n},()=>Array(n).fill(-1));
-  const banned=Array(n).fill(0);
-  const suitUsed=Array.from({length:n},()=>[0,0,0,0]);
-  const tricksWon=Array(n).fill(0);
-  const leads=Array(n).fill(-1);leads[0]=0;
-  const sols=[];
-  let nodes=0;
-
-  /* precompute starters per cell & reserved mask */
-  const starterMask=new Uint8Array(N);
-  const starterFutureSuits=Array.from({length:n},()=>Array(n).fill(0));
-  for(const [idx,cid] of starters){
-    starterMask[cid]=1;
-    const tr=Math.floor(idx/n),c=idx%n,s=suitOf(D,cid);
-    for(let r0=0;r0<tr;r0++)starterFutureSuits[r0][c]|=(1<<s);
-  }
-
-  /* precompute future guaranteed/possible wins for colTricks pruning */
-  const futGuar=Array.from({length:n},()=>Array(n).fill(0));
-  const futPoss=Array.from({length:n},()=>Array(n).fill(0));
-  for(let r=0;r<n;r++){
-    for(let c=0;c<n;c++){
-      for(let r2=r+1;r2<n;r2++){
-        if(rowWinners[r2]===c)futGuar[r][c]++;
-        if(rowWinners[r2]==null||rowWinners[r2]===c)futPoss[r][c]++;
-      }
-    }
-  }
-
-  const canPlace=(r,c,cid,ledSuit,W,winCard)=>{
-    const idx=r*n+c;
-    const st=starters.get(idx);
-    if(st!==undefined){if(st!==cid)return false}
-    else if(used[cid]||starterMask[cid])return false;
-    const s=suitOf(D,cid);
-    if(banned[c]&(1<<s))return false;
-    if(colSuits[c][s]!=null&&suitUsed[c][s]+1>colSuits[c][s])return false;
-    /* check if remaining rows in col c can still satisfy colSuits */
-    let remSlots=n-1-r,needSum=0;
-    for(let ss=0;ss<4;ss++){
-      if(colSuits[c][ss]==null)continue;
-      const usedNow=suitUsed[c][ss]+(ss===s?1:0);
-      const need=colSuits[c][ss]-usedNow;
-      if(need<0||need>remSlots)return false;
-      /* if this move bans ledSuit in col c, col c cannot still need ledSuit */
-      if(ledSuit>=0&&s!==ledSuit&&ss===ledSuit&&need>0)return false;
-      needSum+=need;
-    }
-    if(needSum>remSlots)return false;
-    /* follow-suit vs later starters */
-    if(ledSuit>=0&&s!==ledSuit&&(starterFutureSuits[r][c]&(1<<ledSuit)))return false;
-    /* winner & winning card checks */
-    if(W!=null&&ledSuit>=0){
-      if(c===W){
-        if(rowWinRank[r]!=null&&rankOf(D,cid)!==rowWinRank[r])return false;
-        if(rowWinSuit[r]!=null&&s!==rowWinSuit[r])return false;
-        const lc=placed[r][leads[r]];
-        if(c!==leads[r]&&cardScore(D,cid,ledSuit)<=cardScore(D,lc,ledSuit))return false;
-      }else if(winCard>=0){
-        if(cardScore(D,cid,ledSuit)>=cardScore(D,winCard,ledSuit))return false;
-      }
-    }
-    return true;
-  };
-
-  const goRow=r=>{
-    if(++nodes>cap)return true;
-    if(r===n){
-      sols.push(placed.map(row=>row.slice()));
-      return sols.length>=lim;
-    }
-    const L=leads[r],W=rowWinners[r];
-    /* order of columns in row r: L first, W second (if known and != L), then rest */
-    const cols=[L];
-    if(W!=null&&W!==L)cols.push(W);
-    for(let c=0;c<n;c++)if(!cols.includes(c))cols.push(c);
-
-    const fill=(pos,ledSuit,winCard)=>{
-      if(++nodes>cap)return true;
-      if(pos===n){
-        const w=trickWinner(D,placed[r],L);
-        if(W!=null&&w!==W)return false;
-        const wc=placed[r][w];
-        if(rowWinRank[r]!=null&&rankOf(D,wc)!==rowWinRank[r])return false;
-        if(rowWinSuit[r]!=null&&suitOf(D,wc)!==rowWinSuit[r])return false;
-        if(colTricks[w]!=null&&tricksWon[w]+1>colTricks[w])return false;
-        tricksWon[w]++;
-        let ok=true;
-        for(let c=0;c<n;c++){
-          if(colTricks[c]!=null){
-            if(tricksWon[c]+futGuar[r][c]>colTricks[c]||tricksWon[c]+futPoss[r][c]<colTricks[c]){ok=false;break}
-          }
-        }
-        if(ok){
-          if(r+1<n)leads[r+1]=w;
-          if(goRow(r+1)){tricksWon[w]--;return true}
-        }
-        tricksWon[w]--;
-        return false;
-      }
-      const c=cols[pos],idx=r*n+c,st=starters.get(idx);
-      const cands=st!==undefined?[st]:Array.from({length:N},(_,k)=>k);
-      for(const cid of cands){
-        if(!canPlace(r,c,cid,pos===0?-1:ledSuit,W,winCard))continue;
-        const s=suitOf(D,cid);
-        const nextLed=pos===0?s:ledSuit;
-        const nextWin=(W!=null&&c===W)?cid:winCard;
-        const prevBan=banned[c];
-        if(pos>0&&s!==ledSuit)banned[c]|=(1<<ledSuit);
-        used[cid]=1;placed[r][c]=cid;suitUsed[c][s]++;
-        if(fill(pos+1,nextLed,nextWin)){
-          used[cid]=0;placed[r][c]=-1;suitUsed[c][s]--;banned[c]=prevBan;
-          return true;
-        }
-        used[cid]=0;placed[r][c]=-1;suitUsed[c][s]--;banned[c]=prevBan;
-      }
-      return false;
-    };
-    return fill(0,-1,-1);
-  };
-
-  goRow(0);
-  return {sols,aborted:nodes>cap};
-}
-
-/* ===================== PUZZLE GENERATOR ===================== */
-function makeSquirrelTricks(n,r,want){
-  const D=deckOf(n);
-  const w=want==null?1:want;
-  for(let attempt=0;attempt<45;attempt++){
-    const {sol,winners}=dealPlay(D,r);
-    const fullSuits=[...Array(n)].map((_,c)=>{const cnt=[0,0,0,0];for(let tr=0;tr<n;tr++)cnt[suitOf(D,sol[tr][c])]++;return cnt});
-    const fullTricks=[...Array(n)].map((_,c)=>winners.filter(x=>x===c).length);
-
-    const rowWinners=winners.slice();
-    const rowWinRank=Array(n).fill(null);
-    const rowWinSuit=Array(n).fill(null);
-    const colSuits=fullSuits.map(arr=>arr.map((v,s)=>v===0||s===0?v:(n===5&&r()<.45?v:null)));
-    const colTricks=Array(n).fill(null);
-    if(n===5)for(let c=0;c<n;c++)if(r()<.6)colTricks[c]=fullTricks[c];
-
-    const starters=new Map();
-    const allCells=shuffle([...Array(n*n).keys()],r);
-    const initSt=n===4?2:4;
-    allCells.slice(0,initSt).forEach(idx=>starters.set(idx,sol[Math.floor(idx/n)][idx%n]));
-
-    const clues=()=>({starters,rowWinners,rowWinRank,rowWinSuit,colSuits,colTricks});
-    let unique=false;
-    for(let it=0;it<24;it++){
-      const res=solveSquirrelTricks(D,clues(),2,n===4?90000:120000);
-      if(res.aborted){
-        const avail=allCells.filter(idx=>!starters.has(idx));
-        if(!avail.length)break;
-        const pickIdx=avail[0];
-        starters.set(pickIdx,sol[Math.floor(pickIdx/n)][pickIdx%n]);
-        continue;
-      }
-      if(res.sols.length===1){unique=true;break}
-      const alt=res.sols.find(s=>s.some((row,tr)=>row.some((v,c)=>v!==sol[tr][c])));
-      const diffs=[];
-      for(let tr=0;tr<n;tr++)for(let c=0;c<n;c++)if(alt[tr][c]!==sol[tr][c])diffs.push(tr*n+c);
-      if(!diffs.length)break;
-      const pickIdx=pick(diffs,r);
-      starters.set(pickIdx,sol[Math.floor(pickIdx/n)][pickIdx%n]);
-    }
-    if(!unique)continue;
-
-    const stillUnique=()=>!solveSquirrelTricks(D,clues(),2,60000).aborted&&solveSquirrelTricks(D,clues(),2,60000).sols.length===1;
-
-    /* Prune or swap clues based on difficulty */
-    const stKeys=shuffle([...starters.keys()],r);
-    const minStarters=w===0?(n===4?3:5):w===1?(n===4?2:3):1;
-    for(const idx of stKeys){
-      if(starters.size<=minStarters)break;
-      const v=starters.get(idx);starters.delete(idx);
-      if(!stillUnique())starters.set(idx,v);
-    }
-
-    if(w>=1){
-      /* Try downgrading 1-2 rowWinners to partial winRank/winSuit or dropping if colTricks pins it */
-      for(let c=0;c<n;c++)if(colTricks[c]==null&&r()<.6)colTricks[c]=fullTricks[c];
-      for(const tr of shuffle([...Array(n).keys()],r)){
-        if(w===1&&rowWinners.filter(x=>x!=null).length<=n-1)break;
-        const oldW=rowWinners[tr],wc=sol[tr][oldW];
-        rowWinners[tr]=null;
-        if(stillUnique())continue;
-        /* Try partial winning card clue instead of full winner */
-        if(r()<.5){
-          rowWinRank[tr]=rankOf(D,wc);
-          if(stillUnique())continue;
-          rowWinRank[tr]=null;
-        }
-        rowWinSuit[tr]=suitOf(D,wc);
-        if(stillUnique())continue;
-        rowWinSuit[tr]=null;
-        rowWinners[tr]=oldW;
-      }
-    }
-
-    if(w===2){
-      /* Prune redundant trump/suit counts and trick tallies */
-      for(const c of shuffle([...Array(n).keys()],r)){
-        for(let s=0;s<4;s++){
-          if(colSuits[c][s]==null)continue;
-          const old=colSuits[c][s];colSuits[c][s]=null;
-          if(!stillUnique())colSuits[c][s]=old;
-        }
-        if(colTricks[c]!=null){
-          const old=colTricks[c];colTricks[c]=null;
-          if(!stillUnique())colTricks[c]=old;
-        }
-      }
-    }
-
-    return {D,n,sol,winners,clues:clues()};
-  }
-  return null;
-}
-
-/* ===================== LOGICAL HINT ENGINE ===================== */
-function computeStep(P,board){
-  const D=P.D,n=D.n,{starters,rowWinners,rowWinRank,rowWinSuit,colSuits,colTricks}=P.clues;
-  const rc=(r,c)=>`Trick ${r+1}, Player ${PLAYERS[c]}`;
-  /* squares a deduction leans on: the filled squares in its trick and in its player's hand */
-  const near=(r,c)=>{const o=[];for(let k=0;k<n;k++){if(k!==c&&board[r][k]>=0)o.push(r*n+k);if(k!==r&&board[k][c]>=0)o.push(k*n+c)}return o};
-
-  /* 1. Clear any wrong placed card first */
-  const wrong=[];
-  for(let r=0;r<n;r++)for(let c=0;c<n;c++){
-    const v=board[r][c];
-    if(v>=0&&!starters.has(r*n+c)&&v!==P.sol[r][c])wrong.push([r,c]);
-  }
-  if(wrong.length)return {kind:'clearWrong',cells:wrong,reason:[],msg:`Removed ${wrong.length} card${wrong.length>1?'s':''} that cannot be part of the solution.`};
-
-  /* Build candidate sets for each cell using current board */
-  const used=new Set();
-  for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(board[r][c]>=0)used.add(board[r][c]);
-  if(used.size===D.N)return null;
-
-  const cands=Array.from({length:n},(_,r)=>Array.from({length:n},(__,c)=>{
-    if(board[r][c]>=0)return new Set([board[r][c]]);
-    const s=new Set();
-    for(let id=0;id<D.N;id++)if(!used.has(id))s.add(id);
-    return s;
-  }));
-
-  /* Known lead per trick */
-  const leads=Array(n).fill(-1);leads[0]=0;
-  for(let r=0;r<n-1;r++){
-    if(rowWinners[r]!=null)leads[r+1]=rowWinners[r];
-    else if(board[r].every(v=>v>=0))leads[r+1]=trickWinner(D,board[r],leads[r]);
-  }
-
-  /* Apply column voids / suit counts */
-  for(let c=0;c<n;c++){
-    for(let s=0;s<4;s++){
-      if(colSuits[c][s]==null)continue;
-      const have=board.filter(row=>row[c]>=0&&suitOf(D,row[c])===s).length;
-      if(have===colSuits[c][s]){
-        for(let r=0;r<n;r++)if(board[r][c]<0)for(const id of [...cands[r][c]])if(suitOf(D,id)===s)cands[r][c].delete(id);
-      }
-    }
-  }
-
-  /* Apply follow-suit & winner constraints iteratively */
-  for(let pass=0;pass<4;pass++){
-    for(let r=0;r<n;r++){
-      const L=leads[r];if(L<0)continue;
-      const lSuits=new Set([...cands[r][L]].map(id=>suitOf(D,id)));
-      if(lSuits.size===1){
-        const S_led=[...lSuits][0];
-        for(let c=0;c<n;c++){
-          if(c===L)continue;
-          const canFollow=[...cands[r][c]].some(id=>suitOf(D,id)===S_led);
-          if(!canFollow){
-            for(let r2=r+1;r2<n;r2++)if(board[r2][c]<0)for(const id of [...cands[r2][c]])if(suitOf(D,id)===S_led)cands[r2][c].delete(id);
-          }
-          const mustHaveLater=Array.from({length:n-1-r},(_,k)=>r+1+k).some(r2=>cands[r2][c].size&&[...cands[r2][c]].every(id=>suitOf(D,id)===S_led));
-          if(mustHaveLater&&board[r][c]<0){
-            for(const id of [...cands[r][c]])if(suitOf(D,id)!==S_led)cands[r][c].delete(id);
-          }
-        }
-        /* Winner pruning when W is known */
-        const W=rowWinners[r];
-        if(W!=null){
-          if(board[r][W]<0){
-            for(const id of [...cands[r][W]]){
-              if(rowWinRank[r]!=null&&rankOf(D,id)!==rowWinRank[r])cands[r][W].delete(id);
-              if(rowWinSuit[r]!=null&&suitOf(D,id)!==rowWinSuit[r])cands[r][W].delete(id);
-              const s=suitOf(D,id);
-              if(W!==L&&s!==D.trump&&s!==S_led)cands[r][W].delete(id);
-              if(W!==L&&[...cands[r][L]].every(lid=>cardScore(D,id,S_led)<=cardScore(D,lid,S_led)))cands[r][W].delete(id);
-            }
-          }
-          const minW=Math.min(...[...cands[r][W]].map(id=>cardScore(D,id,S_led)));
-          for(let c=0;c<n;c++)if(c!==W&&board[r][c]<0){
-            for(const id of [...cands[r][c]])if(cardScore(D,id,S_led)>minW&&[...cands[r][W]].every(wid=>cardScore(D,id,S_led)>cardScore(D,wid,S_led)))cands[r][c].delete(id);
-          }
-        }
-      }
-    }
-  }
-
-  /* Look for naked single */
-  for(let r=0;r<n;r++)for(let c=0;c<n;c++){
-    if(board[r][c]<0&&cands[r][c].size===1){
-      const card=[...cands[r][c]][0];
-      return {kind:'place',r,c,card,reason:near(r,c),msg:`Only ${cardStr(D,card)} fits at ${rc(r,c)} given the deck, suit voids, follow-suit rules, and trick winner.`};
-    }
-  }
-  /* Look for hidden single in the deck */
-  for(let id=0;id<D.N;id++){
-    if(used.has(id))continue;
-    const spots=[];
-    for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(board[r][c]<0&&cands[r][c].has(id))spots.push([r,c]);
-    if(spots.length===1){
-      const [r,c]=spots[0];
-      return {kind:'place',r,c,card:id,reason:[],msg:`${cardStr(D,id)} has only one legal square left in the grid: ${rc(r,c)}.`};
-    }
-  }
-  /* Contradiction / solver look-ahead on tightest cell */
-  let best=null;
-  for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(board[r][c]<0&&(!best||cands[r][c].size<best.cnt))best={r,c,cnt:cands[r][c].size};
-  if(best){
-    const {r,c}=best;
-    const st=new Map(starters);
-    for(let rr=0;rr<n;rr++)for(let cc=0;cc<n;cc++)if(board[rr][cc]>=0)st.set(rr*n+cc,board[rr][cc]);
-    const alive=[];
-    for(const id of cands[r][c]){
-      st.set(r*n+c,id);
-      const res=solveSquirrelTricks(D,{...P.clues,starters:st},1,25000);
-      if(res.aborted||res.sols.length)alive.push(id);
-      st.delete(r*n+c);
-    }
-    if(alive.length===1){
-      return {kind:'place',r,c,card:alive[0],reason:near(r,c),msg:`Every other candidate for ${rc(r,c)} leads to a contradiction later in the hand, so it must be ${cardStr(D,alive[0])}.`};
-    }
-  }
-  /* Fallback: reveal next unfilled cell along the solution */
-  for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(board[r][c]<0){
-    const card=P.sol[r][c];
-    return {kind:'place',r,c,card,reason:[],msg:`No short deduction was found from here, so ${cardStr(D,card)} was placed at ${rc(r,c)}.`};
-  }
-  return null;
-}
-
-
+const doeHtml=(cls='buck-ico')=>OPT.std?'🃏−':`<svg class="suit-ico ${cls}" viewBox="0 0 100 100" aria-hidden="true"><use href="#sq-doe"/></svg>`;
+const isSpecial=(D,id)=>id===D.joker||id===D.doe;
+const cardStr=(D,id)=>id===D.joker?(OPT.std?'🃏+':'Buck'):id===D.doe?(OPT.std?'🃏−':'Doe'):D.ranks[rankOf(D,id)]+(OPT.std?SUITS[suitOf(D,id)]:' '+SUIT_NAMES[suitOf(D,id)]);
+const cardHtml=(D,id)=>id===D.joker?(OPT.std?'🃏+':buckHtml('buck-note-ico')):id===D.doe?doeHtml('buck-note-ico'):D.ranks[rankOf(D,id)]+suitHtml(suitOf(D,id));
+const isRedCard=(D,id)=>!isSpecial(D,id)&&(suitOf(D,id)===1||suitOf(D,id)===2);
 /* ===================== PAGE ===================== */
 let P=null,board=null,notes=null,hist=[],redo=[],sel=[0,0],notesMode=false,pendingSuit=-1;
 let hlR=new Set(),hlT=new Set(),bad=new Set();
+/* the daily (want null) follows the weekly plan in squirrel-core.js; other puzzles aim for the asked difficulty */
 const squirrelMake=(lvl,r,want)=>{
-  const w=want==null||want<0?pick([0,1,2],r):want;
-  let p=makeSquirrelTricks(lvl.n,r,w),d=w;
-  if(!p){p=makeSquirrelTricks(lvl.n,r,0);d=0}
-  if(!p){p=makeSquirrelTricks(lvl.n,PZ.rng(977),0);d=0}
-  if(p)p.d=d;
+  const isDaily=want==null;
+  let p;
+  if(isDaily){const rec=Core.recipeForDay(PZ.dayNum(PZ.playDate()));p=Core.squirrelMake(lvl,r,null,rec.extra,rec.range)}
+  else p=Core.squirrelMake(lvl,r,want<0?null:want,0);
+  for(let k=0;!p&&k<20;k++)p=Core.squirrelMake(lvl,PZ.rng(977+k),0,0);
   return p;
 };
 const C=PZ.boot({
@@ -570,20 +175,28 @@ const C=PZ.boot({
     'The lead card (indicated with "1st") sets the lead suit. A player holding that suit must play it; only a player with none left may play another suit, including trump.',
     'The trump suit is <span data-sq-t></span>. The highest <span data-sq-t></span> always wins the trick. With no trump played, the highest card of the lead suit wins (A &gt; K &gt; Q &gt; J, plus 10 &gt; 9 in 5×5). Other suits never win.',
     'In 5×5, the <span data-sq-j></span> is the highest trump card. It counts as a <span data-sq-t></span>: players can lead it, follow a <span data-sq-t></span> lead with it, or play it when void of the lead suit.',
-    'Clues: <b>Win</b> and <b>Won w/</b> describe a trick’s winning card, <b>Void</b> is a suit missing from a hand, a count like <b><span data-sq-ex></span></b> is how many of that suit a hand holds, and <b>Tricks</b> is how many tricks a player wins. Outlined starter cards are given.',
+    'Clues: a crown in the grid marks the player who won that trick, <b>Won w/</b> names the rank or suit of a trick’s winning card, <b>Void</b> is a suit missing from a hand, a count like <b><span data-sq-ex></span></b> is how many of that suit a hand holds, and <b>Tricks</b> is how many tricks a player wins. Outlined starter cards are given.',
+    'Doe level (5×5): the <span data-sq-d></span> replaces the 9 of <span data-sq-t></span>. It has no suit and never wins. Any player may play it on any trick, even one who holds the led suit, so playing it shows no void. If it is led, the next player sets the led suit and plays freely. It does not count toward a Void or a suit count.',
     'To solve the puzzle, tap a square in the grid, then select a card from the deck. Turn on Notes to pencil in candidates.'
   ],
   buttons:[['undo','Undo'],['clear','Clear'],['hint','Hint']],
-  levels:[{name:'4×4',n:4},{name:'5×5',n:5}],
-  daily:()=>PZ.playDate().getDay()%6===0?1:0,
+  levels:Core.LEVELS,
+  daily:()=>Core.levelForDay(PZ.dayNum(PZ.playDate())),
   intro:'Every puzzle has exactly one solution. Outlined squares are given.',
-  keys:'<kbd>←↑↓→</kbd> move · <kbd>1</kbd>–<kbd>4</kbd> suit (<span data-sq-all></span>) then <kbd>J Q K A</kbd> card (<kbd>9</kbd> <kbd>0</kbd> in 5×5, <kbd>*</kbd> <span data-sq-jn></span>) · <kbd>N</kbd> notes · <kbd>⌫</kbd> erase',
+  keys:'<kbd>←↑↓→</kbd> move · <kbd>1</kbd>–<kbd>4</kbd> suit (<span data-sq-all></span>) then <kbd>J Q K A</kbd> card (<kbd>9</kbd> <kbd>0</kbd> in 5×5, <kbd>*</kbd> <span data-sq-jn></span><span data-sq-doekey></span>) · <kbd>N</kbd> notes · <kbd>⌫</kbd> erase',
   print:()=>printIt(),
   make:squirrelMake,
-  rate:p=>p.d,
+  rate:p=>p?p.diff:0,
   use:p=>useP(p),
-  start:(lvl,r)=>useP(squirrelMake(lvl,r,1))
+  start:(lvl,r)=>useP(squirrelMake(lvl,r,1)),
+  savedDaily:{
+    get:(day,lv,seed)=>{const e=seed===SquirrelDaily.seedFor(day)&&SquirrelDaily.get(day);return e&&e.v===Core.VER?Core.unpack(e.p,lv):null},
+    build:async(day,lv,seed)=>{if(seed!==SquirrelDaily.seedFor(day))return null;
+      SquirrelDaily.drop(day);/* get() just failed: a stale or damaged copy must not be kept */
+      const e=await SquirrelDaily.ensure(day);return e&&e.v===Core.VER?Core.unpack(e.p,lv):null}
+  }
 });
+setTimeout(()=>SquirrelDaily.warm([SquirrelDaily.tomorrow()]),1500);
 $('optStd').checked=OPT.std;
 $('optStd').onchange=e=>{OPT.std=e.target.checked;PZ.save('squirrel-tricks-opts',OPT);render()};
 function syncSuitUI(){
@@ -594,8 +207,10 @@ function syncSuitUI(){
   document.querySelectorAll('[data-sq-all]').forEach(el=>{el.innerHTML=all});
   document.querySelectorAll('[data-sq-j]').forEach(el=>{el.innerHTML=j});
   document.querySelectorAll('[data-sq-jn]').forEach(el=>{el.textContent=jn});
+  document.querySelectorAll('[data-sq-d]').forEach(el=>{el.innerHTML=OPT.std?'🃏−':`<span class="trump-b">${doeHtml('')} Doe</span>`});
+  document.querySelectorAll('[data-sq-doekey]').forEach(el=>{el.innerHTML=P&&P.D.doe>=0?' · <kbd>D</kbd> doe':''});
 }
-function useP(p){P=p;board=Array.from({length:P.n},(_,r)=>Array.from({length:P.n},(__,c)=>P.clues.starters.get(r*P.n+c)??-1));
+function useP(p){if(!p){C.say('No puzzle could be built. Choose New puzzle to try again.');return}P=p;board=Array.from({length:P.n},(_,r)=>Array.from({length:P.n},(__,c)=>P.clues.starters.get(r*P.n+c)??-1));
     notes=Array.from({length:P.n},()=>Array.from({length:P.n},()=>new Set()));hist=[];redo=[];pendingSuit=-1;clearMarks();
     sel=[0,0];outer:for(let r=0;r<P.n;r++)for(let c=0;c<P.n;c++)if(board[r][c]<0){sel=[r,c];break outer}
     render()}
@@ -611,7 +226,9 @@ function render(){
   $('sqWrap').classList.toggle('sq-custom',!OPT.std);
   syncSuitUI();
   const D=P.D,n=P.n,{starters,rowWinners,rowWinRank,rowWinSuit,colSuits,colTricks}=P.clues;
-  $('meta').innerHTML=`<span>Trump: <b class="trump-b">${OPT.std?'♠ Spades':suitHtml(0)+' Squirrel'}</b></span><span>Ranks: <b>${D.ranks.slice().reverse().join(' &gt; ')}</b></span>`+(n===5?`<span><b class="trump-b">${OPT.std?'🃏+':buckHtml('')+' Buck'}</b> is the highest <span class="trump-b">${suitHtml(0)}</span></span>`:'');
+  /* the row clue column only exists when some trick has a partial clue (Won w/ rank or suit): winners are shown as crowns in the grid */
+  const hasRow=rowWinRank.some(x=>x!=null)||rowWinSuit.some(x=>x!=null);
+  $('meta').innerHTML=`<span>Trump: <b class="trump-b">${OPT.std?'♠ Spades':suitHtml(0)+' Squirrel'}</b></span><span>Ranks: <b>${D.ranks.slice().reverse().join(' &gt; ')}</b></span>`+(n===5?`<span><b class="trump-b">${OPT.std?'🃏+':buckHtml('')+' Buck'}</b> is the highest <span class="trump-b">${suitHtml(0)}</span></span>`:'')+(D.doe>=0?`<span><b class="trump-b">${OPT.std?'🃏−':doeHtml('')+' Doe'}</b> has no suit and never wins</span>`:'');
 
   /* the lead of each trick, as far as the clues and the board reveal it (never from the hidden answer) */
   const knownLead=Array(n).fill(-1);knownLead[0]=0;
@@ -623,7 +240,7 @@ function render(){
   for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(board[r][c]>=0)usedAt.set(board[r][c],[r,c]);
 
   const h=[];
-  h.push(`<div class="th"></div>`+PLAYERS.slice(0,n).map(p=>`<div class="th"><b>${p}</b></div>`).join('')+`<div class="th">Row clue</div>`);
+  h.push(`<div class="th"></div>`+PLAYERS.slice(0,n).map(p=>`<div class="th"><b>${p}</b></div>`).join('')+(hasRow?`<div class="th">Row clue</div>`:''));
   for(let r=0;r<n;r++){
     h.push(`<div class="rl">T${r+1}</div>`);
     const L=knownLead[r],rowFull=board[r].every(v=>v>=0),rowW=(rowFull&&L>=0)?trickWinner(D,board[r],L):-1;
@@ -632,24 +249,26 @@ function render(){
       const v=board[r][c],idx=r*n+c,giv=starters.has(idx);
       let inner='';
       if(v>=0){
-        const jok=v===D.joker;
-        inner=`<div class="cardface${isRed(v)?' red':''}${jok?' joker':''}">${jok?(OPT.std?'<span class="r">🃏+</span>':buckHtml()):`<span class="r">${D.ranks[rankOf(D,v)]}</span><span class="s">${suitHtml(suitOf(D,v))}</span>`}</div>`;
+        const jok=isSpecial(D,v),doe=v===D.doe;
+        inner=`<div class="cardface${isRed(v)?' red':''}${jok?' joker':''}${doe?' doe':''}">${doe?(OPT.std?'<span class="r">🃏−</span>':doeHtml()):jok?(OPT.std?'<span class="r">🃏+</span>':buckHtml()):`<span class="r">${D.ranks[rankOf(D,v)]}</span><span class="s">${suitHtml(suitOf(D,v))}</span>`}</div>`;
       }else if(notes[r][c].size){
-        inner=`<div class="cnotes">${[...notes[r][c]].sort((a,b)=>a-b).map(id=>`<i class="${id===D.joker?'joker':isRed(id)?'red':''}">${cardHtml(D,id)}</i>`).join('')}</div>`;
+        inner=`<div class="cnotes">${[...notes[r][c]].sort((a,b)=>a-b).map(id=>`<i class="${id===D.doe?'joker doe':id===D.joker?'joker':isRed(id)?'red':''}">${cardHtml(D,id)}</i>`).join('')}</div>`;
       }
-      const cls=['tcell',L===c&&'lead',rw===c&&'sq-win',giv&&'given',sel[0]===r&&sel[1]===c&&'sel',bad.has(idx)&&'bad',hlR.has(idx)&&'hr',hlT.has(idx)&&'ht'].filter(Boolean).join(' ');
-      h.push(`<button type="button" class="${cls}" data-r="${r}" data-c="${c}" aria-label="Trick ${r+1} Player ${PLAYERS[c]} ${v>=0?cardStr(D,v):'empty'}${L===c?', leads':''}${rw===c?', wins':''}">${L===c?'<span class="lead-tag">1st</span>':''}${rw===c?'<svg class="win-crown" viewBox="0 0 24 24" aria-hidden="true"><use href="#sq-crown"/></svg>':''}${inner}</button>`);
+      const wrongWin=rowFull&&rowWinners[r]!=null&&rowW!==rowWinners[r];
+      const cls=['tcell',L===c&&'lead',rw===c&&'sq-win',rw===c&&wrongWin&&'winbad',giv&&'given',sel[0]===r&&sel[1]===c&&'sel',bad.has(idx)&&'bad',hlR.has(idx)&&'hr',hlT.has(idx)&&'ht'].filter(Boolean).join(' ');
+      h.push(`<button type="button" class="${cls}" data-r="${r}" data-c="${c}" aria-label="Trick ${r+1} Player ${PLAYERS[c]} ${v>=0?cardStr(D,v):'empty'}${L===c?', leads':''}${rw===c?', wins':''}">${L===c?'<span class="lead-tag">1st</span>':''}${rw===c?`<svg class="win-crown${rowWinners[r]==null?' drv':''}" viewBox="0 0 24 24" aria-hidden="true"><use href="#sq-crown"/></svg>`:''}${inner}</button>`);
     }
-    const parts=[];
-    if(rowWinners[r]!=null)parts.push(`Win: ${PLAYERS[rowWinners[r]]}`);
-    if(rowWinRank[r]!=null)parts.push(`Won w/ ${D.ranks[rowWinRank[r]]}`);
-    if(rowWinSuit[r]!=null)parts.push(`Won w/ ${suitHtml(rowWinSuit[r],true)}`);
-    let rCls='';
-    if(rowFull&&L>=0){
-      const wc=board[r][rowW];
-      rCls=(rowWinners[r]==null||rowW===rowWinners[r])&&(rowWinRank[r]==null||rankOf(D,wc)===rowWinRank[r])&&(rowWinSuit[r]==null||suitOf(D,wc)===rowWinSuit[r])?' ok':' bad';
+    if(hasRow){
+      const parts=[];
+      if(rowWinRank[r]!=null)parts.push(`Won w/ ${D.ranks[rowWinRank[r]]}`);
+      if(rowWinSuit[r]!=null)parts.push(`Won w/ ${suitHtml(rowWinSuit[r],true)}`);
+      let rCls='';
+      if(rowFull&&L>=0){
+        const wc=board[r][rowW];
+        rCls=(rowWinRank[r]==null||rankOf(D,wc)===rowWinRank[r])&&(rowWinSuit[r]==null||suitOf(D,wc)===rowWinSuit[r])?(parts.length?' ok':''):' bad';
+      }
+      h.push(parts.length?`<div class="rclue${rCls}"><span>${parts.join(' · ')}</span></div>`:'<div></div>');
     }
-    h.push(`<div class="rclue${rCls}"><span>${parts.length?parts.join(' · '):'—'}</span></div>`);
   }
   h.push(`<div class="rl" style="align-items:start;padding-top:6px">Hand<br>clues</div>`);
   for(let c=0;c<n;c++){
@@ -678,8 +297,8 @@ function render(){
     }
     h.push(`<div class="cclue">${pills||'<span class="pill">—</span>'}</div>`);
   }
-  h.push(`<div></div>`);
-  const g=document.createElement('div');g.className='sqgrid';g.style.gridTemplateColumns=`auto repeat(${n},minmax(0,1fr)) auto`;g.innerHTML=h.join('');
+  if(hasRow)h.push(`<div></div>`);
+  const g=document.createElement('div');g.className='sqgrid';g.style.gridTemplateColumns=`auto repeat(${n},minmax(0,1fr))${hasRow?' auto':''}`;g.innerHTML=h.join('');
   const host=$('sq');host.innerHTML='';host.appendChild(g);
 
   /* deck picker */
@@ -688,10 +307,13 @@ function render(){
     dh.push(`<div class="drow"><button type="button" class="dsuit${s===1||s===2?' red':''}" data-suit="${s}" aria-label="${notesMode?'Toggle all '+suitTitle(s)+' notes':'Suit '+suitTitle(s)}" title="${notesMode?'Toggle all '+suitTitle(s)+' notes':'Suit '+suitTitle(s)}">${suitHtml(s)}</button>`);
     for(let rk=0;rk<D.R;rk++){
       const id=s*D.R+rk,where=usedAt.get(id);
+      if(id===D.doe)continue;/* the Doe replaces 9 of the trump suit */
       dh.push(`<button type="button" class="dcard${s===1||s===2?' red':''}${where?' used':''}${cur.has(id)?' in-note':''}" data-card="${id}" aria-label="${cardStr(D,id)}${where?', placed':''}">${D.ranks[rk]}${where?`<sub>${PLAYERS[where[1]]}</sub>`:''}</button>`);
     }
     if(s===0&&D.joker>=0){const where=usedAt.get(D.joker),jLbl=OPT.std?'High joker':'Buck';
       dh.push(`<button type="button" class="dcard joker${where?' used':''}${cur.has(D.joker)?' in-note':''}" data-card="${D.joker}" aria-label="${jLbl}${where?', placed':''}" title="${jLbl}">${OPT.std?'🃏+':buckHtml('buck-btn-ico')}${where?`<sub>${PLAYERS[where[1]]}</sub>`:''}</button>`)}
+    if(s===0&&D.doe>=0){const where=usedAt.get(D.doe),dLbl=OPT.std?'Doe (low joker)':'Doe';
+      dh.push(`<button type="button" class="dcard joker doe${where?' used':''}${cur.has(D.doe)?' in-note':''}" data-card="${D.doe}" aria-label="${dLbl}${where?', placed':''}" title="${dLbl}">${OPT.std?'🃏−':doeHtml('buck-btn-ico')}${where?`<sub>${PLAYERS[where[1]]}</sub>`:''}</button>`)}
     dh.push('</div>');
   }
   $('deckGrid').innerHTML=dh.join('');
@@ -739,7 +361,7 @@ $('deckGrid').addEventListener('click',e=>{
     const [r,c]=sel,s=+sb.dataset.suit,D=P.D;
     if(P.clues.starters.has(r*P.n+c)||board[r][c]>=0)return;
     const used=new Set(board.flat().filter(v=>v>=0)),ids=[];
-    for(let rk=0;rk<D.R;rk++){const id=s*D.R+rk;if(!used.has(id))ids.push(id)}
+    for(let rk=0;rk<D.R;rk++){const id=s*D.R+rk;if(id!==D.doe&&!used.has(id))ids.push(id)}
     if(s===0&&D.joker>=0&&!used.has(D.joker))ids.push(D.joker);
     if(!ids.length)return;
     rec();clearMarks();C.touch();
@@ -770,7 +392,7 @@ $('check').onclick=()=>{
 };
 $('hint').onclick=()=>{
   if(C.locked())return;
-  const st=computeStep(P,board);if(!st)return;
+  const st=Core.squirrelStep(P,board,id=>cardStr(P.D,id));if(!st)return;
   const n=P.n;
   rec();clearMarks();
   if(st.kind==='clearWrong'){
@@ -796,9 +418,10 @@ document.addEventListener('keydown',e=>{
   if(k==='n'){e.preventDefault();$('notesBtn').click();return}
   if(k>='1'&&k<='4'){pendingSuit=+k-1;C.say(`Suit ${suitTitle(pendingSuit)} selected. Press a rank (${P.D.ranks.map(x=>x==='10'?'0':x).join(' ')}).`);return}
   if(k==='*'&&P.D.joker>=0){e.preventDefault();pendingSuit=-1;placeCard(P.D.joker);return}
+  if(k==='d'&&P.D.doe>=0){e.preventDefault();pendingSuit=-1;placeCard(P.D.doe);return}
   if(pendingSuit>=0){
     const map=n===4?{j:0,q:1,k:2,a:3}:{'9':0,'0':1,t:1,j:2,q:3,k:4,a:5};
-    if(map[k]!==undefined){e.preventDefault();const id=pendingSuit*P.D.R+map[k];pendingSuit=-1;placeCard(id)}
+    if(map[k]!==undefined){e.preventDefault();const id=pendingSuit*P.D.R+map[k];pendingSuit=-1;if(id===P.D.doe){C.say('The 9 of the trump suit is the Doe in this level: press D.');return}placeCard(id)}
   }
 });
 
@@ -818,6 +441,7 @@ function printIt(){
       if(v!==undefined){
         b+=`<rect x="${x+.7}" y="${y+.7}" width="${S-1.4}" height="${S-1.4}" rx="1.2" fill="#e6e6e6"/>`;
         if(v===D.joker)b+=OPT.std?PZ.prText(x+S/2,y+S/2+.2,'Jkr+',{sz:3.6,w:800}):prPath(x+S/2,y+S/2,7.4,BUCK_PATH);
+        else if(v===D.doe)b+=OPT.std?PZ.prText(x+S/2,y+S/2+.2,'Jkr−',{sz:3.6,w:800}):prPath(x+S/2,y+S/2,7.4,DOE_PATH);
         else if(OPT.std)b+=PZ.prText(x+S/2,y+S/2+.2,D.ranks[rankOf(D,v)]+SUITS[suitOf(D,v)],{sz:4.8,w:800});
         else{const rk=D.ranks[rankOf(D,v)],w2=rk.length>1;b+=PZ.prText(x+(w2?3.1:3.3),y+S/2+.2,rk,{sz:w2?3.2:3.7,w:800})+prSuit(x+(w2?7.4:6.9),y+S/2-.1,3.6,suitOf(D,v))}
       }
@@ -859,8 +483,9 @@ function printIt(){
   const trumpLabel=OPT.std?'♠':SUIT_NAMES[0],jLabel=OPT.std?'Jkr+':`${bInline} Buck`;
   const rules=['Columns are players and rows are tricks, played top to bottom. Every card appears once. Write the card played in each empty square; grey squares are given.',
     'Player A leads trick 1, then each trick’s winner leads the next (L marks a known lead). A player holding the led suit must follow it; only a player with none left may play anything else.',
-    `${trumpLabel} is trump and beats every other suit; otherwise the highest card of the led suit wins${n===5?`, and ${jLabel} is the highest trump (it counts as a ${trumpLabel})`:''}. Void = suits missing from that hand, 2 ${trumpLabel} = cards of that suit held, Won = tricks won.`];
-  return {svg:PZ.prSvg(ox+n*S+cw,oy+n*S+22,b),foot:`<b>Ranks, high to low:</b> ${D.ranks.slice().reverse().join(' ')} · <b>Trump:</b> ${tInline}${OPT.std?'':' '+SUIT_NAMES[0]}${n===5?(OPT.std?' · <b>Jkr+</b> = high joker':` · ${bInline} <b>Buck</b> = highest ${tInline}`):''}`,rules};
+    `${trumpLabel} is trump and beats every other suit; otherwise the highest card of the led suit wins${n===5?`, and ${jLabel} is the highest trump (it counts as a ${trumpLabel})`:''}. Void = suits missing from that hand, 2 ${trumpLabel} = cards of that suit held, Won = tricks won.`,
+    ...(D.doe>=0?['The Doe has no suit and never wins. Any player may play it on any trick, even holding the led suit, so it shows no void. If it is led, the next player sets the led suit and plays freely. It is not counted in Void or suit counts.']:[])];
+  return {svg:PZ.prSvg(ox+n*S+cw,oy+n*S+22,b),foot:`<b>Ranks, high to low:</b> ${D.ranks.slice().reverse().join(' ')} · <b>Trump:</b> ${tInline}${OPT.std?'':' '+SUIT_NAMES[0]}${n===5?(OPT.std?' · <b>Jkr+</b> = high joker':` · ${bInline} <b>Buck</b> = highest ${tInline}`):''}${D.doe>=0?(OPT.std?' · <b>Jkr−</b> = Doe':` · <b>Doe</b> = no suit, never wins`):''}`,rules};
 }
 C.begin();
 }
