@@ -62,8 +62,8 @@ window.PZ=(()=>{
      Difficulty letters: S Stroll, W Walk, J Jog. Base 32 without I, O, 0 or 1 so codes read aloud cleanly. ---- */
   const B32='23456789ABCDEFGHJKLMNPQRSTUVWXYZ',SEEDS=32**5;
   const DIFF=['Stroll','Walk','Jog'],DL='SWJ';
-  const TAG={lanterns:'LANTERN','path':'PATH','flower-patch':'FLOWER','acorn-stash':'ACORN','word-garden':'GARDEN','number-playground':'NUMBER','water-works':'WATER','pigeon-plotter':'PIGEON','pond-boats':'POND','squirrel-tricks':'SQUIRREL','pollinator-parade':'PARADE'};
-  const PAGE={lanterns:'lanterns.html','path':'path.html','flower-patch':'flower-patch.html','acorn-stash':'acorn-stash.html','word-garden':'word-garden.html','number-playground':'number-playground.html','water-works':'water-works.html','pigeon-plotter':'pigeon-plotter.html','pond-boats':'pond-boats.html','squirrel-tricks':'squirrel-tricks.html','pollinator-parade':'pollinator-parade.html'};
+  const TAG={lanterns:'LANTERN','path':'PATH','flower-patch':'FLOWER','acorn-stash':'ACORN','word-garden':'GARDEN','number-playground':'NUMBER','water-works':'WATER','pigeon-plotter':'PIGEON','pond-boats':'POND','squirrel-tricks':'SQUIRREL','pollinator-parade':'PARADE','lilypad-landing':'LILYPAD'};
+  const PAGE={lanterns:'lanterns.html','path':'path.html','flower-patch':'flower-patch.html','acorn-stash':'acorn-stash.html','word-garden':'word-garden.html','number-playground':'number-playground.html','water-works':'water-works.html','pigeon-plotter':'pigeon-plotter.html','pond-boats':'pond-boats.html','squirrel-tricks':'squirrel-tricks.html','pollinator-parade':'pollinator-parade.html','lilypad-landing':'lilypad-landing.html'};
   const keyOf=tag=>Object.keys(TAG).find(k=>TAG[k]===tag);
   const check=(tag,mid,body)=>{let h=7;for(const c of tag+mid+body)h=(h*31+c.charCodeAt(0))%1000003;return B32[h%32]};
   /* d: 0..2 difficulty, or null for a game without ratings */
