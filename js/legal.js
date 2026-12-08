@@ -1,4 +1,4 @@
-/* Privacy and Acknowledgements for every page: a small footer, two modal dialogs and a "Delete saved data" button.
+/* Privacy, Acknowledgements and Changelog for every page: a small footer, modal dialogs and a "Delete saved data" button.
    Self-contained: injects its own CSS and markup. Edit the text and constants below, nothing else needs to change. */
 (()=>{
   const UPDATED='2026-12-03';
@@ -113,6 +113,29 @@ html.day .pz-dlg footer button.pz-danger{border-color:#c92a2a;color:#a81c1c}
 <p>Depending on the jurisdiction, you may have the right to access, rectify, or erase your personal data, the right to restrict or object to processing, the right to withdraw consent, and the right to file a complaint with the relevant authorities. Since Puzzle Park does not store any of your data remotely, you are in full control of deleting the localStorage data with the <strong>Delete saved data</strong> button below. For requests regarding technical logs, you may contact ${HOST} (or Google, for font requests) for additional information.</p>`;
 
   const ACK=`
+<h3>Puzzle inspirations</h3>
+<p>These games draw on the following puzzle mechanics and visual traditions:</p>
+<ul>
+<li><strong>Lanterns</strong> — the Star Battle genre, including <a href="https://krazydad.com/daily/starbattle/" target="_blank" rel="noopener noreferrer">Star Battle puzzles by Jim Bumgardner</a> and <a href="https://www.linkedin.com/games/queens/" target="_blank" rel="noopener noreferrer">Queens from LinkedIn</a>.</li>
+<li><strong>Path</strong> — <a href="https://www.linkedin.com/games/zip/" target="_blank" rel="noopener noreferrer">Zip from LinkedIn</a> and the broader genre of numbered path puzzles.</li>
+<li><strong>Flower Patch</strong> — the Shikaku genre and <a href="https://www.linkedin.com/games/patches/" target="_blank" rel="noopener noreferrer">Patches from LinkedIn</a>.</li>
+<li><strong>Acorn Stash</strong> — <a href="https://www.linkedin.com/games/sumbreak/" target="_blank" rel="noopener noreferrer">Sumbreak from LinkedIn</a>.</li>
+<li><strong>Word Garden</strong> — <a href="https://www.linkedin.com/games/wend/" target="_blank" rel="noopener noreferrer">Wend from LinkedIn</a> and <a href="https://www.nytimes.com/games/strands" target="_blank" rel="noopener noreferrer">Strands from The New York Times</a>.</li>
+<li><strong>Number Playground</strong> — a 6×6 Sudoku variant.</li>
+<li><strong>Water Works</strong> — <a href="https://krazydad.com/tracks/" target="_blank" rel="noopener noreferrer">Train Tracks puzzles by Jim Bumgardner</a>, with visual inspiration from Pipe Mania games bundled with mobile phones in the 2000s.</li>
+<li><strong>Pigeon Plotter</strong> — Minesweeper Sudoku and <a href="https://krazydad.com/limesudoku/" target="_blank" rel="noopener noreferrer">Lime Sudoku puzzles by Jim Bumgardner</a>.</li>
+<li><strong>Pond Boats</strong> — a Solitaire Battleship puzzle inspired by <a href="https://krazydad.com/battleships/" target="_blank" rel="noopener noreferrer">Battleships puzzles by Jim Bumgardner</a>.</li>
+</ul>
+
+
+<p>These original puzzles were designed by Caleb G. Hall:</p>
+<ul>
+<li><strong>Squirrel Tricks</strong> — based on trick-taking card-game rules and related to find-the-missing-card Bridge problems and logic-grid puzzles.</li>
+<li><strong>Pollinator Parade</strong> — combines mechanics from Hexagonal Sudoku and Reiner Knizia’s <a href="https://boardgamegeek.com/boardgame/401216/cascadero" target="_blank" rel="noopener noreferrer">Cascadero</a>.</li>
+<li><strong>Lilypad Landing</strong> — a solitaire reimagining of the pen-and-paper game <a href="https://boardgamegeek.com/boardgame/18481/racetrack" target="_blank" rel="noopener noreferrer">Racetrack</a>, set on the Puzzle Park grounds.</li>
+</ul>
+<p>Puzzle Park is a project by Caleb G. Hall. Its implementations, puzzle content, clues, text, artwork and code are original; the mechanics and visual inspirations are credited above. Puzzle Park is an independent project and is not affiliated with, sponsored by, or endorsed by the creators or publishers of the games referenced above.</p>
+
 <h3>Typefaces</h3>
 <table>
 <tr><th>Font</th><th>Use</th><th>License</th></tr>
@@ -120,9 +143,6 @@ html.day .pz-dlg footer button.pz-danger{border-color:#c92a2a;color:#a81c1c}
 <tr><td>Figtree</td><td>Text and numbers</td><td>SIL Open Font License 1.1</td></tr>
 </table>
 <p>Both are served by Google Fonts and used unaltered.</p>
-
-<h3>The puzzles</h3>
-<p>Puzzle Park is plain HTML, CSS and JavaScript with no build step and no third-party code libraries. The puzzle generators, solvers, hint logic, drawings and interface are original to this project. The games are inspired by the daily puzzle games on LinkedIn and by the puzzles of Krazydad (krazydad.com), and they build on classic pencil-puzzle ideas such as sudoku, rectangle division and hidden-fleet puzzles. Only the general ideas are shared: no puzzles, text, artwork or code were copied from any of them. Puzzle Park is an independent project and is not affiliated with, sponsored by or endorsed by LinkedIn, Krazydad or any other maker of similar puzzles. All product names belong to their owners.</p>
 
 <h3>Word list</h3>
 <p>Word Garden checks each garden against a list of common English words, so that it avoids gardens hiding look-alike words. The list is SCOWL (Spell Checker Oriented Word Lists) by Kevin Atkinson and contributors, size 60, US spelling, used under its permissive license: <a href="http://wordlist.aspell.net/" target="_blank" rel="noopener noreferrer">wordlist.aspell.net</a>. The words in the games themselves were chosen for this project.</p>
@@ -184,6 +204,57 @@ html.day .pz-dlg footer button.pz-danger{border-color:#c92a2a;color:#a81c1c}
     return d;
   };
 
+  const renderChangelog=(body,markdown)=>{
+    const content=document.createDocumentFragment();
+    let list=null,lastItem=null;
+    for(const line of markdown.split(/\r?\n/)){
+      if(!line.trim()){list=null;lastItem=null;continue}
+      const heading=/^(#{1,3})\s+(.+)$/.exec(line);
+      if(heading){
+        list=null;lastItem=null;
+        if(heading[1].length===1)continue;
+        const h=document.createElement(heading[1].length===2?'h3':'h4');
+        h.textContent=heading[2];
+        content.append(h);
+        continue;
+      }
+      const item=/^\s*-\s+(.*)$/.exec(line);
+      if(item){
+        if(!list){list=document.createElement('ul');content.append(list)}
+        lastItem=document.createElement('li');
+        lastItem.textContent=item[1];
+        list.append(lastItem);
+        continue;
+      }
+      if(lastItem&&/^\s{2,}\S/.test(line)){
+        lastItem.append(document.createTextNode(' '+line.trim()));
+        continue;
+      }
+      list=null;lastItem=null;
+      const p=document.createElement('p');
+      p.textContent=line;
+      content.append(p);
+    }
+    body.replaceChildren(content);
+  };
+  let changelogLoaded=false,changelogLoading=false;
+  const loadChangelog=async body=>{
+    if(changelogLoaded||changelogLoading)return;
+    changelogLoading=true;
+    body.textContent='Loading changelog…';
+    try{
+      const response=await fetch(new URL('CHANGELOG.md',location.href));
+      if(!response.ok)throw new Error(`Changelog request failed (${response.status})`);
+      renderChangelog(body,await response.text());
+      changelogLoaded=true;
+    }catch(err){
+      console.error('Unable to load changelog',err);
+      body.textContent='The changelog could not be loaded. Please try again.';
+    }finally{
+      changelogLoading=false;
+    }
+  };
+
   const build=()=>{
     if(document.querySelector('.pz-legal'))return;
     const st=el(`<style>${css}</style>`);document.head.appendChild(st);
@@ -206,10 +277,12 @@ html.day .pz-dlg footer button.pz-danger{border-color:#c92a2a;color:#a81c1c}
     priv.addEventListener('close',disarm);
 
     const ack=dialog('pz-ack','Acknowledgements','Fonts, ideas and artwork',ACK);
+    const changelog=dialog('pz-changelog','Changelog','Recent updates','<p>Loading changelog…</p>');
 
     const foot=el(`<footer class="pz-legal" aria-label="Site information">
       <button type="button" data-open="pz-privacy">Privacy</button>
       <button type="button" data-open="pz-ack">Acknowledgements</button>
+      <a href="CHANGELOG.md" data-open="pz-changelog">Changelog</a>
       <a href="new-puzzles.html">Test puzzles</a>
       ${REPO?'<a id="pz-report" href="#" target="_blank" rel="noopener noreferrer">Report a problem</a>':''}
     </footer>`);
@@ -218,10 +291,12 @@ html.day .pz-dlg footer button.pz-danger{border-color:#c92a2a;color:#a81c1c}
     if(rep){const upd=()=>{rep.href=reportURL()};['pointerdown','pointerenter','focus','touchstart','click'].forEach(ev=>rep.addEventListener(ev,upd));upd()}
     foot.addEventListener('click',e=>{
       const b=e.target.closest('[data-open]');if(!b)return;
+      e.preventDefault();
       const d=document.getElementById(b.dataset.open);pauseGame();d.showModal();
       const body=d.querySelector('.pz-body');if(body)body.scrollTop=0;
+      if(d===changelog)loadChangelog(body);
     });
-    document.body.append(foot,priv,ack);
+    document.body.append(foot,priv,ack,changelog);
   };
 
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',build);else build();
