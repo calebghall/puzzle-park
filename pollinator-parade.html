@@ -15,20 +15,22 @@
 <style>
 :root {
   --cell-lock: #352c63;
-  --sight-fill: #323c73;
+  --sight-fill: #274a8e;
+  --sight-lock: #2f3a8c;
   --cell-active: #3a3042;
   --cell-conflict: #552b35;
-  --sight-stroke: #6882d6;
+  --sight-stroke: #7aa4ff;
   --chain-glow: rgba(255, 195, 90, 0.4);
   --chain-core: #ffc35a;
   --pill-bg: #1b1636;
 }
 html.day {
   --cell-lock: #ebe3d1;
-  --sight-fill: #e3f0fb;
+  --sight-fill: #cce3fa;
+  --sight-lock: #bcd0ee;
   --cell-active: #f0e5d3;
   --cell-conflict: #f5d6d6;
-  --sight-stroke: #5b8ec7;
+  --sight-stroke: #3474bd;
   --chain-glow: rgba(229, 150, 25, 0.35);
   --chain-core: #d97706;
   --pill-bg: #fffdf8;
@@ -317,55 +319,338 @@ function solveHex(grid, playableList, peers, maxD, givens, bedRules, limit = 2) 
   return sols;
 }
 
-function paradeStep(p, vals) {
-  const options = [];
+// =========================================================================
+// HUMAN-BOUNDED SOLVER
+// Tier 1 naked single · 2 hidden single (full lines only) · 3 naked pair/triple
+// Tier 4 flower-bed feasibility · 5 one-step forcing (propagates tiers 1-3 only)
+// Every deduction is sound, so a walk that fills the board proves the answer is
+// unique; solveHex is kept for tests and sanity checks, never for rating or hints.
+// =========================================================================
+const POP = m => { let c = 0; while (m) { m &= m - 1; c++; } return c; };
+const DIG = m => 31 - Math.clz32(m); // digit of a single-bit mask
+
+function hexName(R, c) {
+  const row = String.fromCharCode(65 + c.r + R);
+  const col = c.q - Math.max(-R, -R - c.r) + 1;
+  return `${row}${col}`;
+}
+
+function initHuman(p) {
+  const N = p.grid.cells.length;
+  const isPlay = new Uint8Array(N);
+  p.playable.forEach(id => { isPlay[id] = 1; });
+  const ruleIdx = new Map(p.bedRules.map((r, i) => [r.bedId, i]));
+  const adjMask = new Int32Array(N);
+  p.playable.forEach(id => {
+    p.grid.cells[id].neighbors.forEach(nid => {
+      if (!isPlay[nid] && ruleIdx.has(nid)) adjMask[id] |= 1 << ruleIdx.get(nid);
+    });
+  });
+  p.isPlay = isPlay;
+  p.adjMask = adjMask;
+  p.fullLines = p.lines.filter(l => l.length === p.maxD);
+  p.scratch = {
+    comp: new Int8Array(N * 8),
+    queue: new Int16Array(N * 8),
+    stamp: new Int32Array(N),
+    cmax: new Int8Array(N),
+    tc: new Int32Array(N),
+    minE: new Int32Array(4),
+    stampN: 0
+  };
+}
+
+function newState(p, assigned) {
+  const N = p.grid.cells.length;
+  const st = { cands: new Int32Array(N), vals: new Int8Array(N), contra: false };
+  const full = (1 << (p.maxD + 1)) - 2;
+  p.playable.forEach(id => { st.cands[id] = full; });
+  for (const [id, d] of assigned) {
+    if (d == null) continue;
+    if (!placeDigit(p, st, id, d)) { st.contra = true; break; }
+  }
+  return st;
+}
+
+function cloneState(st) {
+  return { cands: st.cands.slice(), vals: st.vals.slice(), contra: st.contra };
+}
+
+function placeDigit(p, st, id, d) {
+  const bit = 1 << d;
+  if (!(st.cands[id] & bit)) return false;
+  st.vals[id] = d;
+  st.cands[id] = bit;
+  for (const q of p.peers[id]) {
+    if (st.vals[q] === d) return false;
+    if (st.vals[q] === 0 && (st.cands[q] & bit)) {
+      st.cands[q] &= ~bit;
+      if (st.cands[q] === 0) return false;
+    }
+  }
+  return true;
+}
+
+function nakedSingle(p, st) {
   for (const id of p.playable) {
-    if (vals[id] != null) continue;
-    const seen = new Set(p.peers[id].map(pid => vals[pid]).filter(v => v != null));
-    const candidates = [];
+    if (st.vals[id] !== 0) continue;
+    const m = st.cands[id];
+    if (m === 0) { st.contra = true; return -1; }
+    if ((m & (m - 1)) === 0) return id;
+  }
+  return -1;
+}
+
+// Only on lines holding exactly maxD cells, where every digit must appear once.
+function hiddenSingle(p, st) {
+  for (const line of p.fullLines) {
     for (let d = 1; d <= p.maxD; d++) {
-      if (!seen.has(d)) candidates.push(d);
-    }
-    if (candidates.length === 1) return { id, d: candidates[0], reason: 'lines' };
-    options.push({ id, candidates });
-  }
-
-  const assigned = new Map(p.givens);
-  for (const id of p.playable) {
-    if (vals[id] != null) assigned.set(id, vals[id]);
-  }
-  options.sort((a, b) => a.candidates.length - b.candidates.length);
-
-  for (const { id, candidates } of options) {
-    let forced = null;
-    let multiple = false;
-    for (const d of candidates) {
-      const trial = new Map(assigned);
-      trial.set(id, d);
-      if (solveHex(p.grid, p.playable, p.peers, p.maxD, trial, p.bedRules, 1).length) {
-        if (forced != null) {
-          multiple = true;
-          break;
-        }
-        forced = d;
+      const bit = 1 << d;
+      let spot = -1, n = 0, placed = false;
+      for (const id of line) {
+        if (st.vals[id] === d) { placed = true; break; }
+        if (st.vals[id] === 0 && (st.cands[id] & bit)) { n++; spot = id; }
       }
+      if (placed) continue;
+      if (n === 0) { st.contra = true; return null; }
+      if (n === 1) return { id: spot, d, line };
     }
-    if (!multiple && forced != null) return { id, d: forced, reason: 'contradiction' };
   }
   return null;
 }
 
-function canSolveParade(p) {
-  const vals = Array(p.grid.cells.length).fill(null);
-  for (const [id, d] of p.givens) vals[id] = d;
-  for (let stepCount = p.givens.size; stepCount < p.playable.length; stepCount++) {
-    const step = paradeStep(p, vals);
-    if (!step) return false;
-    vals[step.id] = step.d;
+// Naked pairs and triples on any line. Applies the first elimination found.
+function nakedSubsets(p, st, log) {
+  const { cands, vals } = st;
+  for (const line of p.lines) {
+    const U = line.filter(id => vals[id] === 0);
+    const n = U.length;
+    if (n < 3) continue;
+    const apply = (set, mask) => {
+      let changed = false;
+      for (const m of U) {
+        if (set.includes(m) || !(cands[m] & mask)) continue;
+        cands[m] &= ~mask;
+        changed = true;
+        if (cands[m] === 0) st.contra = true;
+        if (log) log.set(m, { tier: 3, set, mask, line });
+      }
+      return changed;
+    };
+    for (let i = 0; i < n; i++) {
+      if (POP(cands[U[i]]) > 3) continue;
+      for (let j = i + 1; j < n; j++) {
+        const u2 = cands[U[i]] | cands[U[j]];
+        const k2 = POP(u2);
+        if (k2 < 2) { st.contra = true; return true; }
+        if (k2 === 2 && apply([U[i], U[j]], u2)) return true;
+        if (k2 > 3) continue;
+        for (let k = j + 1; k < n; k++) {
+          const u3 = u2 | cands[U[k]];
+          const k3 = POP(u3);
+          if (k3 < 3) { st.contra = true; return true; }
+          if (k3 === 3 && apply([U[i], U[j], U[k]], u3)) return true;
+        }
+      }
+    }
   }
-  return p.playable.every(id => vals[id] === p.solVals[id]) &&
-    checkBedRules(p.grid, p.playable, vals, p.bedRules);
+  return false;
 }
+
+// Necessary-condition check: can every flower bed still be served by some
+// connected (cell,digit) component of +-1 neighbours? Returns -1 if all beds can,
+// otherwise the index of the first bed that cannot.
+function bedsFeasible(p, cands) {
+  const S = p.scratch, { comp, queue, stamp, cmax } = S;
+  const cells = p.grid.cells, nb = p.bedRules.length;
+  comp.fill(0);
+  let ok = 0;
+  const minE = S.minE;
+  for (const start of p.playable) {
+    for (let d0 = 1; d0 <= p.maxD; d0++) {
+      if (!((cands[start] >> d0) & 1) || comp[start * 8 + d0]) continue;
+      const cur = ++S.stampN;
+      let head = 0, tail = 0, count = 0, sumMax = 0, digMask = 0, adj = 0;
+      minE.fill(99);
+      comp[start * 8 + d0] = 1;
+      queue[tail++] = start * 8 + d0;
+      while (head < tail) {
+        const node = queue[head++], c = node >> 3, d = node & 7;
+        digMask |= 1 << d;
+        adj |= p.adjMask[c];
+        if (stamp[c] !== cur) { stamp[c] = cur; cmax[c] = d; count++; sumMax += d; }
+        else if (d > cmax[c]) { sumMax += d - cmax[c]; cmax[c] = d; }
+        for (const nid of cells[c].neighbors) {
+          if (!p.isPlay[nid]) continue;
+          const m = cands[nid];
+          for (let e = d - 1; e <= d + 1; e += 2) {
+            if (e < 1 || e > p.maxD || !((m >> e) & 1)) continue;
+            const sum = d + e, bm = p.adjMask[c] | p.adjMask[nid];
+            for (let b = 0; b < nb; b++) if ((bm >> b) & 1 && sum < minE[b]) minE[b] = sum;
+            if (!comp[nid * 8 + e]) { comp[nid * 8 + e] = 1; queue[tail++] = nid * 8 + e; }
+          }
+        }
+      }
+      if (count < 2) continue;
+      for (let b = 0; b < nb; b++) {
+        if (!((adj >> b) & 1) || (ok >> b) & 1) continue;
+        const r = p.bedRules[b];
+        let good = false;
+        switch (r.kind) {
+          case 'len': good = count >= r.L; break;
+          case 'sum': good = minE[b] <= r.S && r.S <= sumMax; break;
+          case 'cross': good = POP(adj) >= 2; break;
+          case 'digit': good = !!((digMask >> r.dig) & 1); break;
+          case 'pair': good = !!((digMask >> r.digs[0]) & 1) && !!((digMask >> r.digs[1]) & 1); break;
+        }
+        if (good) ok |= 1 << b;
+      }
+    }
+  }
+  for (let b = 0; b < nb; b++) if (!((ok >> b) & 1)) return b;
+  return -1;
+}
+
+function bedEliminate(p, st, log) {
+  let changed = false;
+  const tc = p.scratch.tc;
+  if (bedsFeasible(p, st.cands) >= 0) { st.contra = true; return true; }
+  for (const id of p.playable) {
+    if (st.vals[id] !== 0) continue;
+    for (let d = 1; d <= p.maxD; d++) {
+      const bit = 1 << d;
+      if (!(st.cands[id] & bit)) continue;
+      tc.set(st.cands);
+      tc[id] = bit;
+      let dead = false;
+      for (const q of p.peers[id]) {
+        if (st.vals[q] === 0 && (tc[q] & bit)) { tc[q] &= ~bit; if (!tc[q]) { dead = true; break; } }
+      }
+      const bad = dead ? -2 : bedsFeasible(p, tc);
+      if (bad === -1) continue;
+      st.cands[id] &= ~bit;
+      changed = true;
+      if (!st.cands[id]) st.contra = true;
+      if (log) log.set(id, { tier: 4, d, bed: bad });
+    }
+    if (changed) return true;
+  }
+  return false;
+}
+
+// Tiers 1-3 to a fixed point on a scratch copy. False = contradiction.
+function propagateBasic(p, st) {
+  for (;;) {
+    if (st.contra) return false;
+    const s = nakedSingle(p, st);
+    if (st.contra) return false;
+    if (s >= 0) { if (!placeDigit(p, st, s, DIG(st.cands[s]))) return false; continue; }
+    const h = hiddenSingle(p, st);
+    if (st.contra) return false;
+    if (h) { if (!placeDigit(p, st, h.id, h.d)) return false; continue; }
+    if (nakedSubsets(p, st)) continue;
+    return !st.contra;
+  }
+}
+
+// One-step forcing on two-candidate hexes.
+function forcing(p, st, log) {
+  for (const id of p.playable) {
+    if (st.vals[id] !== 0 || POP(st.cands[id]) !== 2) continue;
+    for (let d = 1; d <= p.maxD; d++) {
+      if (!((st.cands[id] >> d) & 1)) continue;
+      const t = cloneState(st);
+      if (!placeDigit(p, t, id, d) || !propagateBasic(p, t)) {
+        st.cands[id] &= ~(1 << d);
+        if (log) log.set(id, { tier: 5, d });
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+// Runs the engine. stopAtFirst returns the first placement (for hints);
+// otherwise runs to the end and reports the highest tier needed.
+function runHuman(p, st, cap, stopAtFirst, explain) {
+  const log = explain ? new Map() : null;
+  let maxTier = 0;
+  const finish = () => ({ solved: !st.contra && p.playable.every(id => st.vals[id] !== 0), maxTier, st });
+  for (;;) {
+    if (st.contra) return { solved: false, maxTier, st };
+    const s = nakedSingle(p, st);
+    if (st.contra) return { solved: false, maxTier, st };
+    if (s >= 0) {
+      const d = DIG(st.cands[s]);
+      maxTier = Math.max(maxTier, 1);
+      const why = log && log.get(s);
+      if (!placeDigit(p, st, s, d)) { st.contra = true; continue; }
+      if (stopAtFirst) return { step: { id: s, d, tier: why ? why.tier : 1, why }, maxTier, st };
+      continue;
+    }
+    if (p.playable.every(id => st.vals[id] !== 0)) return finish();
+    if (cap >= 2) {
+      const h = hiddenSingle(p, st);
+      if (st.contra) return { solved: false, maxTier, st };
+      if (h) {
+        maxTier = Math.max(maxTier, 2);
+        if (!placeDigit(p, st, h.id, h.d)) { st.contra = true; continue; }
+        if (stopAtFirst) return { step: { id: h.id, d: h.d, tier: 2, why: { tier: 2, line: h.line } }, maxTier, st };
+        continue;
+      }
+    }
+    if (cap >= 3 && nakedSubsets(p, st, log)) { maxTier = Math.max(maxTier, 3); continue; }
+    if (cap >= 4 && bedEliminate(p, st, log)) { maxTier = Math.max(maxTier, 4); continue; }
+    if (cap >= 5 && forcing(p, st, log)) { maxTier = Math.max(maxTier, 5); continue; }
+    return finish();
+  }
+}
+
+function solveHuman(p, assigned, cap) {
+  const st = newState(p, assigned);
+  return runHuman(p, st, cap, false, false);
+}
+
+function tierToDiff(tier) { return tier <= 3 ? 0 : tier === 4 ? 1 : 2; }
+
+function ruleText(rule) { return rule.desc.replace(/<[^>]*>/g, ''); }
+
+// Next hint from the player's current board. Returns {id,d,tier,msg,reason,target} or null.
+function humanStep(p, vals) {
+  const assigned = [];
+  p.playable.forEach(id => { if (vals[id] != null) assigned.push([id, vals[id]]); });
+  const st = newState(p, assigned);
+  const res = runHuman(p, st, 5, true, true);
+  if (!res.step) return null;
+  const { id, d, tier, why } = res.step;
+  const R = p.r, name = hexName(R, p.grid.cells[id]);
+  const names = ids => ids.map(i => hexName(R, p.grid.cells[i])).join(', ');
+  const digs = m => { const o = []; for (let k = 1; k <= p.maxD; k++) if ((m >> k) & 1) o.push(k); return o.join(' and '); };
+  let msg, reason;
+  const seen = p.peers[id].filter(q => vals[q] != null);
+  if (!why || tier === 1) {
+    msg = `${name} can only be ${d}: every other digit already appears on a line through it.`;
+    reason = seen;
+  } else if (tier === 2) {
+    msg = `On the line from ${hexName(R, p.grid.cells[why.line[0]])} to ${hexName(R, p.grid.cells[why.line[why.line.length - 1]])}, every digit appears once and ${d} fits only in ${name}.`;
+    reason = why.line.filter(q => q !== id);
+  } else if (tier === 3) {
+    msg = `${names(why.set)} can only hold ${digs(why.mask)} between them on one line, so those digits leave the other hexes there. ${name} must be ${d}.`;
+    reason = why.set.concat(why.line.filter(q => vals[q] != null));
+  } else if (tier === 4 && why.bed < 0) {
+    msg = `If ${name} were ${why.d}, another hex on its lines would have no digit left, so ${name} must be ${d}.`;
+    reason = seen;
+  } else if (tier === 4) {
+    const rule = p.bedRules[why.bed >= 0 ? why.bed : 0];
+    msg = `If ${name} were ${why.d}, the ${BED_METAS[rule.code].name} could no longer be pollinated (${ruleText(rule)}). ${name} must be ${d}.`;
+    reason = p.grid.cells[rule.bedId].neighbors.filter(q => p.isPlay[q]);
+  } else {
+    msg = `Trying ${why.d} in ${name} leads to a dead end using only line rules, so ${name} must be ${d}.`;
+    reason = seen;
+  }
+  return { id, d, tier, msg, reason, target: [id] };
+}
+
 
 function generateLatinHex(grid, playableList, peers, maxD, r) {
   for (let t = 0; t < 200; t++) {
@@ -427,6 +712,15 @@ function makeParade(lvl, r, want) {
   const playable = grid.cells.filter(c => !bedByCell.has(c.id)).map(c => c.id);
   const { lines, peers } = getLines(grid.cells, playable);
 
+  // Difficulty is the highest deduction tier a human-style walk needs:
+  // Stroll = tiers 1-3, Walk = tier 4 (flower-bed feasibility), Jog = tier 5 (one-step forcing).
+  const tierCap = want === 0 ? 3 : want === 2 ? 5 : 4;
+  const targetGivens = R === 2
+    ? (want === 0 ? 8 : want === 2 ? 4 : 5)
+    : (want === 0 ? 17 : want === 2 ? 10 : 12);
+  const sortedDigits = t => [...t.digits].sort((a, b) => a - b).join('–');
+
+  let fallback = null;
   for (let attempt = 0; attempt < 80; attempt++) {
     const solVals = generateLatinHex(grid, playable, peers, maxD, r);
     if (!solVals) continue;
@@ -441,19 +735,24 @@ function makeParade(lvl, r, want) {
 
     if ([...touchingByBed.values()].some(ts => ts.length === 0)) continue;
 
-    // Pick crisp, verifiable bed rules derived from the solution
+    // Crisp, verifiable bed rules derived from the solution. Each carries a declarative
+    // spec (kind + parameters) so the human solver can reason about it, not just test it.
     const bedRules = [];
 
-    // Poppy: Length rule
+    // Poppy: Length rule. The solution itself must satisfy it.
     const pTrails = touchingByBed.get('P');
     const pMaxL = Math.max(...pTrails.map(t => t.length));
-    const reqL = Math.max(R === 2 ? 3 : 4, Math.min(pMaxL, R === 2 ? 4 : 5));
+    const minReqL = R === 2 ? 3 : 4;
+    if (pMaxL < minReqL) continue;
+    const reqL = Math.min(pMaxL, R === 2 ? 4 : 5);
     bedRules.push({
       bedId: bedIds.get('P'),
       code: 'P',
+      kind: 'len',
+      L: reqL,
       desc: `Touches a flight trail of <strong>Length ${reqL}+</strong>.`,
       check: (t) => t.length >= reqL,
-      formatTrail: (t) => `[${[...t.digits].join('–')}] (len ${t.length})`
+      formatTrail: (t) => `[${sortedDigits(t)}] (len ${t.length})`
     });
 
     // Bluebell: Sum rule
@@ -463,30 +762,35 @@ function makeParade(lvl, r, want) {
     bedRules.push({
       bedId: bedIds.get('B'),
       code: 'B',
+      kind: 'sum',
+      S: bSum,
       desc: `Touches a flight trail whose digits <strong>sum to ${bSum}</strong>.`,
       check: (t) => t.sum === bSum,
-      formatTrail: (t) => `[${[...t.digits].join('–')}] (sum ${t.sum})`
+      formatTrail: (t) => `[${sortedDigits(t)}] (sum ${t.sum})`
     });
 
-    // Marigold: Cross-Pollination or End-to-End
+    // Marigold: Cross-Pollination or digit rule
     const mTrails = touchingByBed.get('M');
     const mCross = mTrails.find(t => t.adjacentBeds.size >= 2);
     if (mCross) {
       bedRules.push({
         bedId: bedIds.get('M'),
         code: 'M',
+        kind: 'cross',
         desc: '<strong>Cross-Pollinate:</strong> Touches a trail linking to another flower bed.',
         check: (t) => t.adjacentBeds.size >= 2,
-        formatTrail: (t) => `[${[...t.digits].join('–')}] → ${t.adjacentBeds.size} beds`
+        formatTrail: (t) => `[${sortedDigits(t)}] → ${t.adjacentBeds.size} beds`
       });
     } else {
       const mDig = PZ.pick([...mTrails[0].digits], r);
       bedRules.push({
         bedId: bedIds.get('M'),
         code: 'M',
+        kind: 'digit',
+        dig: mDig,
         desc: `Touches a flight trail containing the digit <strong>${mDig}</strong>.`,
         check: (t) => t.digits.has(mDig),
-        formatTrail: (t) => `[${[...t.digits].join('–')}]`
+        formatTrail: (t) => `[${sortedDigits(t)}]`
       });
     }
 
@@ -494,60 +798,56 @@ function makeParade(lvl, r, want) {
     if (R === 3) {
       const cTrails = touchingByBed.get('C');
       const cTrail = PZ.pick(cTrails, r);
-      const cDigs = PZ.shuffle([...cTrail.digits], r).slice(0, 2).sort((a,b)=>a-b);
+      const cDigs = PZ.shuffle([...cTrail.digits], r).slice(0, 2).sort((a, b) => a - b);
+      if (cDigs.length < 2) continue;
       bedRules.push({
         bedId: bedIds.get('C'),
         code: 'C',
+        kind: 'pair',
+        digs: cDigs,
         desc: `Touches a flight trail containing both <strong>${cDigs[0]} and ${cDigs[1]}</strong>.`,
         check: (t) => t.digits.has(cDigs[0]) && t.digits.has(cDigs[1]),
-        formatTrail: (t) => `[${[...t.digits].join('–')}]`
+        formatTrail: (t) => `[${sortedDigits(t)}]`
       });
     }
 
-    // Prune givens while strictly preserving uniqueness
+    const puzzle = {
+      lvl, r: R, maxD, grid, playable, peers, lines, bedByCell, bedRules, solVals,
+      givens: new Map(), d: 0, tier: 0
+    };
+    initHuman(puzzle);
+
+    // Prune givens in one shuffled pass, keeping a removal only while the human-style
+    // solver (capped at this difficulty's tier) still finishes the board.
     const givens = new Map();
     playable.forEach(id => givens.set(id, solVals[id]));
-
-    const targetGivens = R === 2
-      ? (want === 0 ? 8 : want === 2 ? 4 : 6)
-      : (want === 0 ? 17 : want === 2 ? 11 : 14);
-
     const candOrder = PZ.shuffle(playable.slice(), r);
     for (const id of candOrder) {
       if (givens.size <= targetGivens) break;
       const v = givens.get(id);
       givens.delete(id);
-      const test = solveHex(grid, playable, peers, maxD, givens, bedRules, 2);
-      if (test.length !== 1) {
-        givens.set(id, v); // Required for uniqueness
-      }
+      if (!solveHuman(puzzle, givens, tierCap).solved) givens.set(id, v);
     }
+    puzzle.givens = givens;
 
-    const diff = givens.size >= (R === 2 ? 8 : 16) ? 0 : givens.size <= (R === 2 ? 4 : 11) ? 2 : 1;
-    const puzzle = {
-      lvl,
-      r: R,
-      maxD,
-      grid,
-      playable,
-      peers,
-      lines,
-      bedByCell,
-      bedRules,
-      solVals,
-      givens,
-      d: diff
-    };
-    if (canSolveParade(puzzle)) return puzzle;
+    const walk = solveHuman(puzzle, givens, 5);
+    if (!walk.solved || !playable.every(id => walk.st.vals[id] === solVals[id])) continue;
+    // Sound deductions already prove uniqueness; this is an invariant check only.
+    if (solveHex(grid, playable, peers, maxD, givens, bedRules, 2).length !== 1) continue;
+    puzzle.tier = walk.maxTier;
+    puzzle.d = tierToDiff(walk.maxTier);
+    // Builds take a few ms, so retry (same seed stream) until the rating is the one asked for.
+    if (want == null || want < 0 || puzzle.d === want) return puzzle;
+    if (!fallback) fallback = puzzle;
   }
-  return null;
+  return fallback;
 }
 /*ENDGEN*/
 
 // =========================================================================
 // RUNTIME STATE & INTERACTION
 // =========================================================================
-let G = null, vals = [], notes = [], selId = -1, pencil = false, hist = [], redo = [];
+let G = null, vals = [], notes = [], selId = -1, pencil = false, hist = [], redo = [], hl = null;
 const $ = PZ.$;
 
 function snap() {
@@ -594,6 +894,7 @@ const C = PZ.boot({
 
 function setupPuzzle(puzzle) {
   G = puzzle;
+  hl = null;
   vals = Array(G.grid.cells.length).fill(null);
   notes = Array.from({ length: G.grid.cells.length }, () => new Set());
   for (const [id, d] of G.givens) vals[id] = d;
@@ -727,18 +1028,6 @@ function renderBoard() {
   const outerR = G.r === 2 ? 222 : 244;
   svg += `<polygon points="${hexPoints(0, 0, outerR)}" fill="url(#hexBackdrop)" stroke="var(--edge2)" stroke-width="1.8"/>`;
 
-  // Guide rays belong to the backdrop and stay behind opaque cell fills.
-  if (activeId != null && !G.bedByCell.has(activeId)) {
-    const ac = G.grid.cells[activeId];
-    const ax = hexR * SQRT3 * (ac.q + ac.r / 2);
-    const ay = hexR * 1.5 * ac.r;
-    const rayLen = (G.r + 0.7) * SQRT3 * hexR;
-    [0, 60, 120].forEach(deg => {
-      const rad = (Math.PI / 180) * deg;
-      svg += `<line x1="${(ax - rayLen * Math.cos(rad)).toFixed(1)}" y1="${(ay - rayLen * Math.sin(rad)).toFixed(1)}" x2="${(ax + rayLen * Math.cos(rad)).toFixed(1)}" y2="${(ay + rayLen * Math.sin(rad)).toFixed(1)}" stroke="var(--sight-stroke)" stroke-width="1.2" stroke-opacity=".25" stroke-dasharray="4 4" class="hex-decoration"/>`;
-    });
-  }
-
   // Draw cells
   G.grid.cells.forEach(c => {
     const cx = hexR * SQRT3 * (c.q + c.r / 2);
@@ -771,13 +1060,33 @@ function renderBoard() {
       stroke = 'var(--accent)';
       sw = '2.2';
     } else if (isPeer) {
-      fill = 'var(--sight-fill)';
+      fill = isLocked ? 'var(--sight-lock)' : 'var(--sight-fill)';
+      stroke = 'var(--sight-stroke)';
+      sw = '2.1';
     } else if (isLocked) {
       fill = 'var(--cell-lock)';
     }
 
-    svg += `<polygon points="${hexPoints(cx, cy, hexR - 2)}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" class="hex-poly" data-id="${c.id}"/>`;
+    let extra = '';
+    if (!isBed && hl && hl.target.has(c.id)) { stroke = 'var(--amber)'; sw = '4'; }
+    else if (!isBed && hl && hl.reason.has(c.id)) { stroke = 'var(--amber)'; sw = '2.8'; extra = ' stroke-dasharray="6 3"'; }
+    svg += `<polygon points="${hexPoints(cx, cy, hexR - 2)}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"${extra} class="hex-poly" data-id="${c.id}"/>`;
   });
+
+  // Sight-line guide rays: drawn above the cell fills (below rings, trails and numbers) and
+  // clamped to the first and last hex on each of the three lines through the selected hex.
+  if (activeId != null && !G.bedByCell.has(activeId)) {
+    const ac = G.grid.cells[activeId];
+    const ctr = c => [hexR * SQRT3 * (c.q + c.r / 2), hexR * 1.5 * c.r];
+    [c => c.r === ac.r, c => c.q === ac.q, c => c.s === ac.s].forEach((onLine, i) => {
+      const ends = G.grid.cells.filter(onLine).map(c => ({ c, p: ctr(c) }));
+      const key = i === 0 ? c => c.q : i === 1 ? c => c.r : c => c.q;
+      ends.sort((u, v) => key(u.c) - key(v.c));
+      const [x1, y1] = ends[0].p, [x2, y2] = ends[ends.length - 1].p;
+      const len = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / len, uy = (y2 - y1) / len, o = hexR * 0.8;
+      svg += `<line x1="${(x1 - ux * o).toFixed(1)}" y1="${(y1 - uy * o).toFixed(1)}" x2="${(x2 + ux * o).toFixed(1)}" y2="${(y2 + uy * o).toFixed(1)}" stroke="var(--sight-stroke)" stroke-width="1.4" stroke-opacity=".42" stroke-dasharray="4 4" class="hex-decoration"/>`;
+    });
+  }
 
   // Dashed rings mark the selected hex's immediate neighbors.
   if (activeId != null) {
@@ -854,6 +1163,7 @@ function renderBoard() {
     el.onclick = () => {
       if (C.locked()) return;
       const id = Number(el.dataset.id);
+      hl = null;
       if (G.bedByCell.has(id)) {
         const code = G.bedByCell.get(id);
         const meta = BED_METAS[code];
@@ -924,6 +1234,7 @@ function handleDigitInput(digit) {
   if (C.locked() || selId < 0 || G.bedByCell.has(selId) || G.givens.has(selId)) return;
   pushHist();
   C.touch();
+  hl = null;
 
   if (pencil) {
     vals[selId] = null;
@@ -949,6 +1260,7 @@ function handleErase() {
   if (vals[selId] == null && notes[selId].size === 0) return;
   pushHist();
   C.touch();
+  hl = null;
   vals[selId] = null;
   notes[selId].clear();
   renderBoard();
@@ -965,6 +1277,7 @@ $('dimHelper').onchange = () => renderBoard();
 $('undo').onclick = () => {
   if (C.locked() || !hist.length) return;
   redo.push(snap());
+  hl = null;
   const prev = hist.pop();
   vals = prev.vals;
   notes = prev.notes;
@@ -975,6 +1288,7 @@ $('undo').onclick = () => {
 $('redo').onclick = () => {
   if (C.locked() || !redo.length) return;
   hist.push(snap());
+  hl = null;
   const next = redo.pop();
   vals = next.vals;
   notes = next.notes;
@@ -985,6 +1299,7 @@ $('redo').onclick = () => {
 $('clear').onclick = () => {
   if (C.locked()) return;
   pushHist();
+  hl = null;
   G.playable.forEach(id => {
     if (!G.givens.has(id)) {
       vals[id] = null;
@@ -1026,32 +1341,38 @@ $('hint').onclick = () => {
     pushHist();
     wrong.forEach(id => { vals[id] = null; notes[id].clear(); });
     selId = wrong[0];
+    hl = { reason: new Set(), target: new Set(wrong) };
     C.hint({ msg: `Cleared ${wrong.length} misplaced number${wrong.length > 1 ? 's' : ''}.`, target: wrong }, null);
     renderBoard();
     return;
   }
 
-  // 2. Find a move forced by the lines and flower-bed rules.
-  const step = paradeStep(G, vals);
+  // 2. Next logical step from the human-style solver (never the full search).
+  const step = humanStep(G, vals);
   if (step) {
     pushHist();
     vals[step.id] = step.d;
     notes[step.id].clear();
+    G.peers[step.id].forEach(pid => notes[pid].delete(step.d));
     selId = step.id;
-    C.hint({
-      msg: step.reason === 'lines'
-        ? `This hex can only be ${step.d} because all other digits appear on its lines.`
-        : `Only ${step.d} leaves a complete board consistent with all line and flower-bed rules; every other candidate leads to a contradiction.`,
-      target: [step.id]
-    }, null);
+    hl = { reason: new Set(step.reason), target: new Set(step.target) };
+    C.hint({ msg: step.msg, target: step.target }, null);
     renderBoard();
     return;
   }
 
-  C.hint({
-    msg: 'No forced move was found. This puzzle should be solvable from its clues; please report this puzzle so it can be checked.',
-    target: []
-  }, null);
+  // 3. Fallback for boards the solver cannot reason about: reveal one solution digit.
+  const open = G.playable.filter(id => vals[id] == null);
+  if (open.length) {
+    const id = open[0];
+    pushHist();
+    vals[id] = G.solVals[id];
+    notes[id].clear();
+    selId = id;
+    hl = { reason: new Set(), target: new Set([id]) };
+    C.hint({ msg: `No simple deduction applies here, so this hex is revealed: ${G.solVals[id]}.`, target: [id] }, null);
+    renderBoard();
+  }
 };
 
 // Keyboard controls
