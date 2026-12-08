@@ -14,8 +14,10 @@
 <link rel="stylesheet" href="css/common.css">
 <style>
 #lpWrap.board {
+  position: relative;
+  overflow: hidden;
   aspect-ratio: 3 / 2;
-  background: #fdfdf1;
+  background: var(--bg);
   border: 4px solid var(--line);
   border-radius: 12px;
   box-shadow: var(--board-shadow);
@@ -26,6 +28,30 @@
   height: 100%;
   display: block;
   cursor: crosshair;
+}
+#fireflies {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+#fireflies i {
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #ffe99a;
+  box-shadow: 0 0 var(--glow, 7px) var(--spread, 2px) rgba(255, 222, 113, var(--glow-alpha, .32));
+  opacity: var(--dim, .08);
+  animation: lp-firefly 3.8s ease-in-out infinite;
+  animation-delay: var(--delay, 0s);
+}
+@keyframes lp-firefly {
+  0%, 100% { opacity: var(--dim, .08); transform: scale(.7); }
+  50% { opacity: var(--peak, .72); transform: scale(1.15); }
+}
+html.day #fireflies { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) {
+  #fireflies i { animation: none; opacity: var(--dim, .12); }
 }
 .lp-hud {
   margin-top: 12px;
@@ -163,7 +189,7 @@
 {
 /*GEN*/
 const W = 18, H = 10;
-const CELL = 28;
+const CELL = 32;
 const CW = 630, CH = 420;
 const OX = (CW - W * CELL) / 2;
 const OY = (CH - H * CELL) / 2;
@@ -178,28 +204,34 @@ function pondRadiusScale(theta, oval) {
     + oval.a3 * Math.sin(5 * theta + oval.p3);
 }
 
-// Dense supersampling + corner-clearance check so diagonal moves never clip between corner-touching obstacles
-function isSegmentInWater(water, x0, y0, x1, y1) {
-  if (!inBounds(x1, y1) || !water[y1][x1]) return false;
+// Supersample movement so diagonal moves cannot clip corners; also detect slowdown tiles.
+function traceSegment(water, slowTiles, x0, y0, x1, y1) {
+  if (!inBounds(x1, y1) || !water[y1][x1]) return { valid: false, slowed: false };
   const dx = x1 - x0, dy = y1 - y0;
   const steps = Math.max(Math.abs(dx), Math.abs(dy)) * 8;
-  if (steps === 0) return water[y0][x0];
+  if (steps === 0) return { valid: water[y0][x0], slowed: false };
   let prevX = x0, prevY = y0;
+  let slowed = false;
   for (let i = 1; i <= steps; i++) {
     const t = i / steps;
     const fx = x0 + dx * t, fy = y0 + dy * t;
     const sx = Math.round(fx), sy = Math.round(fy);
-    if (!inBounds(sx, sy) || !water[sy][sx]) return false;
-    if (sx !== prevX && sy !== prevY && !water[prevY][sx] && !water[sy][prevX]) return false;
+    if (!inBounds(sx, sy) || !water[sy][sx]) return { valid: false, slowed: false };
+    if (slowTiles && (sx !== x0 || sy !== y0) && slowTiles[sy][sx]) slowed = true;
+    if (sx !== prevX && sy !== prevY && !water[prevY][sx] && !water[sy][prevX]) return { valid: false, slowed: false };
     if (Math.abs(fx - Math.floor(fx) - 0.5) < 0.08 && Math.abs(fy - Math.floor(fy) - 0.5) < 0.08) {
       const xA = Math.floor(fx), xB = Math.ceil(fx), yA = Math.floor(fy), yB = Math.ceil(fy);
       if (inBounds(xA, yA) && inBounds(xB, yB)) {
-        if ((!water[yA][xA] && !water[yB][xB]) || (!water[yA][xB] && !water[yB][xA])) return false;
+        if ((!water[yA][xA] && !water[yB][xB]) || (!water[yA][xB] && !water[yB][xA])) return { valid: false, slowed: false };
       }
     }
     prevX = sx; prevY = sy;
   }
-  return true;
+  return { valid: true, slowed };
+}
+
+function isSegmentInWater(water, x0, y0, x1, y1) {
+  return traceSegment(water, null, x0, y0, x1, y1).valid;
 }
 
 function segmentHitsGoal(goal, x0, y0, x1, y1) {
@@ -212,7 +244,30 @@ function segmentHitsGoal(goal, x0, y0, x1, y1) {
   return false;
 }
 
-function solveBFS(water, currents, startState, goal, softLanding, maxMoves = 14) {
+function duckThreatens(ducks, x, y, vx, vy) {
+  if (Math.abs(vx) > 1 || Math.abs(vy) > 1) return false;
+  for (let dy = -1; dy <= 1; dy++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      if ((dx || dy) && inBounds(x + dx, y + dy) && ducks[y + dy][x + dx]) return true;
+    }
+  }
+  return false;
+}
+
+function brake(v) {
+  return v > 0 ? v - 1 : v < 0 ? v + 1 : 0;
+}
+
+function moveOption(water, currents, slowTiles, ducks, cur, ax, ay) {
+  const c = currents[cur.y][cur.x];
+  const vx0 = cur.vx + c.dx + ax, vy0 = cur.vy + c.dy + ay;
+  const x = cur.x + vx0, y = cur.y + vy0;
+  const { valid, slowed } = traceSegment(water, slowTiles, cur.x, cur.y, x, y);
+  const vx = slowed ? brake(vx0) : vx0, vy = slowed ? brake(vy0) : vy0;
+  return { ax, ay, x, y, vx, vy, valid, slowed, eaten: valid && duckThreatens(ducks, x, y, vx, vy) };
+}
+
+function solveBFS(water, currents, slowTiles, ducks, startState, goal, softLanding, maxMoves = 14) {
   const q = [{
     x: startState.x, y: startState.y, vx: startState.vx || 0, vy: startState.vy || 0,
     moves: 0, fax: 0, fay: 0, fx: 0, fy: 0, fvx: 0, fvy: 0
@@ -224,14 +279,11 @@ function solveBFS(water, currents, startState, goal, softLanding, maxMoves = 14)
     const cur = q[head];
     if (par !== null && cur.moves >= par) break;
     if (cur.moves >= maxMoves) continue;
-    const c = currents[cur.y][cur.x];
-    const bvx = cur.vx + c.dx, bvy = cur.vy + c.dy;
-
     for (let ax = -1; ax <= 1; ax++) {
       for (let ay = -1; ay <= 1; ay++) {
-        const nvx = bvx + ax, nvy = bvy + ay;
-        const nx = cur.x + nvx, ny = cur.y + nvy;
-        if (!isSegmentInWater(water, cur.x, cur.y, nx, ny)) continue;
+        const move = moveOption(water, currents, slowTiles, ducks, cur, ax, ay);
+        if (!move.valid || move.eaten) continue;
+        const { x: nx, y: ny, vx: nvx, vy: nvy } = move;
         const nm = cur.moves + 1;
         const fax = cur.moves === 0 ? ax : cur.fax;
         const fay = cur.moves === 0 ? ay : cur.fay;
@@ -267,6 +319,10 @@ function makePond(swirl, r, want) {
   for (let attempt = 0; attempt < 90; attempt++) {
     const pondMask = Array.from({ length: H }, () => Array(W).fill(false));
     const water = Array.from({ length: H }, () => Array(W).fill(false));
+    const pads = Array.from({ length: H }, () => Array(W).fill(false));
+    const cattails = Array.from({ length: H }, () => Array(W).fill(false));
+    const slowTiles = Array.from({ length: H }, () => Array(W).fill(false));
+    const ducks = Array.from({ length: H }, () => Array(W).fill(false));
     const currents = Array.from({ length: H }, () => Array.from({ length: W }, () => ({ dx: 0, dy: 0 })));
     const obstacles = [];
 
@@ -308,8 +364,69 @@ function makePond(swirl, r, want) {
     );
     for (let k = 0; k < nObs && candObs.length; k++) {
       const p = candObs.splice(Math.floor(r() * candObs.length), 1)[0];
-      water[p.y][p.x] = false;
-      obstacles.push({ x: p.x, y: p.y, kind: r() < 0.55 ? 'rock' : 'pad' });
+      if (r() < 0.55) {
+        water[p.y][p.x] = false;
+        obstacles.push({ x: p.x, y: p.y, kind: 'rock' });
+      } else {
+        pads[p.y][p.x] = true;
+        slowTiles[p.y][p.x] = true;
+        obstacles.push({ x: p.x, y: p.y, kind: 'pad' });
+      }
+    }
+
+    const cattailCandidates = PZ.shuffle(pondCells.filter(p => {
+      if (!water[p.y][p.x] || slowTiles[p.y][p.x]) return false;
+      if (Math.hypot(p.x - start.x, p.y - start.y) < 2.2 ||
+          Math.hypot(p.x - goal.x, p.y - goal.y) < 2) return false;
+      return [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) =>
+        !inBounds(p.x + dx, p.y + dy) || !pondMask[p.y + dy]?.[p.x + dx]
+      );
+    }), r);
+    const cattailCount = 8 + Math.floor(r() * 3);
+    const chosenCattails = [];
+    for (const p of cattailCandidates) {
+      if (chosenCattails.length >= cattailCount) break;
+      if (chosenCattails.every(q => Math.max(Math.abs(p.x - q.x), Math.abs(p.y - q.y)) > 1)) {
+        chosenCattails.push(p);
+      }
+    }
+    for (const p of cattailCandidates) {
+      if (chosenCattails.length >= cattailCount) break;
+      if (!chosenCattails.includes(p)) chosenCattails.push(p);
+    }
+    for (const p of chosenCattails) {
+      const variant = Math.floor(r() * 4);
+      cattails[p.y][p.x] = true;
+      slowTiles[p.y][p.x] = true;
+      obstacles.push({ x: p.x, y: p.y, kind: 'cattail', variant });
+    }
+
+    const duckChance = want === 0 ? 0.2 : want === 1 ? 0.35 : want === 2 ? 0.5 : (swirl ? 0.3 : 0.2);
+    if (r() < duckChance) {
+      const canPlaceDuck = p => water[p.y][p.x] && !slowTiles[p.y][p.x] &&
+        Math.hypot(p.x - start.x, p.y - start.y) >= 2.2 &&
+        Math.hypot(p.x - goal.x, p.y - goal.y) >= 2;
+      let places = [];
+      if (r() < 0.25) {
+        const pairs = [];
+        for (const p of pondCells) {
+          if (!canPlaceDuck(p)) continue;
+          for (const [dx, dy] of [[1, 0], [0, 1], [1, 1], [-1, 1]]) {
+            const q = { x: p.x + dx, y: p.y + dy };
+            if (inBounds(q.x, q.y) && canPlaceDuck(q)) pairs.push([p, q]);
+          }
+        }
+        if (pairs.length) places = PZ.pick(pairs, r);
+      }
+      if (!places.length) {
+        const candidates = pondCells.filter(canPlaceDuck);
+        if (candidates.length) places = [PZ.pick(candidates, r)];
+      }
+      for (const p of places) {
+        ducks[p.y][p.x] = true;
+        water[p.y][p.x] = false;
+        obstacles.push({ x: p.x, y: p.y, kind: 'duck' });
+      }
     }
 
     if (isSegmentInWater(water, start.x, start.y, goal.x, goal.y)) continue;
@@ -318,7 +435,7 @@ function makePond(swirl, r, want) {
     let placedC = 0;
     for (let t = 0; t < 40 && placedC < nCurr; t++) {
       const p = PZ.pick(pondCells, r);
-      if (!water[p.y][p.x]) continue;
+      if (!water[p.y][p.x] || cattails[p.y][p.x]) continue;
       if ((p.x === start.x && p.y === start.y) || (p.x === goal.x && p.y === goal.y)) continue;
       if (currents[p.y][p.x].dx !== 0 || currents[p.y][p.x].dy !== 0) continue;
       const d = PZ.pick(DIRS, r);
@@ -326,7 +443,7 @@ function makePond(swirl, r, want) {
       placedC++;
       if (placedC < nCurr && r() < 0.55) {
         const ny = p.y + (r() < 0.5 ? 1 : -1);
-        if (inBounds(p.x, ny) && water[ny][p.x] && !(p.x === start.x && ny === start.y) && !(p.x === goal.x && ny === goal.y)) {
+        if (inBounds(p.x, ny) && water[ny][p.x] && !cattails[ny][p.x] && !(p.x === start.x && ny === start.y) && !(p.x === goal.x && ny === goal.y)) {
           if (currents[ny][p.x].dx === 0 && currents[ny][p.x].dy === 0) {
             currents[ny][p.x] = d;
             placedC++;
@@ -335,17 +452,16 @@ function makePond(swirl, r, want) {
       }
     }
 
-    const res = solveBFS(water, currents, start, goal, true, 12);
+    const res = solveBFS(water, currents, slowTiles, ducks, start, goal, true, 12);
     if (res.par === null || res.par < 5 || res.par > 10) continue;
 
     // Scenic elements deterministic per board
-    const treeSeed = Math.floor(r() * 2147483647);
-    const score = res.par + (swirl ? 2 : 0) + (res.totalWinStates <= 2 ? 1 : 0);
+    const score = res.par + (swirl ? 2 : 0) + (res.winStates <= 2 ? 1 : 0);
     const diff = score <= 7 ? 0 : score <= 9 ? 1 : 2;
     const buffer = diff === 2 ? 2 : 3;
     const puz = {
-      swirl, oval, treeSeed,
-      pondMask, water, currents, obstacles, start, goal,
+      swirl,
+      pondMask, water, pads, cattails, slowTiles, ducks, currents, obstacles, start, goal,
       parSoft: res.par, diff, buffer
     };
     if (want == null || want < 0 || diff === want) return puz;
@@ -365,7 +481,7 @@ const C = PZ.boot({
   key: 'lilypad-landing',
   title: 'Lilypad Landing',
   sub: 'Steer the tadpole across the pond using momentum and currents to reach the lilypad.',
-  stage: '<div class="board" id="lpWrap" role="application" aria-label="Lilypad Landing pond"><canvas id="pondCanvas" width="630" height="420"></canvas></div>',
+  stage: '<div class="board" id="lpWrap" role="application" aria-label="Lilypad Landing pond"><canvas id="pondCanvas" width="630" height="420"></canvas><div id="fireflies" aria-hidden="true"></div></div>',
   below: `
     <div class="lp-hud">
       <div><div class="lp-hud-lbl">Velocity (vx, vy)</div><div class="lp-hud-val" id="velVal">(+0, +0)</div></div>
@@ -395,8 +511,11 @@ const C = PZ.boot({
         </div>
         <div class="lp-legend">
           <span>● Tadpole</span>
-          <span>✿ Goal lilypad</span>
-          <span>» Current (+1 shift)</span>
+          <span>✿ Lily pad (slows)</span>
+          <span>Cattails (slow)</span>
+          <span>➜ Current (+1 shift)</span>
+          <span>● Rock / duck (blocks)</span>
+          <span>! Red ring (duck will eat)</span>
           <span>○ Valid landing</span>
           <span>✕ Projected inertia / blocked</span>
         </div>
@@ -405,7 +524,8 @@ const C = PZ.boot({
   rules: [
     'Start at rest (0, 0) and reach the goal lilypad within the move limit.',
     'Each turn, your previous velocity carries over—shifted by +1 in the arrow direction if you start on a current tile—and you adjust X and Y speed by −1, 0, or +1.',
-    'Stay in open water: do not beach on the bank or strike rocks and decorative lilypads.',
+    'Rocks and ducks block their squares. Lily pads and cattails are passable; crossing or landing on one brakes each velocity component by 1 toward zero.',
+    'Ducks sometimes appear alone or in a neighboring pair. They eat the tadpole if a move ends in one of the 8 surrounding squares with both velocity components at most 1.',
     'With Soft Landing enabled, you must end on the goal lilypad with |vx| ≤ 1 and |vy| ≤ 1.'
   ],
   buttons: [['undo', 'Undo'], ['clear', 'Clear'], ['hint', 'Hint']],
@@ -438,7 +558,7 @@ function recomputePar() {
   if (OPT.soft) {
     parNow = P.parSoft;
   } else {
-    const r = solveBFS(P.water, P.currents, P.start, P.goal, false, 12);
+    const r = solveBFS(P.water, P.currents, P.slowTiles, P.ducks, P.start, P.goal, false, 12);
     parNow = r.par != null ? r.par : P.parSoft;
   }
   maxNow = parNow + P.buffer;
@@ -454,23 +574,16 @@ function setupPuzzle(p) {
   recomputePar();
   updateUI();
   drawBoard();
+  renderFireflies();
 }
 
 function getNextOptions() {
   if (!P || state !== 'playing') return [];
   const cur = hist[hist.length - 1];
-  const c = P.currents[cur.y][cur.x];
-  const bvx = cur.vx + c.dx, bvy = cur.vy + c.dy;
   const out = [];
   for (let ay = -1; ay <= 1; ay++) {
     for (let ax = -1; ax <= 1; ax++) {
-      const nvx = bvx + ax, nvy = bvy + ay;
-      const nx = cur.x + nvx, ny = cur.y + nvy;
-      out.push({
-        ax, ay, x: nx, y: ny, vx: nvx, vy: nvy,
-        valid: isSegmentInWater(P.water, cur.x, cur.y, nx, ny),
-        isNeutral: ax === 0 && ay === 0
-      });
+      out.push({ ...moveOption(P.water, P.currents, P.slowTiles, P.ducks, cur, ax, ay), isNeutral: ax === 0 && ay === 0 });
     }
   }
   return out;
@@ -481,6 +594,11 @@ function evaluateEndState() {
   const moves = hist.length - 1;
   const cur = hist[hist.length - 1];
   const prev = hist.length > 1 ? hist[hist.length - 2] : cur;
+  if (cur.eaten) {
+    state = 'lost';
+    C.say('A duck caught the slow tadpole.');
+    return;
+  }
   const won = OPT.soft
     ? (cur.x === P.goal.x && cur.y === P.goal.y && Math.abs(cur.vx) <= 1 && Math.abs(cur.vy) <= 1)
     : (hist.length > 1 && segmentHitsGoal(P.goal, prev.x, prev.y, cur.x, cur.y));
@@ -491,7 +609,7 @@ function evaluateEndState() {
 
 function applyMove(opt) {
   if (!opt || !opt.valid || state !== 'playing' || C.locked()) return;
-  hist.push({ x: opt.x, y: opt.y, vx: opt.vx, vy: opt.vy });
+  hist.push({ x: opt.x, y: opt.y, vx: opt.vx, vy: opt.vy, eaten: opt.eaten });
   redo = [];
   hintMove = null;
   hoverOpt = null;
@@ -526,7 +644,7 @@ function updateUI() {
     pill.textContent = 'Landed!';
   } else if (state === 'lost') {
     pill.classList.add('bad');
-    pill.textContent = 'Out of moves';
+    pill.textContent = cur.eaten ? 'Eaten by duck' : 'Out of moves';
   } else if (cur.x === P.goal.x && cur.y === P.goal.y && OPT.soft) {
     pill.classList.add('bad');
     pill.textContent = 'Too fast';
@@ -535,8 +653,13 @@ function updateUI() {
     pill.classList.add('bad');
     pill.textContent = 'Beached';
     C.say('No safe water ahead. Undo to steer earlier.');
+  } else if (!validOpts.some(o => !o.eaten)) {
+    pill.classList.add('bad');
+    pill.textContent = 'Duck danger';
+    C.say('Every possible landing is within reach of a duck. Choose a red-ring move only if you mean to risk it.');
   } else {
-    pill.textContent = `${validOpts.length} vector${validOpts.length === 1 ? '' : 's'}`;
+    const safeCount = validOpts.filter(o => !o.eaten).length;
+    pill.textContent = `${safeCount} safe vector${safeCount === 1 ? '' : 's'}`;
   }
 
   $('vpad').querySelectorAll('button').forEach(btn => {
@@ -551,89 +674,53 @@ function updateUI() {
 }
 
 // =========================================================================
-// CANVAS ILLUSTRATED POND RENDERING
+// GRID POND RENDERING
 // =========================================================================
 const toPx = (gx, gy) => [OX + (gx + 0.5) * CELL, OY + (gy + 0.5) * CELL];
 
-function ovalPath(ctx, oval, padCells, offsetPx = 0) {
-  const { cx, cy, rx, ry, skew } = oval;
-  const N = 72;
-  ctx.beginPath();
-  for (let i = 0; i < N; i++) {
-    const th = (Math.PI * 2 * i) / N;
-    const dx = Math.cos(th);
-    const dy0 = Math.sin(th) - skew * dx;
-    const scale = pondRadiusScale(th, oval);
-    const px = OX + (cx + 0.5 + (rx + padCells) * scale * dx) * CELL + dx * offsetPx;
-    const py = OY + (cy + 0.5 + (ry + padCells) * scale * dy0) * CELL + dy0 * offsetPx;
-    if (i === 0) ctx.moveTo(px, py);
-    else ctx.lineTo(px, py);
+const POND_COLORS = {
+  day: {
+    ground: '#f4efe4', water: '#e0edf1', waterStroke: '#b8cbd3',
+    current: '#c1e3ee', currentStroke: '#6ca4ba', chevron: '#205669', pondStroke: '#3b7687',
+    rock: '#8b8882', rockStroke: '#3c3935',
+      pad: '#72b354', padStroke: '#274620', padVein: '#4c783c', padFlower: '#f1a4b6', flower: '#f39ab0',
+      cattailStem: '#627f4c', cattailHead: '#79543c',
+      duck: '#e5c565', duckStroke: '#68552c', duckBeak: '#c66a37', duckEye: '#211d18',
+      duckDanger: '#c84b4b', duckDangerFill: 'rgba(200, 75, 75, .2)',
+    goalRing: '#d9931a', trail: '#1f4452', projection: '#4e7382',
+    hintFill: 'rgba(255, 195, 90, 0.45)', hintStroke: '#b85b00',
+    valid: '#1b7890', hover: '#13576b', invalid: '#c84b4b',
+    frog: '#35744a', frogWin: '#3b8c52', frogStroke: '#173321', tail: '#244d34',
+    eye: '#fff', pupil: '#111'
+  },
+  night: {
+    ground: '#17132b', water: '#25213f', waterStroke: '#433d69',
+    current: '#28485d', currentStroke: '#5aa0b8', chevron: '#b6e0e6', pondStroke: '#6ba6b7',
+    rock: '#73767e', rockStroke: '#343640',
+    pad: '#659650', padStroke: '#263e30', padVein: '#a4c88b', padFlower: '#f5a9c1', flower: '#ffb0ca',
+    cattailStem: '#82a66e', cattailHead: '#b78962',
+    duck: '#c7a84f', duckStroke: '#554623', duckBeak: '#e28d4e', duckEye: '#17132b',
+    duckDanger: '#ff7885', duckDangerFill: 'rgba(255, 120, 133, .2)',
+    goalRing: '#ffc35a', trail: '#c7e7e8', projection: '#88b8c0',
+    hintFill: 'rgba(255, 195, 90, 0.25)', hintStroke: '#ffc35a',
+    valid: '#74d4e5', hover: '#b6edf2', invalid: '#ff7885',
+    frog: '#67aa74', frogWin: '#79c58a', frogStroke: '#203b2a', tail: '#a5d69f',
+    eye: '#fffdf8', pupil: '#17132b'
   }
-  ctx.closePath();
-}
+};
 
 function drawBoard() {
   if (!P) return;
   const canvas = $('pondCanvas');
   const ctx = canvas.getContext('2d');
+  const colors = POND_COLORS[document.documentElement.classList.contains('day') ? 'day' : 'night'];
   ctx.clearRect(0, 0, CW, CH);
 
-  // 1. Park grass
-  ctx.fillStyle = '#fdfdf1';
+  // Flat ground lets the pond's tile mask define its silhouette.
+  ctx.fillStyle = colors.ground;
   ctx.fillRect(0, 0, CW, CH);
 
-  // 2. Curved park walking path surrounding the pond
-  ovalPath(ctx, P.oval, 0.55, 30);
-  ctx.strokeStyle = '#6f6957';
-  ctx.lineWidth = 24;
-  ctx.stroke();
-  ctx.strokeStyle = '#ece6d4';
-  ctx.lineWidth = 21;
-  ctx.stroke();
-  ctx.save();
-  ctx.setLineDash([7, 7]);
-  ctx.strokeStyle = '#928b78';
-  ctx.lineWidth = 1.4;
-  ctx.stroke();
-  ctx.restore();
-
-  // 3. Park trees outside the path + small wooden bench at bottom
-  const tr = PZ.rng(P.treeSeed);
-  const treeSpots = [
-    [42, 46, 17], [84, 34, 13], [18, 112, 15], [568, 44, 16], [596, 102, 14],
-    [34, 346, 15], [56, 388, 12], [584, 348, 17], [536, 386, 13], [456, 34, 12]
-  ];
-  for (const [bx, by, rad] of treeSpots) {
-    const tx = bx + (tr() - 0.5) * 14;
-    const ty = by + (tr() - 0.5) * 10;
-    const r = rad * (0.9 + tr() * 0.2);
-    ctx.fillStyle = 'rgba(30, 36, 33, 0.14)';
-    ctx.beginPath(); ctx.arc(tx + 3, ty + 4, r, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#89ae71';
-    ctx.strokeStyle = '#334d28';
-    ctx.lineWidth = 1.6;
-    ctx.beginPath(); ctx.arc(tx, ty, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#a4c78a';
-    ctx.beginPath(); ctx.arc(tx - r * 0.22, ty - r * 0.22, r * 0.45, 0, Math.PI * 2); ctx.fill();
-  }
-
-  // Park bench centered beneath the pond
-  const benchX = OX + (P.oval.cx + 0.5) * CELL;
-  const benchY = OY + (P.oval.cy + 0.5 + (P.oval.ry + 0.55)) * CELL + 13;
-  ctx.fillStyle = '#b98856';
-  ctx.strokeStyle = '#4a3219';
-  ctx.lineWidth = 1.2;
-  ctx.fillRect(benchX - 11, benchY - 3, 22, 6);
-  ctx.strokeRect(benchX - 11, benchY - 3, 22, 6);
-
-  // 4. Smooth pond shoreline & clipped interior
-  ctx.save();
-  ovalPath(ctx, P.oval, 0.55, 0);
-  ctx.fillStyle = '#edf6f7';
-  ctx.fill();
-  ctx.clip();
-
-  // Interior rounded water tiles
+  // Pond grid
   for (let y = 0; y < H; y++) {
     for (let x = 0; x < W; x++) {
       if (!P.pondMask[y][x]) continue;
@@ -643,82 +730,66 @@ function drawBoard() {
       const cur = P.currents[y][x];
       const hasCurr = cur.dx !== 0 || cur.dy !== 0;
 
-      ctx.fillStyle = hasCurr ? '#b7dce9' : '#d2ebf2';
-      ctx.strokeStyle = hasCurr ? '#6ca4ba' : '#a6cad4';
+      ctx.fillStyle = hasCurr ? colors.current : colors.water;
+      ctx.strokeStyle = hasCurr ? colors.currentStroke : colors.waterStroke;
       ctx.lineWidth = hasCurr ? 1.5 : 1;
       ctx.beginPath();
       ctx.roundRect(px, py, s, s, 5);
       ctx.fill();
       ctx.stroke();
 
-      if (hasCurr) {
-        drawDoubleChevron(ctx, px + s / 2, py + s / 2, cur.dx, cur.dy);
-      } else if (P.water[y][x] && ((x * 7 + y * 13) % 5 === 0)) {
-        // Gentle ripple
-        ctx.strokeStyle = '#97bcc6';
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(px + 6, py + s * 0.56);
-        ctx.quadraticCurveTo(px + s / 2, py + s * 0.44, px + s - 6, py + s * 0.56);
-        ctx.stroke();
-      }
+      if (hasCurr) drawCurrentArrow(ctx, px + s / 2, py + s / 2, cur.dx, cur.dy, colors.chevron);
     }
   }
 
-  // Shore reed tufts
-  ctx.strokeStyle = '#5c7e54';
-  ctx.lineWidth = 1.2;
+  // Outline only the edge of the occupied grid, so its seeded shape stays visible.
+  ctx.beginPath();
   for (let y = 0; y < H; y++) {
     for (let x = 0; x < W; x++) {
-      if (!P.pondMask[y][x] || ((x * 11 + y * 5) % 13 !== 0)) continue;
-      if (y === 0 || !P.pondMask[y - 1][x] || y === H - 1 || !P.pondMask[y + 1][x]) {
-        const [rx, ry] = toPx(x, y);
-        ctx.beginPath();
-        ctx.moveTo(rx - 4, ry + 11); ctx.lineTo(rx - 6, ry + 4);
-        ctx.moveTo(rx, ry + 11); ctx.lineTo(rx + 2, ry + 3);
-        ctx.stroke();
-      }
+      if (!P.pondMask[y][x]) continue;
+      const left = OX + x * CELL + 1.5, top = OY + y * CELL + 1.5;
+      const right = left + CELL - 3, bottom = top + CELL - 3;
+      if (y === 0 || !P.pondMask[y - 1][x]) { ctx.moveTo(left, top); ctx.lineTo(right, top); }
+      if (x === W - 1 || !P.pondMask[y][x + 1]) { ctx.moveTo(right, top); ctx.lineTo(right, bottom); }
+      if (y === H - 1 || !P.pondMask[y + 1][x]) { ctx.moveTo(right, bottom); ctx.lineTo(left, bottom); }
+      if (x === 0 || !P.pondMask[y][x - 1]) { ctx.moveTo(left, bottom); ctx.lineTo(left, top); }
     }
   }
-  ctx.restore();
-
-  // Pond border stroke on top of clipped edges
-  ovalPath(ctx, P.oval, 0.55, 0);
-  ctx.strokeStyle = '#244e5a';
-  ctx.lineWidth = 2.4;
+  ctx.strokeStyle = colors.pondStroke;
+  ctx.lineWidth = 2;
+  ctx.lineJoin = 'round';
   ctx.stroke();
 
-  // 5. Explicit rocks & decorative lilypad obstacles
+  // Rocks, ducks, pads, and cattails stay distinct from open water.
   for (const obs of P.obstacles) {
     const [ox, oy] = toPx(obs.x, obs.y);
     if (obs.kind === 'rock') {
-      ctx.strokeStyle = '#8db4be';
-      ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.ellipse(ox, oy + 1, 12, 9, 0, 0, Math.PI * 2); ctx.stroke();
-      ctx.fillStyle = '#8b8882';
-      ctx.strokeStyle = '#3c3935';
-      ctx.lineWidth = 1.6;
-      ctx.beginPath(); ctx.ellipse(ox, oy, 10, 8, -0.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#aba7a0';
-      ctx.beginPath(); ctx.ellipse(ox - 2.5, oy - 2.5, 4.5, 2.5, -0.2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = colors.rock;
+      ctx.strokeStyle = colors.rockStroke;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(ox, oy, 8.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    } else if (obs.kind === 'duck') {
+      drawDuck(ctx, ox, oy, colors);
+    } else if (obs.kind === 'cattail') {
+      drawCattail(ctx, ox, oy, obs.variant, colors);
     } else {
-      drawLilypad(ctx, ox, oy, 10.5, '#72b354', '#274620', false);
+      drawLilypad(ctx, ox, oy, 10.5, colors.pad, colors.padStroke, false, colors.padFlower, colors.padVein, padOrientation(obs.x, obs.y));
     }
   }
 
-  // 6. Goal lilypad with dashed gold halo
+  // Goal
   const [gx, gy] = toPx(P.goal.x, P.goal.y);
   ctx.save();
   ctx.setLineDash([4, 3]);
-  ctx.strokeStyle = '#d9931a';
+  ctx.strokeStyle = colors.goalRing;
   ctx.lineWidth = 2;
   ctx.beginPath(); ctx.arc(gx, gy, 15, 0, Math.PI * 2); ctx.stroke();
   ctx.restore();
-  drawLilypad(ctx, gx, gy, 12.2, '#78be57', '#214019', true);
+  drawLilypad(ctx, gx, gy, 12.2, colors.pad, colors.padStroke, true, colors.flower, colors.padVein, padOrientation(P.goal.x, P.goal.y));
 
-  // 7. Player path history
+  // Move trace
   if (hist.length > 1) {
-    ctx.strokeStyle = '#1f4452';
+    ctx.strokeStyle = colors.trail;
     ctx.lineWidth = 2.2;
     ctx.beginPath();
     const [sx, sy] = toPx(hist[0].x, hist[0].y);
@@ -730,12 +801,12 @@ function drawBoard() {
     ctx.stroke();
     for (let i = 0; i < hist.length - 1; i++) {
       const [hx, hy] = toPx(hist[i].x, hist[i].y);
-      ctx.fillStyle = '#1f4452';
+      ctx.fillStyle = colors.trail;
       ctx.beginPath(); ctx.arc(hx, hy, 3, 0, Math.PI * 2); ctx.fill();
     }
   }
 
-  // 8. 3x3 dashed inertia projection box + rings & red X marks
+  // Reachable moves and projected momentum
   const cur = hist[hist.length - 1];
   if (state === 'playing') {
     const opts = getNextOptions();
@@ -746,14 +817,14 @@ function drawBoard() {
 
       ctx.save();
       ctx.setLineDash([3, 3]);
-      ctx.strokeStyle = '#4e7382';
+      ctx.strokeStyle = colors.projection;
       ctx.lineWidth = 1.4;
       ctx.beginPath(); ctx.moveTo(txp, typ); ctx.lineTo(cxp, cyp); ctx.stroke();
       ctx.strokeRect(cxp - CELL * 1.46, cyp - CELL * 1.46, CELL * 2.92, CELL * 2.92);
       ctx.restore();
 
       // Small inertia center cross
-      ctx.strokeStyle = '#4e7382';
+      ctx.strokeStyle = colors.projection;
       ctx.lineWidth = 1.4;
       ctx.beginPath();
       ctx.moveTo(cxp - 4, cyp - 4); ctx.lineTo(cxp + 4, cyp + 4);
@@ -766,15 +837,19 @@ function drawBoard() {
       const isHov = hoverOpt && hoverOpt.ax === o.ax && hoverOpt.ay === o.ay;
       const isHint = hintMove && hintMove.ax === o.ax && hintMove.ay === o.ay;
       if (o.valid) {
-        if (isHint) {
-          ctx.fillStyle = 'rgba(255, 195, 90, 0.45)';
+        if (o.eaten) {
+          ctx.fillStyle = colors.duckDangerFill;
           ctx.beginPath(); ctx.arc(ox, oy, 11, 0, Math.PI * 2); ctx.fill();
         }
-        ctx.strokeStyle = isHint ? '#b85b00' : isHov ? '#13576b' : '#1b7890';
+        if (isHint) {
+          ctx.fillStyle = colors.hintFill;
+          ctx.beginPath(); ctx.arc(ox, oy, 11, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.strokeStyle = o.eaten ? colors.duckDanger : isHint ? colors.hintStroke : isHov ? colors.hover : colors.valid;
         ctx.lineWidth = (isHov || isHint) ? 3 : 2.1;
         ctx.beginPath(); ctx.arc(ox, oy, isHov ? 8 : 6.5, 0, Math.PI * 2); ctx.stroke();
       } else {
-        ctx.strokeStyle = '#c84b4b';
+        ctx.strokeStyle = colors.invalid;
         ctx.lineWidth = 1.6;
         ctx.beginPath();
         ctx.moveTo(ox - 4.5, oy - 4.5); ctx.lineTo(ox + 4.5, oy + 4.5);
@@ -784,14 +859,14 @@ function drawBoard() {
     }
   }
 
-  // 9. Tadpole / Frog actor
+  // Player
   const [ax, ay] = toPx(cur.x, cur.y);
   if (state === 'won') {
-    ctx.fillStyle = '#3b8c52';
-    ctx.strokeStyle = '#183821';
+    ctx.fillStyle = colors.frogWin;
+    ctx.strokeStyle = colors.frogStroke;
     ctx.lineWidth = 1.8;
     ctx.beginPath(); ctx.arc(ax, ay, 8.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#fff';
+    ctx.fillStyle = colors.eye;
     ctx.beginPath(); ctx.arc(ax - 3.5, ay - 6.5, 2.8, 0, Math.PI * 2); ctx.arc(ax + 3.5, ay - 6.5, 2.8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   } else {
     const ang = cur.vx === 0 && cur.vy === 0 ? 0 : Math.atan2(cur.vy, cur.vx);
@@ -799,70 +874,188 @@ function drawBoard() {
     ctx.translate(ax, ay);
     ctx.rotate(ang);
     // Tail
-    ctx.strokeStyle = '#244d34';
+    ctx.strokeStyle = colors.tail;
     ctx.lineWidth = 2.6;
     ctx.lineCap = 'round';
     ctx.beginPath(); ctx.moveTo(-6, 0); ctx.quadraticCurveTo(-11, -3, -15, 0); ctx.stroke();
     // Body
-    ctx.fillStyle = '#35744a';
-    ctx.strokeStyle = '#173321';
+    ctx.fillStyle = colors.frog;
+    ctx.strokeStyle = colors.frogStroke;
     ctx.lineWidth = 1.6;
     ctx.beginPath(); ctx.ellipse(0, 0, 8, 6.2, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     // Eyes
-    ctx.fillStyle = '#fff';
+    ctx.fillStyle = colors.eye;
     ctx.beginPath(); ctx.arc(4, -2.5, 2.2, 0, Math.PI * 2); ctx.arc(4, 2.5, 2.2, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#111';
+    ctx.fillStyle = colors.pupil;
     ctx.beginPath(); ctx.arc(4.6, -2.5, 1.1, 0, Math.PI * 2); ctx.arc(4.6, 2.5, 1.1, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
   }
 
-  // 10. Subtle corner captions
-  ctx.fillStyle = '#474338';
-  ctx.font = '600 11px Figtree, sans-serif';
-  ctx.textAlign = 'left';
-  ctx.fillText(P.swirl ? 'Swirling Currents' : 'Calm Pond', 14, 18);
-  ctx.textAlign = 'right';
-  ctx.fillText(`${OPT.soft ? 'Soft Landing |v|≤1' : 'Beginner Pass'} · Par ${parNow} · Max ${maxNow}`, CW - 14, CH - 12);
 }
 
-function drawDoubleChevron(ctx, x, y, dx, dy) {
+function drawCurrentArrow(ctx, x, y, dx, dy, color) {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(Math.atan2(dy, dx));
-  ctx.strokeStyle = '#205669';
-  ctx.lineWidth = 2;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2.2;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
-  for (const ox of [-3.5, 2.5]) {
+  ctx.beginPath();
+  ctx.moveTo(-7, 0);
+  ctx.lineTo(5, 0);
+  ctx.moveTo(1, -4);
+  ctx.lineTo(6, 0);
+  ctx.lineTo(1, 4);
+  ctx.stroke();
+  ctx.restore();
+}
+
+const padOrientation = (x, y) => ((x * 13 + y * 7) % 8) * Math.PI / 4;
+
+function drawLilypad(ctx, x, y, r, fill, stroke, hasFlower, flowerColor, veinColor, orientation = 0) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(orientation);
+  ctx.fillStyle = fill;
+  ctx.strokeStyle = stroke;
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.arc(0, 0, r, 0.22 * Math.PI, 1.88 * Math.PI);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.strokeStyle = veinColor;
+  ctx.lineWidth = 0.8;
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(r * 0.54, -r * 0.32);
+  ctx.moveTo(0, 0);
+  ctx.lineTo(-r * 0.53, -r * 0.13);
+  ctx.moveTo(0, 0);
+  ctx.lineTo(-r * 0.3, r * 0.47);
+  ctx.stroke();
+  ctx.fillStyle = flowerColor;
+  ctx.beginPath();
+  ctx.arc(hasFlower ? 0 : -2.5, hasFlower ? 0 : -1.5, hasFlower ? 3.5 : 2.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawDuck(ctx, x, y, colors) {
+  ctx.fillStyle = colors.duck;
+  ctx.strokeStyle = colors.duckStroke;
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.ellipse(x - 1, y + 2, 8, 5.5, 0, 0, Math.PI * 2);
+  ctx.fill(); ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(x + 5, y - 3, 4, 0, Math.PI * 2);
+  ctx.fill(); ctx.stroke();
+  ctx.fillStyle = colors.duckBeak;
+  ctx.beginPath();
+  ctx.moveTo(x + 8, y - 4);
+  ctx.lineTo(x + 12, y - 2.5);
+  ctx.lineTo(x + 8, y - 1);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = colors.duckEye;
+  ctx.beginPath(); ctx.arc(x + 6, y - 4.1, 0.9, 0, Math.PI * 2); ctx.fill();
+}
+
+function drawCattail(ctx, x, y, variant, colors) {
+  const stems = [
+    [{ offset: -3, height: 10, lean: -0.5 }, { offset: 3, height: 12, lean: 0.5 }],
+    [{ offset: -5, height: 9, lean: -0.4 }, { offset: 0, height: 13, lean: 0 }, { offset: 5, height: 9, lean: 0.4 }],
+    [{ offset: -2, height: 13, lean: -0.4 }, { offset: 2, height: 9, lean: 0.6 }],
+    [{ offset: 0, height: 12, lean: -0.7 }]
+  ][variant % 4];
+  ctx.save();
+  ctx.strokeStyle = colors.cattailStem;
+  ctx.lineWidth = 1.4;
+  ctx.lineCap = 'round';
+  for (const stem of stems) {
+    const baseX = x + stem.offset, tipX = baseX + stem.lean, tipY = y - stem.height;
     ctx.beginPath();
-    ctx.moveTo(ox - 3.5, -4.5);
-    ctx.lineTo(ox + 1.5, 0);
-    ctx.lineTo(ox - 3.5, 4.5);
+    ctx.moveTo(baseX, y + 8);
+    ctx.quadraticCurveTo(baseX + stem.lean * 0.35, y + 1, tipX, tipY);
+    ctx.stroke();
+    ctx.fillStyle = colors.cattailHead;
+    ctx.beginPath();
+    ctx.ellipse(tipX, tipY + 2.2, 2, 3.5, stem.lean * 0.12, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  if (variant === 1 || variant === 3) {
+    ctx.beginPath();
+    ctx.moveTo(x, y + 7);
+    ctx.quadraticCurveTo(x + 7, y + 2, x + 7, y - 1);
+    ctx.moveTo(x, y + 7);
+    ctx.quadraticCurveTo(x - 7, y + 3, x - 6, y);
     ctx.stroke();
   }
   ctx.restore();
 }
 
-function drawLilypad(ctx, x, y, r, fill, stroke, hasFlower) {
-  ctx.fillStyle = fill;
-  ctx.strokeStyle = stroke;
-  ctx.lineWidth = 1.6;
-  ctx.beginPath();
-  ctx.moveTo(x, y);
-  ctx.arc(x, y, r, 0.22 * Math.PI, 1.88 * Math.PI);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-  ctx.fillStyle = hasFlower ? '#f39ab0' : '#f1a4b6';
-  ctx.beginPath();
-  ctx.arc(x - (hasFlower ? 0 : 2.5), y - (hasFlower ? 0 : 1.5), hasFlower ? 3.5 : 2.2, 0, Math.PI * 2);
-  ctx.fill();
+function renderFireflies() {
+  const layer = $('fireflies');
+  if (!P || !layer) return;
+  const pondCells = [];
+  const outsideCells = [];
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      if (P.pondMask[y][x]) {
+        pondCells.push({ left: OX + x * CELL, right: OX + (x + 1) * CELL, top: OY + y * CELL, bottom: OY + (y + 1) * CELL });
+      } else {
+        outsideCells.push([OX + (x + 0.5) * CELL, OY + (y + 0.5) * CELL]);
+      }
+    }
+  }
+  const distanceToPond = (x, y) => pondCells.reduce((nearest, cell) => {
+    const dx = Math.max(cell.left - x, 0, x - cell.right);
+    const dy = Math.max(cell.top - y, 0, y - cell.bottom);
+    return Math.min(nearest, Math.hypot(dx, dy));
+  }, Infinity);
+  const corners = [[0, 0], [CW, 0], [0, CH], [CW, CH]];
+  const maxDistance = Math.max(1, ...corners.concat(outsideCells).map(([x, y]) => distanceToPond(x, y)));
+  const seed = (P.start.x + 1) * 92821 + (P.start.y + 1) * 68917 +
+    (P.goal.x + 1) * 91771 + (P.goal.y + 1) * 71569 + P.parSoft * 6151 + P.obstacles.length * 313;
+  const r = PZ.rng(seed);
+  const dots = [];
+  let attempts = 0;
+  while (dots.length < 60 && attempts++ < 6000) {
+    const x = r() * CW, y = r() * CH;
+    const gx = Math.floor((x - OX) / CELL), gy = Math.floor((y - OY) / CELL);
+    if (inBounds(gx, gy) && P.pondMask[gy][gx]) continue;
+    const distance = distanceToPond(x, y);
+    const away = Math.min(1, distance / maxDistance);
+    if (r() > 0.96 - 0.66 * away) continue;
+    if (dots.some(dot => Math.hypot(x - dot.x, y - dot.y) < 12)) continue;
+    dots.push({
+      x, y,
+      delay: (r() * 4).toFixed(2),
+      dim: (0.12 - 0.07 * away).toFixed(2),
+      peak: (0.78 - 0.52 * away).toFixed(2),
+      glow: (7 - 4 * away).toFixed(1),
+      spread: (1.8 - 1.3 * away).toFixed(1),
+      alpha: (0.34 - 0.25 * away).toFixed(2)
+    });
+  }
+  layer.innerHTML = dots.map(dot => {
+    const left = (dot.x / CW * 100).toFixed(2);
+    const top = (dot.y / CH * 100).toFixed(2);
+    return `<i style="left:${left}%;top:${top}%;--delay:-${dot.delay}s;--dim:${dot.dim};--peak:${dot.peak};--glow:${dot.glow}px;--spread:${dot.spread}px;--glow-alpha:${dot.alpha}"></i>`;
+  }).join('');
 }
 
 // =========================================================================
 // INTERACTION, HINT & PRINT
 // =========================================================================
 const canvas = $('pondCanvas');
+new MutationObserver(() => drawBoard()).observe(document.documentElement, {
+  attributes: true,
+  attributeFilter: ['class']
+});
 
 function optionAtPointer(e) {
   const rect = canvas.getBoundingClientRect();
@@ -936,7 +1129,7 @@ $('check').onclick = () => {
   if (!P || C.locked() || state !== 'playing') return;
   const cur = hist[hist.length - 1];
   const left = Math.max(0, maxNow - (hist.length - 1));
-  const res = solveBFS(P.water, P.currents, cur, P.goal, OPT.soft, left);
+  const res = solveBFS(P.water, P.currents, P.slowTiles, P.ducks, cur, P.goal, OPT.soft, left);
   if (res.par != null) {
     C.checked([], null, `On track: the lilypad is reachable in ${res.par} more move${res.par === 1 ? '' : 's'}.`);
   } else {
@@ -955,7 +1148,7 @@ $('hint').onclick = () => {
   let back = 0;
   while (hist.length > 1) {
     const left = maxNow - (hist.length - 1);
-    const res = solveBFS(P.water, P.currents, hist[hist.length - 1], P.goal, OPT.soft, left);
+    const res = solveBFS(P.water, P.currents, P.slowTiles, P.ducks, hist[hist.length - 1], P.goal, OPT.soft, left);
     if (res.par != null) break;
     redo.push(hist.pop());
     back++;
@@ -969,7 +1162,7 @@ $('hint').onclick = () => {
   }
   const cur = hist[hist.length - 1];
   const left = maxNow - (hist.length - 1);
-  const res = solveBFS(P.water, P.currents, cur, P.goal, OPT.soft, left);
+  const res = solveBFS(P.water, P.currents, P.slowTiles, P.ducks, cur, P.goal, OPT.soft, left);
   if (!res.bestFirst) return;
   hintMove = res.bestFirst;
   updateUI();
@@ -998,12 +1191,23 @@ document.addEventListener('keydown', e => {
 
 function printIt() {
   const S = 5, bw = W * S, bh = H * S;
+  const obstacleAt = new Map(P.obstacles.map(obs => [`${obs.x},${obs.y}`, obs.kind]));
   let b = '';
   for (let y = 0; y < H; y++) {
     for (let x = 0; x < W; x++) {
       if (!P.pondMask[y][x]) continue;
       const px = x * S, py = y * S;
-      b += `<rect x="${px}" y="${py}" width="${S}" height="${S}" fill="${P.water[y][x] ? '#fff' : '#222'}" stroke="#999" stroke-width=".2"/>`;
+      b += `<rect x="${px}" y="${py}" width="${S}" height="${S}" fill="#fff" stroke="#999" stroke-width=".2"/>`;
+      const obstacle = obstacleAt.get(`${x},${y}`);
+      if (obstacle === 'rock') {
+        b += `<circle cx="${px + S / 2}" cy="${py + S / 2}" r="1.5" fill="#444"/>`;
+      } else if (obstacle === 'duck') {
+        b += `<ellipse cx="${px + 2.2}" cy="${py + 3}" rx="1.6" ry="1" fill="#555"/><circle cx="${px + 3.7}" cy="${py + 2.2}" r=".7" fill="#555"/><path d="M${px + 4.2} ${py + 2.2}l.7 .3-.7 .3z" fill="#222"/>`;
+      } else if (obstacle === 'pad') {
+        b += `<path d="M${px + 1} ${py + 3.8}a1.8 1.8 0 1 1 3.2-1.1l-1.6 1.1z" fill="#52813d"/>`;
+      } else if (obstacle === 'cattail') {
+        b += `<path d="M${px + 2.5} ${py + 4.2}V${py + 1.1}M${px + 1.5} ${py + 4}V${py + 2}" stroke="#527344" stroke-width=".45"/><ellipse cx="${px + 2.5}" cy="${py + 1.4}" rx=".45" ry=".8" fill="#76543c"/><ellipse cx="${px + 1.5}" cy="${py + 2.2}" rx=".4" ry=".65" fill="#76543c"/>`;
+      }
       const cur = P.currents[y][x];
       if (cur.dx || cur.dy) {
         const ang = Math.atan2(cur.dy, cur.dx) * 180 / Math.PI;
@@ -1018,7 +1222,8 @@ function printIt() {
     foot: `<b>Par:</b> ${parNow} · <b>Max moves:</b> ${maxNow} · ${OPT.soft ? 'Soft Landing (|v|≤1)' : 'Beginner Pass'}`,
     rules: [
       'Start on the black dot with velocity (0, 0). Each turn, adjust vx and vy by −1, 0, or +1.',
-      'Arrows shift your starting velocity by +1 before you steer. Stay inside white water squares.',
+      'Arrows shift your starting velocity by +1 before you steer. Rocks and ducks block; lily pads and cattails slow both velocity components toward zero by 1.',
+      'A slow tadpole ending in one of the 8 squares around a duck is eaten. Red-ring moves are fatal.',
       OPT.soft ? 'Land on the ringed lilypad with |vx| ≤ 1 and |vy| ≤ 1.' : 'Pass through or land on the ringed lilypad.'
     ]
   };
