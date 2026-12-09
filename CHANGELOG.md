@@ -1,5 +1,15 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+- Pollinator Parade tier 6 (deep forcing): tries a digit in a two-candidate hex and follows at most two forced moves, which may
+  include flower-bed eliminations, looking for a contradiction (including a bed that can no longer be pollinated). Jog only.
+
+### Changed
+- Pollinator Parade difficulty is now set per puzzle from its hint walk (`PLAN`): Stroll needs a little flower-bed reasoning,
+  Walk more, Jog at least one tier 5-6 hint; every difficulty also needs tier 2-3 hints. Every Pollinator Parade code and daily changes.
+
 ## [0.5.0] - 2026-12-08
 
 ### Added

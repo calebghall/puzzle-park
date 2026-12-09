@@ -323,6 +323,7 @@ function solveHex(grid, playableList, peers, maxD, givens, bedRules, limit = 2) 
 // HUMAN-BOUNDED SOLVER
 // Tier 1 naked single · 2 hidden single (full lines only) · 3 naked pair/triple
 // Tier 4 flower-bed feasibility · 5 one-step forcing (propagates tiers 1-3 only)
+// Tier 6 deep forcing (propagates tiers 1-4, so flower-bed moves count, but only two of them)
 // Every deduction is sound, so a walk that fills the board proves the answer is
 // unique; solveHex is kept for tests and sanity checks, never for rating or hints.
 // =========================================================================
@@ -555,7 +556,7 @@ function propagateBasic(p, st) {
 
 // A hint may rest on at most MAX_ELIM elimination steps before the placement, and a forcing trial may follow at most
 // MAX_CHAIN forced moves, so every hint can be written out in full and checked by hand.
-const MAX_ELIM = 2, MAX_CHAIN = 3;
+const MAX_ELIM = 2, MAX_CHAIN = 3, MAX_CHAIN_DEEP = 2;
 
 // Why a trial board is dead: a hex with no digit left, a digit with no place on a full line, or (rarely) a pair/triple with too few digits.
 function deadReason(p, t) {
@@ -573,16 +574,19 @@ function deadReason(p, t) {
   return {};
 }
 
-// Try digit d in a hex and follow at most MAX_CHAIN forced moves (a hex left with one digit, a digit with one place on a full line,
-// or a pair/triple elimination). Returns {chain, dead} when the board dies, else null.
-function tryChain(p, st, id, d) {
+// Try digit d in a hex and follow forced moves (a hex left with one digit, a digit with one place on a full line, or a pair/triple
+// elimination; when deep, also a flower-bed elimination): at most MAX_CHAIN moves, or MAX_CHAIN_DEEP when deep. Returns {chain, dead}
+// when the board dies (deep also counts a flower bed that can no longer be served), else null.
+function tryChain(p, st, id, d, deep) {
+  const maxChain = deep ? MAX_CHAIN_DEEP : MAX_CHAIN;
   const t = cloneState(st), chain = [];
   if (!placeDigit(p, t, id, d)) return { chain, dead: deadReason(p, t) };
   for (let k = 0; ; k++) {
     if (t.contra) return { chain, dead: deadReason(p, t) };
     const s = nakedSingle(p, t);
     if (t.contra) return { chain, dead: deadReason(p, t) };
-    if (k === MAX_CHAIN) return null;
+    if (deep) { const b = bedsFeasible(p, t.cands); if (b >= 0) return { chain, dead: { bed: b } }; }
+    if (k === maxChain) return null;
     if (s >= 0) {
       const dd = DIG(t.cands[s]);
       chain.push({ kind: 'single', id: s, d: dd });
@@ -598,20 +602,24 @@ function tryChain(p, st, id, d) {
     }
     const sub = [];
     if (nakedSubsets(p, t, sub)) { if (sub.length) chain.push({ kind: 'subset', set: sub[0].set, mask: sub[0].mask, line: sub[0].line }); continue; }
+    if (deep) {
+      const lg = [];
+      if (bedEliminate(p, t, lg) && lg.length) { chain.push({ kind: 'bed', id: lg[0].id, items: lg.map(e => ({ d: e.d, bed: e.bed, peer: e.peer })) }); continue; }
+    }
     return null;
   }
 }
 
-// Forcing on two-candidate hexes: try one digit, and a dead end within MAX_CHAIN moves rules it out.
-function forcing(p, st, log) {
+// Forcing on two-candidate hexes: try one digit, and a dead end within the chain limit rules it out. deep = tier 6.
+function forcing(p, st, log, deep) {
   for (const id of p.playable) {
     if (st.vals[id] !== 0 || POP(st.cands[id]) !== 2) continue;
     for (let d = 1; d <= p.maxD; d++) {
       if (!((st.cands[id] >> d) & 1)) continue;
-      const r = tryChain(p, st, id, d);
+      const r = tryChain(p, st, id, d, deep);
       if (r) {
         st.cands[id] &= ~(1 << d);
-        if (log) log.push({ tier: 5, id, d, chain: r.chain, dead: r.dead });
+        if (log) log.push({ tier: deep ? 6 : 5, id, d, chain: r.chain, dead: r.dead });
         return true;
       }
     }
@@ -652,7 +660,8 @@ function runHuman(p, st, cap, stopAtFirst, explain) {
     }
     if (cap >= 3 && nakedSubsets(p, st, log)) { maxTier = Math.max(maxTier, 3); if (++elim > MAX_ELIM) return finish(); continue; }
     if (cap >= 4 && bedEliminate(p, st, log)) { maxTier = Math.max(maxTier, 4); if (++elim > MAX_ELIM) return finish(); continue; }
-    if (cap >= 5 && forcing(p, st, log)) { maxTier = Math.max(maxTier, 5); if (++elim > MAX_ELIM) return finish(); continue; }
+    if (cap >= 5 && forcing(p, st, log, false)) { maxTier = Math.max(maxTier, 5); if (++elim > MAX_ELIM) return finish(); continue; }
+    if (cap >= 6 && forcing(p, st, log, true)) { maxTier = Math.max(maxTier, 6); if (++elim > MAX_ELIM) return finish(); continue; }
     return finish();
   }
 }
@@ -663,20 +672,44 @@ function solveHuman(p, assigned, cap) {
 }
 
 // The hints a player would be given, one fresh board per hint (eliminations do not carry over), must finish the puzzle.
-function hintWalkOk(p) {
-  const v = Array(p.grid.cells.length).fill(null);
+// Returns the number of hints at each tier (index 1-6), or null when the walk gets stuck.
+function hintProfile(p) {
+  const v = Array(p.grid.cells.length).fill(null), prof = [0, 0, 0, 0, 0, 0, 0];
   for (const [id, d] of p.givens) v[id] = d;
   for (let left = p.playable.length - p.givens.size; left > 0; left--) {
     const as = [];
     p.playable.forEach(id => { if (v[id] != null) as.push([id, v[id]]); });
-    const res = runHuman(p, newState(p, as), 5, true, false);
-    if (!res.step) return false;
+    const res = runHuman(p, newState(p, as), 6, true, false);
+    if (!res.step) return null;
     v[res.step.id] = res.step.d;
+    prof[res.maxTier]++;
   }
-  return true;
+  return prof;
 }
 
-function tierToDiff(tier) { return tier <= 3 ? 0 : tier === 4 ? 1 : 2; }
+// Per-puzzle targets for the hint walk, by board radius (2 = Garden, 3 = Meadow) and difficulty (0 Stroll, 1 Walk, 2 Jog).
+// cap: highest tier the pruning solver may use. givens: floor on the clues kept. t23, t4, t56: allowed [min, max] hint counts at
+// tiers 2-3, tier 4 and tiers 5-6. A puzzle is rated Jog when it has a tier 5-6 hint, Walk when it has at least WALK_T4 tier-4
+// hints, else Stroll, so the t4 ranges of Stroll and Walk must not overlap.
+const PLAN = {
+  2: [
+    { cap: 4, givens: 8, t23: [1, 99], t4: [1, 2], t56: [0, 0] },
+    { cap: 4, givens: 5, t23: [1, 99], t4: [3, 5], t56: [0, 0] },
+    { cap: 6, givens: 4, t23: [1, 99], t4: [1, 99], t56: [1, 2] }
+  ],
+  3: [
+    { cap: 4, givens: 17, t23: [2, 99], t4: [2, 3], t56: [0, 0] },
+    { cap: 4, givens: 12, t23: [2, 99], t4: [4, 6], t56: [0, 0] },
+    { cap: 6, givens: 10, t23: [2, 99], t4: [1, 99], t56: [1, 2] }
+  ]
+};
+const PRUNES = 4; // pruning orders tried per solution before drawing a new one
+
+function planMiss(R, w, prof) {
+  const P = PLAN[R][w], dist = (v, [lo, hi]) => v < lo ? lo - v : v > hi ? v - hi : 0;
+  return dist(prof[2] + prof[3], P.t23) + dist(prof[4], P.t4) + dist(prof[5] + prof[6], P.t56);
+}
+function rateProfile(R, prof) { return prof[5] + prof[6] > 0 ? 2 : prof[4] >= PLAN[R][1].t4[0] ? 1 : 0; }
 
 function ruleText(rule) { return rule.desc.replace(/<[^>]*>/g, ''); }
 
@@ -686,7 +719,7 @@ function humanStep(p, vals) {
   const assigned = [];
   p.playable.forEach(id => { if (vals[id] != null) assigned.push([id, vals[id]]); });
   const st = newState(p, assigned);
-  const res = runHuman(p, st, 5, true, true);
+  const res = runHuman(p, st, 6, true, true);
   if (!res.step) return null;
   const { id, d, kind, line, elims } = res.step;
   const R = p.r, nm = i => hexName(R, p.grid.cells[i]), name = nm(id);
@@ -694,10 +727,18 @@ function humanStep(p, vals) {
   const ends = ln => `${nm(ln[0])} to ${nm(ln[ln.length - 1])}`;
   const digs = m => { const o = []; for (let k = 1; k <= p.maxD; k++) if ((m >> k) & 1) o.push(k); return o.join(' and '); };
   const subsetText = (e, would) => `${names(e.set)} ${would ? 'could' : 'can'} only hold ${digs(e.mask)} between them on one line, so those digits ${would ? 'would leave' : 'leave'} the other hexes there`;
+  const bedName = b => BED_METAS[p.bedRules[b].code].name;
+  const bedWhy = b => b < 0 ? null : `the ${bedName(b)} could no longer be pollinated`;
   const deadText = z => z.cell != null ? `${nm(z.cell)} would have no digit left`
+    : z.bed != null ? `the ${bedName(z.bed)} could no longer be pollinated`
     : z.line ? `no hex on the line from ${ends(z.line)} could hold ${z.d}`
     : 'a pair or triple of hexes on one line would run out of digits';
-  const moveText = m => m.kind === 'single' ? `${nm(m.id)} would be left with only ${m.d}`
+  const bedMoveText = m => {
+    const groups = new Map(); // one clause per reason, digits merged
+    for (const e of m.items) { const k = e.bed < 0 ? `p${e.peer}` : `b${e.bed}`; if (!groups.has(k)) groups.set(k, { e, ds: [] }); groups.get(k).ds.push(e.d); }
+    return [...groups.values()].map(({ e, ds }) => `${nm(m.id)} could not be ${ds.length > 1 ? `${ds.slice(0, -1).join(', ')} or ${ds[ds.length - 1]}` : ds[0]} (${e.bed < 0 ? `${nm(e.peer)} would have no digit left` : bedWhy(e.bed)})`).join('; ');
+  };
+  const moveText = m => m.kind === 'bed' ? bedMoveText(m) : m.kind === 'single' ? `${nm(m.id)} would be left with only ${m.d}`
     : m.kind === 'line' ? `${m.d} would fit only in ${nm(m.id)} on the line from ${ends(m.line)}`
     : subsetText(m, true);
   const reason = new Set(p.peers[id].filter(q => vals[q] != null));
@@ -718,7 +759,10 @@ function humanStep(p, vals) {
       const ds = e.ds.join(' or ');
       return `If ${x} were ${ds}, the ${BED_METAS[rule.code].name} could no longer be pollinated: with the digits still possible, no run of touching hexes whose digits differ by 1 can meet its rule (${ruleText(rule).replace(/\.$/, '')}). So ${x} cannot be ${ds}.`;
     }
-    reason.add(e.id); e.chain.forEach(m => { reason.add(m.id); (m.set || []).forEach(q => reason.add(q)); });
+    reason.add(e.id);
+    const bedCells = b => p.grid.cells[p.bedRules[b].bedId].neighbors.filter(q => p.isPlay[q]).forEach(q => reason.add(q));
+    e.chain.forEach(m => { reason.add(m.id); (m.set || []).forEach(q => reason.add(q)); (m.items || []).forEach(it => { if (it.bed >= 0) bedCells(it.bed); else reason.add(it.peer); }); });
+    if (e.dead && e.dead.bed != null) bedCells(e.dead.bed);
     return `If ${x} were ${e.d}, ${[...e.chain.map(moveText), deadText(e.dead)].join('; then ')}. So ${x} cannot be ${e.d}.`;
   });
   let msg;
@@ -796,12 +840,10 @@ function makeParade(lvl, r, want) {
   const playable = grid.cells.filter(c => !bedByCell.has(c.id)).map(c => c.id);
   const { lines, peers } = getLines(grid.cells, playable);
 
-  // Difficulty is the highest deduction tier a human-style walk needs:
-  // Stroll = tiers 1-3, Walk = tier 4 (flower-bed feasibility), Jog = tier 5 (one-step forcing).
-  const tierCap = want === 0 ? 3 : want === 2 ? 5 : 4;
-  const targetGivens = R === 2
-    ? (want === 0 ? 8 : want === 2 ? 4 : 5)
-    : (want === 0 ? 17 : want === 2 ? 10 : 12);
+  // Difficulty is read from the hint walk (see PLAN): Stroll = a little flower-bed reasoning, Walk = a lot,
+  // Jog = forcing (tiers 5-6). A request outside 0-2 (the daily) takes the first valid puzzle, built like a Walk.
+  const asked = want === 0 || want === 1 || want === 2, w = asked ? want : 1;
+  const tierCap = PLAN[R][w].cap, targetGivens = PLAN[R][w].givens;
   const sortedDigits = t => [...t.digits].sort((a, b) => a - b).join('–');
 
   let fallback = null;
@@ -902,28 +944,32 @@ function makeParade(lvl, r, want) {
     initHuman(puzzle);
 
     // Prune givens in one shuffled pass, keeping a removal only while the human-style
-    // solver (capped at this difficulty's tier) still finishes the board.
-    const givens = new Map();
-    playable.forEach(id => givens.set(id, solVals[id]));
-    const candOrder = PZ.shuffle(playable.slice(), r);
-    for (const id of candOrder) {
-      if (givens.size <= targetGivens) break;
-      const v = givens.get(id);
-      givens.delete(id);
-      if (!solveHuman(puzzle, givens, tierCap).solved) givens.set(id, v);
-    }
-    puzzle.givens = givens;
+    // solver (capped at this difficulty's tier) still finishes the board. Several orders are tried on the same solution.
+    for (let pv = 0; pv < PRUNES; pv++) {
+      const givens = new Map();
+      playable.forEach(id => givens.set(id, solVals[id]));
+      const candOrder = PZ.shuffle(playable.slice(), r);
+      for (const id of candOrder) {
+        if (givens.size <= targetGivens) break;
+        const v = givens.get(id);
+        givens.delete(id);
+        if (!solveHuman(puzzle, givens, tierCap).solved) givens.set(id, v);
+      }
+      puzzle.givens = givens;
 
-    const walk = solveHuman(puzzle, givens, 5);
-    if (!walk.solved || !playable.every(id => walk.st.vals[id] === solVals[id])) continue;
-    if (!hintWalkOk(puzzle)) continue;
-    // Sound deductions already prove uniqueness; this is an invariant check only.
-    if (solveHex(grid, playable, peers, maxD, givens, bedRules, 2).length !== 1) continue;
-    puzzle.tier = walk.maxTier;
-    puzzle.d = tierToDiff(walk.maxTier);
-    // Builds take a few ms, so retry (same seed stream) until the rating is the one asked for.
-    if (want == null || want < 0 || puzzle.d === want) return puzzle;
-    if (!fallback) fallback = puzzle;
+      const walk = solveHuman(puzzle, givens, 6);
+      if (!walk.solved || !playable.every(id => walk.st.vals[id] === solVals[id])) continue;
+      const prof = hintProfile(puzzle);
+      if (!prof) continue;
+      // Sound deductions already prove uniqueness; this is an invariant check only.
+      if (solveHex(grid, playable, peers, maxD, givens, bedRules, 2).length !== 1) continue;
+      const out = { ...puzzle, givens, tier: walk.maxTier, prof, tries: attempt * PRUNES + pv + 1 };
+      const miss = planMiss(R, w, prof);
+      out.d = !asked || miss === 0 ? w : rateProfile(R, prof);
+      // Builds take a few ms, so retry (same seed stream) until the puzzle meets this difficulty's targets.
+      if (!asked || miss === 0) return out;
+      if (!fallback || miss < fallback.miss) { out.miss = miss; out.d = rateProfile(R, prof); fallback = out; }
+    }
   }
   return fallback;
 }
