@@ -433,8 +433,8 @@ function nakedSubsets(p, st, log) {
         cands[m] &= ~mask;
         changed = true;
         if (cands[m] === 0) st.contra = true;
-        if (log) log.set(m, { tier: 3, set, mask, line });
       }
+      if (changed && log) log.push({ tier: 3, set, mask, line });
       return changed;
     };
     for (let i = 0; i < n; i++) {
@@ -522,16 +522,16 @@ function bedEliminate(p, st, log) {
       if (!(st.cands[id] & bit)) continue;
       tc.set(st.cands);
       tc[id] = bit;
-      let dead = false;
+      let dead = false, peer = -1;
       for (const q of p.peers[id]) {
-        if (st.vals[q] === 0 && (tc[q] & bit)) { tc[q] &= ~bit; if (!tc[q]) { dead = true; break; } }
+        if (st.vals[q] === 0 && (tc[q] & bit)) { tc[q] &= ~bit; if (!tc[q]) { dead = true; peer = q; break; } }
       }
       const bad = dead ? -2 : bedsFeasible(p, tc);
       if (bad === -1) continue;
       st.cands[id] &= ~bit;
       changed = true;
       if (!st.cands[id]) st.contra = true;
-      if (log) log.set(id, { tier: 4, d, bed: bad });
+      if (log) log.push({ tier: 4, id, d, bed: bad, peer });
     }
     if (changed) return true;
   }
@@ -553,16 +553,65 @@ function propagateBasic(p, st) {
   }
 }
 
-// One-step forcing on two-candidate hexes.
+// A hint may rest on at most MAX_ELIM elimination steps before the placement, and a forcing trial may follow at most
+// MAX_CHAIN forced moves, so every hint can be written out in full and checked by hand.
+const MAX_ELIM = 2, MAX_CHAIN = 3;
+
+// Why a trial board is dead: a hex with no digit left, a digit with no place on a full line, or (rarely) a pair/triple with too few digits.
+function deadReason(p, t) {
+  for (const id of p.playable) if (t.vals[id] === 0 && t.cands[id] === 0) return { cell: id };
+  for (const line of p.fullLines) {
+    for (let d = 1; d <= p.maxD; d++) {
+      let placed = false, n = 0;
+      for (const q of line) {
+        if (t.vals[q] === d) { placed = true; break; }
+        if (t.vals[q] === 0 && ((t.cands[q] >> d) & 1)) n++;
+      }
+      if (!placed && n === 0) return { line, d };
+    }
+  }
+  return {};
+}
+
+// Try digit d in a hex and follow at most MAX_CHAIN forced moves (a hex left with one digit, a digit with one place on a full line,
+// or a pair/triple elimination). Returns {chain, dead} when the board dies, else null.
+function tryChain(p, st, id, d) {
+  const t = cloneState(st), chain = [];
+  if (!placeDigit(p, t, id, d)) return { chain, dead: deadReason(p, t) };
+  for (let k = 0; ; k++) {
+    if (t.contra) return { chain, dead: deadReason(p, t) };
+    const s = nakedSingle(p, t);
+    if (t.contra) return { chain, dead: deadReason(p, t) };
+    if (k === MAX_CHAIN) return null;
+    if (s >= 0) {
+      const dd = DIG(t.cands[s]);
+      chain.push({ kind: 'single', id: s, d: dd });
+      if (!placeDigit(p, t, s, dd)) return { chain, dead: deadReason(p, t) };
+      continue;
+    }
+    const h = hiddenSingle(p, t);
+    if (t.contra) return { chain, dead: deadReason(p, t) };
+    if (h) {
+      chain.push({ kind: 'line', id: h.id, d: h.d, line: h.line });
+      if (!placeDigit(p, t, h.id, h.d)) return { chain, dead: deadReason(p, t) };
+      continue;
+    }
+    const sub = [];
+    if (nakedSubsets(p, t, sub)) { if (sub.length) chain.push({ kind: 'subset', set: sub[0].set, mask: sub[0].mask, line: sub[0].line }); continue; }
+    return null;
+  }
+}
+
+// Forcing on two-candidate hexes: try one digit, and a dead end within MAX_CHAIN moves rules it out.
 function forcing(p, st, log) {
   for (const id of p.playable) {
     if (st.vals[id] !== 0 || POP(st.cands[id]) !== 2) continue;
     for (let d = 1; d <= p.maxD; d++) {
       if (!((st.cands[id] >> d) & 1)) continue;
-      const t = cloneState(st);
-      if (!placeDigit(p, t, id, d) || !propagateBasic(p, t)) {
+      const r = tryChain(p, st, id, d);
+      if (r) {
         st.cands[id] &= ~(1 << d);
-        if (log) log.set(id, { tier: 5, d });
+        if (log) log.push({ tier: 5, id, d, chain: r.chain, dead: r.dead });
         return true;
       }
     }
@@ -570,11 +619,12 @@ function forcing(p, st, log) {
   return false;
 }
 
-// Runs the engine. stopAtFirst returns the first placement (for hints);
-// otherwise runs to the end and reports the highest tier needed.
+// Runs the engine. stopAtFirst returns the first placement (for hints), with the elimination steps it rests on in step.elims
+// (when explain is set); otherwise runs to the end and reports the highest tier needed. More than MAX_ELIM eliminations
+// without a placement count as stuck.
 function runHuman(p, st, cap, stopAtFirst, explain) {
-  const log = explain ? new Map() : null;
-  let maxTier = 0;
+  const log = explain ? [] : null;
+  let maxTier = 0, elim = 0;
   const finish = () => ({ solved: !st.contra && p.playable.every(id => st.vals[id] !== 0), maxTier, st });
   for (;;) {
     if (st.contra) return { solved: false, maxTier, st };
@@ -583,9 +633,9 @@ function runHuman(p, st, cap, stopAtFirst, explain) {
     if (s >= 0) {
       const d = DIG(st.cands[s]);
       maxTier = Math.max(maxTier, 1);
-      const why = log && log.get(s);
       if (!placeDigit(p, st, s, d)) { st.contra = true; continue; }
-      if (stopAtFirst) return { step: { id: s, d, tier: why ? why.tier : 1, why }, maxTier, st };
+      elim = 0;
+      if (stopAtFirst) return { step: { id: s, d, kind: 'single', elims: log || [] }, maxTier, st };
       continue;
     }
     if (p.playable.every(id => st.vals[id] !== 0)) return finish();
@@ -595,13 +645,14 @@ function runHuman(p, st, cap, stopAtFirst, explain) {
       if (h) {
         maxTier = Math.max(maxTier, 2);
         if (!placeDigit(p, st, h.id, h.d)) { st.contra = true; continue; }
-        if (stopAtFirst) return { step: { id: h.id, d: h.d, tier: 2, why: { tier: 2, line: h.line } }, maxTier, st };
+        elim = 0;
+        if (stopAtFirst) return { step: { id: h.id, d: h.d, kind: 'line', line: h.line, elims: log || [] }, maxTier, st };
         continue;
       }
     }
-    if (cap >= 3 && nakedSubsets(p, st, log)) { maxTier = Math.max(maxTier, 3); continue; }
-    if (cap >= 4 && bedEliminate(p, st, log)) { maxTier = Math.max(maxTier, 4); continue; }
-    if (cap >= 5 && forcing(p, st, log)) { maxTier = Math.max(maxTier, 5); continue; }
+    if (cap >= 3 && nakedSubsets(p, st, log)) { maxTier = Math.max(maxTier, 3); if (++elim > MAX_ELIM) return finish(); continue; }
+    if (cap >= 4 && bedEliminate(p, st, log)) { maxTier = Math.max(maxTier, 4); if (++elim > MAX_ELIM) return finish(); continue; }
+    if (cap >= 5 && forcing(p, st, log)) { maxTier = Math.max(maxTier, 5); if (++elim > MAX_ELIM) return finish(); continue; }
     return finish();
   }
 }
@@ -611,44 +662,77 @@ function solveHuman(p, assigned, cap) {
   return runHuman(p, st, cap, false, false);
 }
 
+// The hints a player would be given, one fresh board per hint (eliminations do not carry over), must finish the puzzle.
+function hintWalkOk(p) {
+  const v = Array(p.grid.cells.length).fill(null);
+  for (const [id, d] of p.givens) v[id] = d;
+  for (let left = p.playable.length - p.givens.size; left > 0; left--) {
+    const as = [];
+    p.playable.forEach(id => { if (v[id] != null) as.push([id, v[id]]); });
+    const res = runHuman(p, newState(p, as), 5, true, false);
+    if (!res.step) return false;
+    v[res.step.id] = res.step.d;
+  }
+  return true;
+}
+
 function tierToDiff(tier) { return tier <= 3 ? 0 : tier === 4 ? 1 : 2; }
 
 function ruleText(rule) { return rule.desc.replace(/<[^>]*>/g, ''); }
 
 // Next hint from the player's current board. Returns {id,d,tier,msg,reason,target} or null.
+// The message names every elimination step the placement rests on, then the placement itself.
 function humanStep(p, vals) {
   const assigned = [];
   p.playable.forEach(id => { if (vals[id] != null) assigned.push([id, vals[id]]); });
   const st = newState(p, assigned);
   const res = runHuman(p, st, 5, true, true);
   if (!res.step) return null;
-  const { id, d, tier, why } = res.step;
-  const R = p.r, name = hexName(R, p.grid.cells[id]);
-  const names = ids => ids.map(i => hexName(R, p.grid.cells[i])).join(', ');
+  const { id, d, kind, line, elims } = res.step;
+  const R = p.r, nm = i => hexName(R, p.grid.cells[i]), name = nm(id);
+  const names = ids => ids.map(nm).join(', ');
+  const ends = ln => `${nm(ln[0])} to ${nm(ln[ln.length - 1])}`;
   const digs = m => { const o = []; for (let k = 1; k <= p.maxD; k++) if ((m >> k) & 1) o.push(k); return o.join(' and '); };
-  let msg, reason;
-  const seen = p.peers[id].filter(q => vals[q] != null);
-  if (!why || tier === 1) {
-    msg = `${name} can only be ${d}: every other digit already appears on a line through it.`;
-    reason = seen;
-  } else if (tier === 2) {
-    msg = `On the line from ${hexName(R, p.grid.cells[why.line[0]])} to ${hexName(R, p.grid.cells[why.line[why.line.length - 1]])}, every digit appears once and ${d} fits only in ${name}.`;
-    reason = why.line.filter(q => q !== id);
-  } else if (tier === 3) {
-    msg = `${names(why.set)} can only hold ${digs(why.mask)} between them on one line, so those digits leave the other hexes there. ${name} must be ${d}.`;
-    reason = why.set.concat(why.line.filter(q => vals[q] != null));
-  } else if (tier === 4 && why.bed < 0) {
-    msg = `If ${name} were ${why.d}, another hex on its lines would have no digit left, so ${name} must be ${d}.`;
-    reason = seen;
-  } else if (tier === 4) {
-    const rule = p.bedRules[why.bed >= 0 ? why.bed : 0];
-    msg = `If ${name} were ${why.d}, the ${BED_METAS[rule.code].name} could no longer be pollinated (${ruleText(rule)}). ${name} must be ${d}.`;
-    reason = p.grid.cells[rule.bedId].neighbors.filter(q => p.isPlay[q]);
-  } else {
-    msg = `Trying ${why.d} in ${name} leads to a dead end using only line rules, so ${name} must be ${d}.`;
-    reason = seen;
+  const subsetText = (e, would) => `${names(e.set)} ${would ? 'could' : 'can'} only hold ${digs(e.mask)} between them on one line, so those digits ${would ? 'would leave' : 'leave'} the other hexes there`;
+  const deadText = z => z.cell != null ? `${nm(z.cell)} would have no digit left`
+    : z.line ? `no hex on the line from ${ends(z.line)} could hold ${z.d}`
+    : 'a pair or triple of hexes on one line would run out of digits';
+  const moveText = m => m.kind === 'single' ? `${nm(m.id)} would be left with only ${m.d}`
+    : m.kind === 'line' ? `${m.d} would fit only in ${nm(m.id)} on the line from ${ends(m.line)}`
+    : subsetText(m, true);
+  const reason = new Set(p.peers[id].filter(q => vals[q] != null));
+  // One bed check can rule out several digits of the same hex at once: say so in one sentence.
+  const merged = [];
+  for (const e of elims) {
+    const last = merged[merged.length - 1];
+    if (e.tier === 4 && e.bed >= 0 && last && last.tier === 4 && last.id === e.id && last.bed === e.bed) last.ds.push(e.d);
+    else merged.push({ ...e, ds: [e.d] });
   }
-  return { id, d, tier, msg, reason, target: [id] };
+  const parts = merged.map(e => {
+    const x = nm(e.id != null ? e.id : id);
+    if (e.tier === 3) { e.set.forEach(q => reason.add(q)); e.line.filter(q => vals[q] != null).forEach(q => reason.add(q)); return `${subsetText(e, false)}.`; }
+    if (e.tier === 4 && e.bed < 0) { reason.add(e.id); reason.add(e.peer); return `If ${x} were ${e.d}, ${nm(e.peer)} would have no digit left, so ${x} cannot be ${e.d}.`; }
+    if (e.tier === 4) {
+      const rule = p.bedRules[e.bed];
+      p.grid.cells[rule.bedId].neighbors.filter(q => p.isPlay[q]).forEach(q => reason.add(q));
+      const ds = e.ds.join(' or ');
+      return `If ${x} were ${ds}, the ${BED_METAS[rule.code].name} could no longer be pollinated: with the digits still possible, no run of touching hexes whose digits differ by 1 can meet its rule (${ruleText(rule).replace(/\.$/, '')}). So ${x} cannot be ${ds}.`;
+    }
+    reason.add(e.id); e.chain.forEach(m => { reason.add(m.id); (m.set || []).forEach(q => reason.add(q)); });
+    return `If ${x} were ${e.d}, ${[...e.chain.map(moveText), deadText(e.dead)].join('; then ')}. So ${x} cannot be ${e.d}.`;
+  });
+  let msg;
+  if (!parts.length) {
+    msg = kind === 'single'
+      ? `${name} can only be ${d}: every other digit already appears on a line through it.`
+      : `On the line from ${ends(line)}, every digit appears once and ${d} fits only in ${name}.`;
+    if (kind === 'line') line.filter(q => q !== id).forEach(q => reason.add(q));
+  } else {
+    msg = `${parts.join(' ')} ${kind === 'single' ? `${name} must be ${d}.` : `On the line from ${ends(line)}, ${d} now fits only in ${name}.`}`;
+  }
+  reason.delete(id);
+  const tier = elims.length ? Math.max(...elims.map(e => e.tier)) : kind === 'single' ? 1 : 2;
+  return { id, d, tier, msg, reason: [...reason], target: [id] };
 }
 
 
@@ -832,6 +916,7 @@ function makeParade(lvl, r, want) {
 
     const walk = solveHuman(puzzle, givens, 5);
     if (!walk.solved || !playable.every(id => walk.st.vals[id] === solVals[id])) continue;
+    if (!hintWalkOk(puzzle)) continue;
     // Sound deductions already prove uniqueness; this is an invariant check only.
     if (solveHex(grid, playable, peers, maxD, givens, bedRules, 2).length !== 1) continue;
     puzzle.tier = walk.maxTier;

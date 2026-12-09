@@ -2,8 +2,6 @@
 
 Ten daily logic puzzles in plain HTML, CSS and JavaScript. There is no build step and nothing to install.
 
-See [CHANGELOG.md](CHANGELOG.md) for the reconstructed version history and future release notes.
-
 ## Games
 
 | Page                   | Game              | How to play                                                                    |
@@ -29,7 +27,7 @@ See [CHANGELOG.md](CHANGELOG.md) for the reconstructed version history and futur
 - **Hints:** each hint shows the next logical step. Hints add to the hint count, not the time.
 - **Installable and offline:** a web app manifest and service worker let the site be installed and played without a connection.
 - **Saving:** progress and stats are stored in the browser (localStorage). Pigeon Plotter's daily, the slowest to build, is built once in a background worker and saved, along with tomorrow's, so it opens at once.
-- **Privacy, acknowledgements and changelog:** every page has footer links that open their dialogs. Saved data can be deleted from the Privacy dialog.
+- **Privacy and acknowledgements:** every page has footer links that open both dialogs. Saved data can be deleted from the Privacy dialog.
 
 ## Layout
 
