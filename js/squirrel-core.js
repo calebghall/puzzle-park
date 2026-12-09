@@ -554,15 +554,16 @@ function squirrelMake(L,r,want,extra,range){
 }
 /*ENDGEN*/
 
-/* ---- the weekly plan: each weekday names a level and how many spare clues the daily gets back (more = milder) ---- */
+/* ---- the weekly plan: each weekday names a level and how many spare clues the daily gets back (more = milder).
+   Hard and easy days take turns instead of climbing through the week, and never two Jog days in a row. ---- */
 const WEEK=[
-  {lv:2,extra:0,range:[19,27]},/* Sun: Doe */
-  {lv:0,extra:12,range:[2,6]},/* Mon */
-  {lv:0,extra:9,range:[7,10]},/* Tue */
-  {lv:0,extra:4,range:[11,14]},/* Wed */
-  {lv:1,extra:4,range:[12,14]},/* Thu */
-  {lv:1,extra:0,range:[15,18]},/* Fri */
-  {lv:1,extra:0,range:[18,22]}/* Sat */
+  {lv:0,extra:4,range:[11,14]},/* Sun: Walk */
+  {lv:1,extra:0,range:[18,22]},/* Mon: Jog */
+  {lv:1,extra:4,range:[12,14]},/* Tue: Walk */
+  {lv:0,extra:9,range:[7,10]},/* Wed: Walk */
+  {lv:2,extra:0,range:[19,27]},/* Thu: Jog, Doe */
+  {lv:0,extra:12,range:[2,6]},/* Fri: Stroll */
+  {lv:1,extra:0,range:[15,18]}/* Sat: Jog */
 ];
 const recipeFor=d=>WEEK[d.getDay()];
 const dateOfDay=day=>new Date(Math.floor(day/10000),Math.floor(day/100)%100-1,day%100);

@@ -16,7 +16,7 @@ const medMax=arg('median-ms')??600,worstMax=arg('max-ms')??2500;
 /* the seed common.js uses for this game: day*13 plus a hash of the game id */
 const key=Math.abs([...'pigeon-plotter'].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7))%9973;
 const dayNum=d=>d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate();
-const build=day=>{const lv=core.levelForDay(day),t=process.hrtime.bigint(),P=core.buildDaily(lv,day*13+key),ms=Number(process.hrtime.bigint()-t)/1e6;
+const build=day=>{const lv=core.levelForDay(day),t=process.hrtime.bigint(),P=core.buildDaily(lv,day*13+key,core.wantForDay(day)),ms=Number(process.hrtime.bigint()-t)/1e6;
   return {day,lv,ms,hash:P?crypto.createHash('sha1').update(JSON.stringify(core.pack(P,lv))).digest('hex').slice(0,12):'FAILED'}};
 
 build(20261101);/* warm-up: the first build pays for compiling the code */

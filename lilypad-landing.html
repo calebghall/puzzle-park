@@ -534,7 +534,7 @@ const C = PZ.boot({
     { name: 'Calm Pond', swirl: false },
     { name: 'Swirling Currents', swirl: true }
   ],
-  daily: () => (PZ.playDate().getDay() % 6 === 0 ? 1 : 0),
+  daily: () => ([0, 2, 5].includes(PZ.playDate().getDay()) ? 1 : 0), /* Swirling Currents on Sun, Tue, Fri; Calm Pond otherwise */
   intro: 'Click a teal ring or use the 3×3 pad to steer.',
   print: () => printIt(),
   make: (lvl, r, want) => makePond(lvl.swirl, r, want),

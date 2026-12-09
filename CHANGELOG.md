@@ -5,6 +5,18 @@
 ### Added
 - Added a footer link to browse Puzzle Park’s changelog.
 
+### Changed
+- Rebalanced the weekly daily-puzzle schedule across Pigeon Plotter, Squirrel
+  Tricks, Pollinator Parade, and Lilypad Landing to cap daily combined difficulty
+  load and prevent back-to-back Jog days.
+- Updated Pigeon Plotter’s daily rotation to move Shaded to Saturday and Centres
+  to Monday, removed Diagonal variants from the weekly schedule (keeping them in
+  the new-puzzle picker), and enforced target daily difficulty ratings.
+- Refined Pigeon Plotter hints to restrict what-if chains to Jog puzzles with
+  explicit step-by-step explanations, and removed unexplainable overlap and
+  pattern hints.
+
+
 ## [0.4.0] - 2026-12-07
 
 ### Added

@@ -55,16 +55,16 @@ function stress(L,seed){
 }
 for(let s=1;s<=(quick?200:1500);s++)for(const L of LEVELS)stress(L,s*131+L.n+(L.doe?7:0));
 
-/* weekly ramp: a week of dailies climbs in measured score, each inside its range, and the saved form matches the build */
+/* weekly plan: hard and easy days take turns, so no two Jog days (top score ranges) are neighbours, Sunday and Monday included; every daily lands
+   inside its range and the saved form matches the build */
+{const jog=core.WEEK.map(r=>r.range[0]>=15);
+ for(let d=0;d<7;d++)ok(!(jog[d]&&jog[(d+1)%7]),'two Jog days in a row');}
 for(const start of [20270103,20270110]){
-  let prev=-1;
   for(let d=0;d<7;d++){
-    const day=start+d,dow=(d)%7,rec=core.recipeForDay(day),P=buildDaily(day,day*13+9),[lo,hi]=rec.range;
+    const day=start+d,rec=core.recipeForDay(day),P=buildDaily(day,day*13+9),[lo,hi]=rec.range;
     ok(core.levelForDay(day)===rec.lv&&P.lv===rec.lv,'level for day');
     ok(P.score>=lo&&P.score<=hi,`daily ${day} score ${P.score} outside ${lo}-${hi}`);
     ok(hashP(unpack(pack(P,rec.lv),rec.lv))===hashP(P),'daily pack');
-    if(dow>=1){ok(P.score>prev-1,`ramp ${day}`)}
-    if(dow>=1)prev=P.score;
   }
 }
 /* damaged saves are refused */

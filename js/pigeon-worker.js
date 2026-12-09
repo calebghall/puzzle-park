@@ -9,7 +9,7 @@ onmessage=e=>{
   try{
     const lv=PigeonCore.levelForDay(day);
     if(have&&have.ver===PigeonCore.VER&&have.lv===lv){postMessage({id,fresh:true});return}
-    const P=PigeonCore.buildDaily(lv,seed);
+    const P=PigeonCore.buildDaily(lv,seed,PigeonCore.wantForDay(day));
     postMessage(P?{id,ver:PigeonCore.VER,pack:PigeonCore.pack(P,lv)}:{id,error:'no puzzle'});
   }catch(err){postMessage({id,error:String(err&&err.message||err)})}
 };

@@ -80,7 +80,7 @@ html.day .cc{background:#fffbf0}html.day .cc.shade{background:#e6d9f3}html.day .
 <script>
 {
 /* generator, hints, levels and the weekly plan live in js/pigeon-core.js; saved dailies in js/pigeon-daily.js */
-const {LEVELS,dayLevel,pigeonMake,pigeonStep,pigeonRate}=PigeonCore;
+const {LEVELS,dayLevel,dayWant,pigeonMake,pigeonStep,pigeonRate}=PigeonCore;
 const DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],DAYIDX=[1,2,3,4,5,6,0],SHORT={2:'Stroll',3:'Classic',4:'Diagonal',5:'Shaded',6:'Pieces',7:'Pieces + Shaded',8:'Pieces + Diagonal',9:'Centres'};
 
 let P,st,hist=[],fut=[],drag=null,cur=0,kbd=false;
@@ -92,7 +92,7 @@ const C=PZ.boot({
   sub:'Place pigeons so every row, column and region holds three, guided by the counts around each clue.',
   stage:'<div class="board" id="cg" role="grid" aria-label="Pigeon plot"></div><svg id="cdiag" viewBox="0 0 9 9" preserveAspectRatio="none"></svg>',
   below:'<div class="counts" id="tl"></div>',
-  extra:'<div class="panel"><h2>Options</h2><label class="opt"><input type="checkbox" id="optDot"> Tap a met number to dot its empty neighbours</label><label class="opt"><input type="checkbox" id="optRed"> Show mistakes in red</label></div><div class="panel"><h2>This week</h2><p class="hint" style="margin:0">The daily plot is 9×9 and gets harder as the week goes on.</p><div class="week" id="wk"></div></div>',
+  extra:'<div class="panel"><h2>Options</h2><label class="opt"><input type="checkbox" id="optDot"> Tap a met number to dot its empty neighbours</label><label class="opt"><input type="checkbox" id="optRed"> Show mistakes in red</label></div><div class="panel"><h2>This week</h2><p class="hint" style="margin:0">The daily plot is 9×9. Easy, medium and hard days take turns through the week.</p><div class="week" id="wk"></div></div>',
   rules:['Every row, column and outlined region holds exactly three pigeons (two on the smaller grids).','A number counts the pigeons in the eight squares around it, diagonals included. Numbered squares never hold a pigeon.','Variants add regions: Diagonal adds both long diagonals, Shaded adds the four shaded windows, Centres adds one group made of the middle square of every box, and Pieces swaps the boxes for jigsaw pieces.','Tap a number whose pigeons are all placed to dot the rest of its neighbours (see Options).','Tap once for a dot meaning no pigeon, twice for a pigeon, three times to clear. Drag to dot many squares.'],
   buttons:[['undo','Undo'],['clear','Clear'],['hint','Hint']],
   keys:'<kbd>←↑↓→</kbd> move · <kbd>Space</kbd> cycle',
@@ -100,7 +100,7 @@ const C=PZ.boot({
   intro:'Every puzzle has exactly one solution.',
   print:()=>printIt(),
   /* difficulty-aware building: make a puzzle (aiming at want), rate it, then put it on the board */
-  make:(lvl,r,want)=>{const p=pigeonMake(lvl,r,want);if(p)p.L=lvl;return p},
+  make:(lvl,r,want)=>{const daily=want==null,p=pigeonMake(lvl,r,daily?dayWant(PZ.playDate()):want,daily);if(p)p.L=lvl;return p},
   rate:p=>pigeonRate(p),
   /* today's daily is built once in a worker and saved in this browser (js/pigeon-daily.js), so it opens at once next time */
   savedDaily:{

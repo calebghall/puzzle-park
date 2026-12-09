@@ -148,8 +148,8 @@ function pigeonStep(P,st,smart){
   const singleM=(M,only)=>{
     for(const pass of [0,1,2,3]){if(only&&only!==pass+1&&only!=='all')continue;
       for(const c of K){if((pass<2)!==!!c.unit)continue;const no=free(c,M);if(!no)continue;const r=c.want-have(c,M);
-        if(r===0&&(pass===0||pass===2))return {c,v:2,cells:openOf(c,M),msg:c.unit?`${cap(c.name)} already has its ${pl(c.want,'pigeon')}, so its other squares are empty.`:`${cap(c.name)} already has ${pl(c.want,'pigeon')} around it, so its other neighbours are empty.`};
-        if(r>0&&r===no&&(pass===1||pass===3))return {c,v:1,cells:openOf(c,M),msg:c.unit?`${cap(c.name)} still needs ${pl(r,'pigeon')} and has exactly ${pl(r,'open square')} left.`:`${cap(c.name)} still needs ${pl(r,'pigeon')} and has exactly ${pl(r,'open neighbour')}.`};
+        if(r===0&&(pass===0||pass===2))return {c,v:2,r:0,cells:openOf(c,M),msg:c.unit?`${cap(c.name)} already has its ${pl(c.want,'pigeon')}, so its other squares are empty.`:`${cap(c.name)} already has ${pl(c.want,'pigeon')} around it, so its other neighbours are empty.`};
+        if(r>0&&r===no&&(pass===1||pass===3))return {c,v:1,r,cells:openOf(c,M),msg:c.unit?`${cap(c.name)} still needs ${pl(r,'pigeon')} and has exactly ${pl(r,'open square')} left.`:`${cap(c.name)} still needs ${pl(r,'pigeon')} and has exactly ${pl(r,'open neighbour')}.`};
       }}
     return null};
   const single=(s,only)=>singleM(maskOf(s,N),only);
@@ -171,9 +171,6 @@ function pigeonStep(P,st,smart){
     }
     return null};
   const pair=s=>pairM(maskOf(s,N));
-  const clashM=M=>{const T=[];for(const c of K){const f=free(c,M);if(f)T.push({c,r:c.want-have(c,M),n:f,b0:c.b0&M[0],b1:c.b1&M[1],b2:c.b2&M[2]})}
-    for(const a of T)for(const b of T){if(a===b||a.r<=b.r||!((a.b0&b.b0)|(a.b1&b.b1)|(a.b2&b.b2)))continue;const I=pop(a.b0&b.b0)+pop(a.b1&b.b1)+pop(a.b2&b.b2);if(a.r-(a.n-I)>b.r)return b.c}};
-  const clash=s=>clashM(maskOf(s,N));
   /* groups: 2 or 3 separate units whose open squares all lie inside the same number of other separate units */
   const group=s=>{const M=maskOf(s,N),U=[];for(const c of K)if(c.unit===1){const f=free(c,M),r=c.want-have(c,M);if(f&&r>0)U.push({c,r,n:f,b0:c.b0&M[0],b1:c.b1&M[1],b2:c.b2&M[2],open:null})}
     const opened=t=>t.open||(t.open=t.c.cells.filter(i=>s[i]===0));
@@ -203,42 +200,40 @@ function pigeonStep(P,st,smart){
         /* dashed squares = the open squares of group A; solid squares = the squares only group B has */
         return {v:d?1:2,cells:rest,show:[...aCells],msg:`The dashed squares are the open squares of ${A}. They need ${a.r} more ${a.r===1?'pigeon':'pigeons'} and all lie inside ${B}, which need${b.got.length>1?'':'s'} ${b.r}. `+(d?`That leaves ${pl(d,'pigeon')} for the ${one?'only other open square':`${rest.length} other open squares`} in ${B}, so ${one?'it holds a pigeon':'they hold pigeons'}.`:`That is all ${B} need${b.got.length>1?'':'s'}, so ${one?'its only other open square is':`its ${rest.length} other open squares are`} empty.`)}}}
     return null};
-  /* clue patterns: try every way to fill a number's neighbours; a square that never changes is decided */
-  const pattern=s=>{const M0=maskOf(s,N);for(const c of K){if(c.clue===undefined)continue;const open=openOf(c,M0),r=c.want-have(c,M0);if(!open.length||r<0)continue;
-      const t={open,r};
-      const on=t.open.map(()=>0);let legal=0;
-      for(let m=0;m<1<<t.open.length;m++){let bits=0;for(let x=m;x;x&=x-1)bits++;if(bits!==t.r)continue;
-        const Mq=M0.slice();t.open.forEach((i,j)=>setMark(Mq,i,m>>j&1?1:2));if(brokenM(Mq)||clashM(Mq))continue;legal++;on.forEach((_,j)=>on[j]+=m>>j&1)}
-      if(!legal)continue;
-      for(const v of [1,2]){const cells=t.open.filter((_,j)=>on[j]===(v===1?legal:0));
-        if(cells.length)return {v,cells,show:c.show,msg:`Check each way to place the remaining ${pl(t.r,'pigeon')} around ${c.name}. In every way that fits the other counts, ${cells.map(rc).join(' and ')} ${v===1?(cells.length>1?'hold pigeons':'holds a pigeon'):(cells.length>1?'are empty':'is empty')}.`}}}
-    return null};
   const done=st.every((v,i)=>clue.has(i)||v!==0);if(done)return null;
   const M0=maskOf(st,N);
   let h=singleM(M0,'all');
   if(h)return {tier:1,msg:h.msg,reason:h.c.show,target:h.cells,set:h.cells.map(i=>[i,h.v])};
   h=pairM(M0);
   if(h)return {tier:2,msg:h.msg,reason:[...h.a.show,...h.b.show],target:h.cells,set:h.cells.map(i=>[i,h.v])};
-  if(smart){const g=group(st)||pattern(st);if(g)return {tier:2,pts:2,msg:g.msg,reason:g.show,target:g.cells,set:g.cells.map(i=>[i,g.v])}}
-  /* tier 3: suppose a value, follow the forced moves; if a count breaks, the other value is right.
+  if(smart){const g=group(st);if(g)return {tier:2,pts:2,msg:g.msg,reason:g.show,target:g.cells,set:g.cells.map(i=>[i,g.v])}}
+  /* tier 3 (Jog only): suppose a value and follow at most two forced moves, each one count deciding on its own as in tier 1; if a count then
+     breaks, the other value is right. The forced moves are written out in the hint, so the whole argument can be checked by hand.
      s is the supposed board and M its masks; both are updated as moves are forced. */
-  const follow=(s,M,deep,lim=Infinity)=>{let cost=0;for(let steps=0;steps<60;steps++){if(cost>=lim)return null;const bad=brokenM(M)||(smart&&deep?clashM(M):null);if(bad)return {bad,steps,cost};
-      const one=singleM(M,'all'),f=one||(deep?pairM(M):null);if(!f)return null;cost+=smart&&!one?3:1;f.cells.forEach(i=>{s[i]=f.v;setMark(M,i,f.v)})}return null};
-  for(const deep of [false,true]){let best=null;
+  const CHAIN=2;
+  const follow=(s,M,lim=Infinity)=>{const chain=[];for(let k=0;k<=CHAIN;k++){if(k>=lim)return null;
+      const bad=brokenM(M);if(bad)return {bad,chain,cost:k,s};
+      if(k===CHAIN)return null;
+      const f=singleM(M,'all');if(!f)return null;chain.push(f);f.cells.forEach(i=>{s[i]=f.v;setMark(M,i,f.v)})}return null};
+  {let best=null;
     for(let i=0;i<N;i++){if(clue.has(i)||st[i]!==0)continue;
-      for(const v of [1,2]){const s=st.slice(),M=M0.slice();s[i]=v;setMark(M,i,v);const r=follow(s,M,deep,best?best.cost:Infinity);if(r&&(!best||r.cost<best.cost))best={i,v,...r}}}
-    if(best){const {i,v,bad,steps}=best,t=stat(bad,(()=>{const s=st.slice(),M=M0.slice();s[i]=v;setMark(M,i,v);follow(s,M,deep);return s})()),what=t.r<0?'end up with too many pigeons':`no longer be able to get its ${pl(bad.want,'pigeon')}`;
-      return {tier:3,cost:best.cost,msg:`If ${rc(i)} ${v===1?'held a pigeon':'were empty'}, ${steps?'then after the moves that forces, ':''}${bad.name} would ${what}, so that square ${v===1?'is empty':'holds a pigeon'}.`,reason:bad.show,target:[i],set:[[i,v===1?2:1]]}}
+      for(const v of [1,2]){const s=st.slice(),M=M0.slice();s[i]=v;setMark(M,i,v);const r=follow(s,M,best?best.cost:Infinity);if(r&&(!best||r.cost<best.cost))best={i,v,...r}}}
+    if(best){const {i,v,bad,chain,s}=best,t=stat(bad,s),what=t.r<0?'have too many pigeons':`no longer be able to get its ${pl(bad.want,'pigeon')}`;
+      const sq=cells=>cells.length>4?`its other ${cells.length} open squares`:cells.map(rc).join(' and ');
+      const why=f=>f.v===2?`${f.c.name} would have its ${pl(f.c.want,'pigeon')}, so ${sq(f.cells)} would be empty`
+        :`${f.c.name} would still need ${pl(f.r,'pigeon')} with exactly ${pl(f.r,'open square')} left, so ${sq(f.cells)} would hold ${f.r===1?'a pigeon':'pigeons'}`;
+      return {tier:3,cost:best.cost,msg:`If ${rc(i)} ${v===1?'held a pigeon':'were empty'}, ${[...chain.map(why),`${bad.name} would ${what}`].join('; then ')}. So that square ${v===1?'is empty':'holds a pigeon'}.`,reason:[...chain.flatMap(f=>f.c.show),...bad.show],target:[i],set:[[i,v===1?2:1]]}}
   }
   /* tier 4: nothing short found; reveal one square */
   const open=[...Array(N).keys()].filter(i=>!clue.has(i)&&st[i]===0),i=open.find(j=>P.sol[j])??open[0];
   return {tier:4,msg:`No short step found here, so this one is revealed: ${rc(i)} ${P.sol[i]?'holds a pigeon':'is empty'}.`,reason:[],target:[i],set:[[i,P.sol[i]?1:2]]};
 }
-/* ---- difficulty: solve with the hints from the start and score the harder steps (pair 1, what-if 4, reveal 8).
-   Stroll / Walk / Jog bands depend on the grid size. Solving stops once the score reaches the Jog band. ---- */
+/* ---- difficulty: solve with the hints from the start. A single count costs nothing, a pair step 1, a group step 2. The Stroll / Walk / Jog
+   bands depend on the grid size. What-if reasoning is Jog only: the first what-if step (or a reveal) makes the puzzle a Jog at once, so a
+   Stroll or Walk never needs one. Scoring also stops once the score reaches the Jog band. ---- */
 const PBAND={6:[2,4],8:[3,15],9:[4,10]};
 function pigeonScore(P,stop){const st=Array(P.n*P.n).fill(0);let sc=0,h;
-  while((h=pigeonStep(P,st,true))){sc+=h.pts?h.pts:h.tier===2?1:h.tier===3?2+Math.ceil(h.cost/2):h.tier>=4?8:0;if(sc>=stop)return sc;h.set.forEach(([i,v])=>st[i]=v)}return sc}
+  while((h=pigeonStep(P,st,true))){if(h.tier>=3)return stop;sc+=h.pts?h.pts:h.tier===2?1:0;if(sc>=stop)return sc;h.set.forEach(([i,v])=>st[i]=v)}return sc}
 const pigeonClass=(P,sc)=>{const [a,b]=PBAND[P.n]||PBAND[9];return sc<a?0:sc<b?1:2};
 function pigeonRate(P){if(P.diff==null)P.diff=pigeonClass(P,pigeonScore(P,(PBAND[P.n]||PBAND[9])[1]));return P.diff}
 /* aim for a difficulty: start from the fewest clues, then give spare clues back until the puzzle is no harder than wanted.
@@ -246,7 +241,7 @@ function pigeonRate(P){if(P.diff==null)P.diff=pigeonClass(P,pigeonScore(P,(PBAND
 /* the board where the hints would first have to reveal a square, or null if they can finish the puzzle */
 /* one pass gives both: the stuck board (or null) and the score of the steps taken */
 function walk(P,from){const st=from?from.slice():Array(P.n*P.n).fill(0);let sc=0,h;
-  while((h=pigeonStep(P,st,true))){if(h.tier===4)return {stuck:st,sc};sc+=h.pts?h.pts:h.tier===2?1:h.tier===3?2+Math.ceil(h.cost/2):0;h.set.forEach(([i,v])=>st[i]=v)}return {stuck:null,sc}}
+  while((h=pigeonStep(P,st,true))){if(h.tier===4)return {stuck:st,sc};sc+=h.pts?h.pts:h.tier===2?1:h.tier===3?99:0;h.set.forEach(([i,v])=>st[i]=v)}return {stuck:null,sc}}
 const stuckAt=P=>walk(P).stuck;
 const revealFree=P=>!stuckAt(P);
 /* add spare clues, preferring ones that touch undecided squares, until no reveal is needed; more clues keep the single answer */
@@ -258,9 +253,12 @@ function repair(P){let w=walk(P),resumed=false;
     /* carry on from the stuck board: its marks stay true with more clues. The finished run is then re-checked from an empty board. */
     w=walk(P,st);if(!w.stuck)w=walk(P)}
   return P.diff==null?{...P,diff:pigeonClass(P,w.sc)}:P}
-function pigeonMake(L,r,want){
-  for(let t=0;t<200;t++){const Q=pigeonTry(L,r,want),P=Q&&repair(Q);if(P)return P}
-  return null;/* never publish a puzzle that needs a reveal */
+/* exact: a daily must come out at the rating asked for, so keep building (up to 12 times) until it does, then settle for the closest */
+function pigeonMake(L,r,want,exact){let near=null;
+  for(let t=0;t<200;t++){const Q=pigeonTry(L,r,want),P=Q&&repair(Q);if(!P)continue;
+    if(!exact||want==null||want<0||P.diff===want)return P;
+    if(!near)near=P;if(t>=11)break}
+  return near;/* never publish a puzzle that needs a reveal */
 }
 function pigeonTry(L,r,want){
   if(want==null||want<0)return makePigeonPlotter(L,r);
@@ -286,15 +284,18 @@ const LEVELS=[
   {name:'9×9 Pieces + Diagonal',n:9,bh:3,bw:3,k:3,extra:0,pieces:true,diag:true,note:'Pieces and diagonals together.'},
   {name:'9×9 Centres',n:9,bh:3,bw:3,k:3,extra:1,mid:true,note:'Centres: the nine shaded middle squares of the boxes also hold three pigeons between them.'}
 ];
-/* Monday is the mildest; the week builds to Sunday */
-const WEEK=[8,2,3,5,4,6,7];/* index by getDay(): Sun..Sat */
-/* Wednesdays take turns between Shaded and Centres, starting with Centres on 9 December 2026 */
-const dayLevel=d=>{const since=Math.round((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(2026,11,9))/864e5);return since>=0&&since%14===0?9:WEEK[d.getDay()]};
+/* The weekly plan alternates easy, medium and hard days instead of climbing, so no day of the week is heavier than the rest.
+   WEEK gives the level and DWANT the rating each daily is built to (0 Stroll, 1 Walk, 2 Jog), both indexed by getDay(): Sun..Sat.
+   Sun Stroll, Mon Centres (Walk), Tue Classic, Wed Pieces + Shaded (Jog), Thu Stroll, Fri Pieces (Jog), Sat Shaded (Walk).
+   The two Diagonal levels stay in LEVELS for the new-puzzle picker but are not in the week. */
+const WEEK=[2,9,3,7,2,6,5],DWANT=[0,1,0,2,0,2,1];
+const dayLevel=d=>WEEK[d.getDay()];
+const dayWant=d=>DWANT[d.getDay()];
 
 /* ---- saved dailies: a built puzzle reduced to what cannot be recomputed cheaply (regions, answer, clues, rating) ---- */
 const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(36)};
 /* VER changes whenever any code or table that shapes a puzzle changes */
-const VER=hash([rng,shuffle,pick,nb,flatGrid,pop,bitsOf,maskOf,setMark,openOf,rule,baseRules,boxReg,connectedReg,jigsaw,buildGrid,solveC,makePigeonPlotter,pigeonStep,pigeonScore,pigeonClass,pigeonRate,walk,repair,pigeonMake,pigeonTry,dayLevel].map(String).join('\n')+JSON.stringify([LEVELS,WEEK,PBAND]));
+const VER=hash([rng,shuffle,pick,nb,flatGrid,pop,bitsOf,maskOf,setMark,openOf,rule,baseRules,boxReg,connectedReg,jigsaw,buildGrid,solveC,makePigeonPlotter,pigeonStep,pigeonScore,pigeonClass,pigeonRate,walk,repair,pigeonMake,pigeonTry,dayLevel,dayWant].map(String).join('\n')+JSON.stringify([LEVELS,WEEK,DWANT,PBAND]));
 const pack=(P,lv)=>({lv,reg:P.reg.join(''),sol:P.sol.join(''),clue:[...P.clue],diff:P.diff});
 /* returns the puzzle, or null if the saved data is malformed or does not hold together (a damaged save is rebuilt, not trusted) */
 function unpack(d,lv){
@@ -313,9 +314,12 @@ function unpack(d,lv){
   }catch(e){return null}
 }
 /* the daily for a level index and seed, exactly as common.js builds it on the page */
-function buildDaily(lv,seed){const L=LEVELS[lv],P=pigeonMake(L,rng(seed),null);if(!P)return null;P.L=L;return P}
-const levelForDay=day=>dayLevel(new Date(Math.floor(day/10000),Math.floor(day/100)%100-1,day%100));
-const api={VER,LEVELS,WEEK,dayLevel,levelForDay,pigeonMake,pigeonStep,pigeonRate,pack,unpack,buildDaily,rng};
+/* the daily for a level index, seed and requested rating, exactly as common.js builds it on the page; want comes from the weekly plan (DWANT) and is matched exactly */
+function buildDaily(lv,seed,want){const L=LEVELS[lv],P=pigeonMake(L,rng(seed),want==null?null:want,true);if(!P)return null;P.L=L;return P}
+const dateOfDay=day=>new Date(Math.floor(day/10000),Math.floor(day/100)%100-1,day%100);
+const levelForDay=day=>dayLevel(dateOfDay(day));
+const wantForDay=day=>dayWant(dateOfDay(day));
+const api={VER,LEVELS,WEEK,DWANT,dayLevel,dayWant,levelForDay,wantForDay,pigeonMake,pigeonStep,pigeonRate,pack,unpack,buildDaily,rng};
 root.PigeonCore=api;
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof self!=='undefined'?self:globalThis);
