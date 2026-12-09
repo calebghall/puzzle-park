@@ -258,6 +258,21 @@ function brake(v) {
   return v > 0 ? v - 1 : v < 0 ? v + 1 : 0;
 }
 
+function displayVelocity(vx, vy) {
+  return { x: vx, y: -vy };
+}
+
+function moveMarker(option) {
+  return option && option.valid ? '○' : '✕';
+}
+
+function formatVelocity(vx, vy) {
+  const velocity = displayVelocity(vx, vy);
+  const component = (value, positive, negative) =>
+    value === 0 ? '0' : `${value > 0 ? positive : negative} ${Math.abs(value)}`;
+  return `${component(velocity.x, '→', '←')}, ${component(velocity.y, '↑', '↓')}`;
+}
+
 function moveOption(water, currents, slowTiles, ducks, cur, ax, ay) {
   const c = currents[cur.y][cur.x];
   const vx0 = cur.vx + c.dx + ax, vy0 = cur.vy + c.dy + ay;
@@ -331,6 +346,12 @@ function makePond(swirl, r, want) {
     const rx = 8.4 + r() * 0.5;
     const ry = 4.6 + r() * 0.35;
     const skew = (r() - 0.5) * 0.14;
+    const ovalChance = want === 1 ? (swirl ? 0.45 : 0.9) : 0.5;
+    const shape = r() < ovalChance ? 'oval' : PZ.pick(['horseshoe', 'arch', 'L'], r);
+    const shapeOrientation = Math.floor(r() * 4);
+    const openingAngle = [Math.PI / 2, Math.PI, -Math.PI / 2, 0][shapeOrientation];
+    const lSide = [-1, -1, 1, 1][shapeOrientation];
+    const lBase = [1, -1, -1, 1][shapeOrientation];
     const oval = {
       cx, cy, rx, ry, skew,
       a1: 0.035 + r() * 0.02, a2: 0.02 + r() * 0.015, a3: 0.008 + r() * 0.012,
@@ -343,21 +364,53 @@ function makePond(swirl, r, want) {
         const dx = (x - cx) / rx;
         const dy = (y - cy) / ry + skew * dx;
         const dist = Math.hypot(dx, dy);
-        if (dist <= pondRadiusScale(Math.atan2(dy, dx), oval)) {
+        const outer = dist <= pondRadiusScale(Math.atan2(dy, dx), oval);
+        const angle = Math.atan2(dy, dx);
+        const inside = shape === 'oval'
+          ? outer
+          : shape === 'horseshoe'
+            ? outer && dist >= 0.42 && Math.abs(Math.atan2(Math.sin(angle - openingAngle), Math.cos(angle - openingAngle))) > 0.48
+            : shape === 'arch'
+              ? outer && dist >= 0.4 && dx * Math.cos(openingAngle) + dy * Math.sin(openingAngle) <= 0.12
+              : (lSide * dx >= 0.2 && Math.abs(lSide * dx) <= 0.98 && Math.abs(dy) <= 0.98) ||
+                (lBase * dy >= 0.2 && Math.abs(lBase * dy) <= 0.98 && Math.abs(dx) <= 0.98);
+        if (inside) {
           pondMask[y][x] = water[y][x] = true;
           pondCells.push({ x, y });
         }
       }
     }
 
-    const leftSide = pondCells.filter(p => p.x <= 3 && p.y >= 2 && p.y <= H - 3);
-    const rightSide = pondCells.filter(p => p.x >= W - 5 && p.y >= 2 && p.y <= H - 3);
-    if (!leftSide.length || !rightSide.length) continue;
+    if (!pondCells.length) continue;
+    const minX = Math.min(...pondCells.map(p => p.x)), maxX = Math.max(...pondCells.map(p => p.x));
+    const minY = Math.min(...pondCells.map(p => p.y)), maxY = Math.max(...pondCells.map(p => p.y));
+    const axes = r() < 0.5
+      ? [
+          [pondCells.filter(p => p.x <= minX + 2), pondCells.filter(p => p.x >= maxX - 2), maxX - minX, 'x'],
+          [pondCells.filter(p => p.y <= minY + 1), pondCells.filter(p => p.y >= maxY - 1), maxY - minY, 'y']
+        ]
+      : [
+          [pondCells.filter(p => p.y <= minY + 1), pondCells.filter(p => p.y >= maxY - 1), maxY - minY, 'y'],
+          [pondCells.filter(p => p.x <= minX + 2), pondCells.filter(p => p.x >= maxX - 2), maxX - minX, 'x']
+        ];
+    let start, goal, routeAxis;
+    for (const [lowSide, highSide, span, axis] of axes) {
+      const pairs = [];
+      for (const a of lowSide) {
+        for (const b of highSide) {
+          if (Math.hypot(a.x - b.x, a.y - b.y) >= Math.max(2.2, span * 0.58)) pairs.push([a, b]);
+        }
+      }
+      if (!pairs.length) continue;
+      const pair = PZ.pick(pairs, r);
+      if (r() < 0.5) [start, goal] = pair;
+      else [goal, start] = pair;
+      routeAxis = axis;
+      break;
+    }
+    if (!start || !goal) continue;
 
-    const start = PZ.pick(leftSide, r);
-    const goal = PZ.pick(rightSide, r);
-
-    const nObs = (swirl ? 7 : 9) + Math.floor(r() * 4);
+    const nObs = (swirl ? 7 : 9) + Math.floor(r() * 4) + (shape === 'oval' && want === 1 ? 6 : 0);
     const candObs = pondCells.filter(p =>
       Math.hypot(p.x - start.x, p.y - start.y) >= 2.2 &&
       Math.hypot(p.x - goal.x, p.y - goal.y) >= 2.0
@@ -382,7 +435,7 @@ function makePond(swirl, r, want) {
         !inBounds(p.x + dx, p.y + dy) || !pondMask[p.y + dy]?.[p.x + dx]
       );
     }), r);
-    const cattailCount = 8 + Math.floor(r() * 3);
+    const cattailCount = 12 + Math.floor(r() * 5);
     const chosenCattails = [];
     for (const p of cattailCandidates) {
       if (chosenCattails.length >= cattailCount) break;
@@ -460,7 +513,7 @@ function makePond(swirl, r, want) {
     const diff = score <= 7 ? 0 : score <= 9 ? 1 : 2;
     const buffer = diff === 2 ? 2 : 3;
     const puz = {
-      swirl,
+      swirl, shape, shapeOrientation, routeAxis,
       pondMask, water, pads, cattails, slowTiles, ducks, currents, obstacles, start, goal,
       parSoft: res.par, diff, buffer
     };
@@ -484,7 +537,7 @@ const C = PZ.boot({
   stage: '<div class="board" id="lpWrap" role="application" aria-label="Lilypad Landing pond"><canvas id="pondCanvas" width="630" height="420"></canvas><div id="fireflies" aria-hidden="true"></div></div>',
   below: `
     <div class="lp-hud">
-      <div><div class="lp-hud-lbl">Velocity (vx, vy)</div><div class="lp-hud-val" id="velVal">(+0, +0)</div></div>
+      <div><div class="lp-hud-lbl">Velocity</div><div class="lp-hud-val" id="velVal">0, 0</div></div>
       <div><div class="lp-hud-lbl">Moves left</div><div class="lp-hud-val" id="leftVal">10</div></div>
       <div><div class="lp-hud-lbl">Moves / Par</div><div class="lp-hud-val" id="parVal">0/7</div></div>
       <div><div class="lp-hud-lbl">Status</div><div class="lp-pill" id="statusPill">–</div></div>
@@ -499,15 +552,15 @@ const C = PZ.boot({
       </label>
       <div class="lp-pad-row">
         <div class="vpad" id="vpad" aria-label="Acceleration controls">
-          <button type="button" data-ax="-1" data-ay="-1" title="Steer NW (Q)">↖</button>
-          <button type="button" data-ax="0"  data-ay="-1" title="Steer N (W)">↑</button>
-          <button type="button" data-ax="1"  data-ay="-1" title="Steer NE (E)">↗</button>
-          <button type="button" data-ax="-1" data-ay="0"  title="Steer W (A)">←</button>
-          <button type="button" data-ax="0"  data-ay="0"  class="coast" title="Coast (0,0) (Space / S)">◎</button>
-          <button type="button" data-ax="1"  data-ay="0"  title="Steer E (D)">→</button>
-          <button type="button" data-ax="-1" data-ay="1"  title="Steer SW (Z)">↙</button>
-          <button type="button" data-ax="0"  data-ay="1"  title="Steer S (X)">↓</button>
-          <button type="button" data-ax="1"  data-ay="1"  title="Steer SE (C)">↘</button>
+          <button type="button" data-ax="-1" data-ay="-1" title="Steer NW (Q)">✕</button>
+          <button type="button" data-ax="0"  data-ay="-1" title="Steer N (W)">✕</button>
+          <button type="button" data-ax="1"  data-ay="-1" title="Steer NE (E)">✕</button>
+          <button type="button" data-ax="-1" data-ay="0"  title="Steer W (A)">✕</button>
+          <button type="button" data-ax="0"  data-ay="0"  class="coast" title="Coast (0,0) (Space / S)">✕</button>
+          <button type="button" data-ax="1"  data-ay="0"  title="Steer E (D)">✕</button>
+          <button type="button" data-ax="-1" data-ay="1"  title="Steer SW (Z)">✕</button>
+          <button type="button" data-ax="0"  data-ay="1"  title="Steer S (X)">✕</button>
+          <button type="button" data-ax="1"  data-ay="1"  title="Steer SE (C)">✕</button>
         </div>
         <div class="lp-legend">
           <span>● Tadpole</span>
@@ -523,6 +576,7 @@ const C = PZ.boot({
     </div>`,
   rules: [
     'Start at rest (0, 0) and reach the goal lilypad within the move limit.',
+    'Velocity uses standard axes: +X points right and +Y points up.',
     'Each turn, your previous velocity carries over—shifted by +1 in the arrow direction if you start on a current tile—and you adjust X and Y speed by −1, 0, or +1.',
     'Rocks and ducks block their squares. Lily pads and cattails are passable; crossing or landing on one brakes each velocity component by 1 toward zero.',
     'Ducks sometimes appear alone or in a neighboring pair. They eat the tadpole if a move ends in one of the 8 surrounding squares with both velocity components at most 1.',
@@ -633,7 +687,11 @@ function updateUI() {
   const opts = getNextOptions();
   const validOpts = opts.filter(o => o.valid);
 
-  $('velVal').textContent = `(${fmtSigned(cur.vx)}, ${fmtSigned(cur.vy)})`;
+  $('velVal').textContent = formatVelocity(cur.vx, cur.vy);
+  const velocity = displayVelocity(cur.vx, cur.vy);
+  const describe = (value, positive, negative) =>
+    value === 0 ? 'zero' : `${Math.abs(value)} ${value > 0 ? positive : negative}`;
+  $('velVal').setAttribute('aria-label', `${describe(velocity.x, 'right', 'left')}, ${describe(velocity.y, 'up', 'down')}`);
   $('leftVal').textContent = String(left);
   $('parVal').textContent = `${moves}/${parNow}`;
 
@@ -665,7 +723,10 @@ function updateUI() {
   $('vpad').querySelectorAll('button').forEach(btn => {
     const ax = +btn.dataset.ax, ay = +btn.dataset.ay;
     const match = opts.find(o => o.ax === ax && o.ay === ay);
+    const valid = !!match && match.valid;
+    btn.textContent = moveMarker(match);
     btn.disabled = state !== 'playing' || !match || !match.valid;
+    btn.setAttribute('aria-label', `${btn.title}; ${valid ? 'valid' : 'invalid'} move option`);
     btn.classList.toggle('hinted', !!(hintMove && hintMove.ax === ax && hintMove.ay === ay));
   });
 
@@ -966,10 +1027,10 @@ function drawDuck(ctx, x, y, colors) {
 
 function drawCattail(ctx, x, y, variant, colors) {
   const stems = [
-    [{ offset: -3, height: 10, lean: -0.5 }, { offset: 3, height: 12, lean: 0.5 }],
-    [{ offset: -5, height: 9, lean: -0.4 }, { offset: 0, height: 13, lean: 0 }, { offset: 5, height: 9, lean: 0.4 }],
-    [{ offset: -2, height: 13, lean: -0.4 }, { offset: 2, height: 9, lean: 0.6 }],
-    [{ offset: 0, height: 12, lean: -0.7 }]
+    [{ offset: -3.5, height: 11, lean: -0.25 }, { offset: 3, height: 13, lean: 0.2 }],
+    [{ offset: -3, height: 13, lean: -0.2 }, { offset: 3.5, height: 10, lean: 0.3 }],
+    [{ offset: -2.5, height: 10, lean: -0.15 }, { offset: 3, height: 14, lean: 0.25 }],
+    [{ offset: -3.5, height: 12, lean: -0.3 }, { offset: 2.5, height: 11, lean: 0.15 }]
   ][variant % 4];
   ctx.save();
   ctx.strokeStyle = colors.cattailStem;
@@ -985,14 +1046,6 @@ function drawCattail(ctx, x, y, variant, colors) {
     ctx.beginPath();
     ctx.ellipse(tipX, tipY + 2.2, 2, 3.5, stem.lean * 0.12, 0, Math.PI * 2);
     ctx.fill();
-  }
-  if (variant === 1 || variant === 3) {
-    ctx.beginPath();
-    ctx.moveTo(x, y + 7);
-    ctx.quadraticCurveTo(x + 7, y + 2, x + 7, y - 1);
-    ctx.moveTo(x, y + 7);
-    ctx.quadraticCurveTo(x - 7, y + 3, x - 6, y);
-    ctx.stroke();
   }
   ctx.restore();
 }
