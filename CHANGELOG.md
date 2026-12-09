@@ -7,6 +7,13 @@
   include flower-bed eliminations, looking for a contradiction (including a bed that can no longer be pollinated). Jog only.
 
 ### Changed
+- Pollinator Parade board: selecting a hex no longer lights same-digit hexes or the sight-line hexes (the dotted guide lines stay);
+  selecting a flower bed (hex or side card) shows its progress and highlights every trail touching it (green when it meets the rule,
+  dashed amber when not, other trails dimmed); tapping the board outside any hex clears the selection; notes are no longer erased
+  by placing or cycling digits (hidden under a digit, and hidden while a peer holds that digit, never deleted).
+- Pollinator Parade: a "Row guides" checkbox hides the dotted row/column lines (remembered on the device); a selected flower bed
+  shows no neighbor rings and instead rings every hex on a trail touching it (green once that trail meets the rule); board and
+  side-card bed icons are larger.
 - Pollinator Parade difficulty is now set per puzzle from its hint walk (`PLAN`): Stroll needs a little flower-bed reasoning,
   Walk more, Jog at least one tier 5-6 hint; every difficulty also needs tier 2-3 hints. Every Pollinator Parade code and daily changes.
 
