@@ -106,3 +106,9 @@ details.fold>summary::after{content:'';width:9px;height:9px;border-right:2px sol
 details.fold[open]>summary::after{transform:rotate(-135deg) translateY(-2px)}
 details.fold[open]>summary{margin-bottom:12px}
 details.fold>summary:focus-visible{outline:2px solid var(--accent);outline-offset:4px;border-radius:6px}
+
+/* weekly plan panel */
+.week{display:grid;gap:3px;margin-top:8px}
+.week span{display:flex;justify-content:space-between;gap:10px;padding:5px 10px;border-radius:8px;background:var(--cell);font-size:13px;color:var(--mute)}
+.week span b{color:var(--ink);font-weight:700}
+.week span.today{outline:2px solid var(--accent);color:var(--ink)}

@@ -20,6 +20,7 @@
 .clue{position:absolute;display:grid;place-items:center;pointer-events:none}
 .clue span{width:58%;height:58%;border-radius:7px;border:2px solid #17132b;display:grid;place-items:center;background:#f6efe2;color:#17132b;font:800 clamp(14px,3.4vw,24px)/1 Figtree,sans-serif;box-shadow:0 2px 0 rgba(0,0,0,.35)}
 .clue.done span{background:#17132b;color:#f6efe2;border-color:#f6efe2}
+.clue.any span{border-radius:50%;width:62%;height:62%}
 .clue.wide span{width:76%;height:44%}
 .clue.tall span{width:44%;height:76%}
 .clue.rect span{width:62%;height:62%;border-radius:7px;position:relative;background:transparent;border:0;box-shadow:none}
@@ -79,8 +80,8 @@ function partition(n,r,maxA){
   return rects;
 }
 const shapeOf=(w,h)=>w===h?'square':w>h?'wide':'tall';
-/* 'rect' clues accept any non-square patch, wide or tall */
-const fits=(sh,w,h)=>sh==='rect'?w!==h:shapeOf(w,h)===sh;
+/* 'rect' clues accept any non-square patch, wide or tall; 'any' (a circled number) accepts any rectangle */
+const fits=(sh,w,h)=>sh==='any'||(sh==='rect'?w!==h:shapeOf(w,h)===sh);
 function candidates(n,clues,maxA){
   const at=new Map(clues.map((c,k)=>[c.i,k])),byTL=[...Array(n*n)].map(()=>[]);
   clues.forEach((c,k)=>{const cy=Math.floor(c.i/n),cx=c.i%n,dims=[];
@@ -111,15 +112,27 @@ function solveQ(n,clues,lim,maxA){
   };
   go(0);return sols;
 }
-/* ph, pr: how often a clue hides its size or shows only 'any non-square'; harder puzzles hide more */
-function makeFlowerPatch(n,maxA,r,ph=.45,pr=.4){
+/* ph, pr, pc: how often a clue hides its size, shows only 'any non-square', or is a circled number with no shape at all;
+   harder puzzles hide and circle more. nums: numbers only: every clue is a circled number, none hides its size. */
+function makeFlowerPatch(n,maxA,r,ph=.45,pr=.4,pc=0,nums=false){
   for(let t=0;t<3000;t++){
     const rects=partition(n,r,maxA);if(!rects)continue;
+    const place=R=>(R.y+Math.floor(r()*R.h))*n+R.x+Math.floor(r()*R.w);
+    if(nums){
+      /* the same layout gets a few clue positions before it is given up on: the position decides whether the numbers alone are enough */
+      for(let k=0;k<12;k++){
+        const clues=rects.map(R=>({i:place(R),area:R.w*R.h,a:R.w*R.h,sh:'any'}));
+        if(solveQ(n,clues,2,maxA).length===1)return {n,rects,clues,nums:true,tries:t+1};
+      }
+      continue;
+    }
     /* every clue shows its patch's shape; some hide the size */
-    const clues=rects.map(R=>({i:(R.y+Math.floor(r()*R.h))*n+R.x+Math.floor(r()*R.w),area:R.w*R.h,a:R.w*R.h,sh:shapeOf(R.w,R.h)}));
+    const clues=rects.map(R=>({i:place(R),area:R.w*R.h,a:R.w*R.h,sh:shapeOf(R.w,R.h)}));
     if(solveQ(n,clues,2,maxA).length!==1)continue;
     for(const c of PZ.shuffle(clues.slice(),r)){if(r()<ph){c.a=null;if(solveQ(n,clues,2,maxA).length!==1)c.a=c.area}}
     for(const c of PZ.shuffle(clues.filter(c=>c.sh!=='square'),r)){if(r()<pr){const o=c.sh;c.sh='rect';if(solveQ(n,clues,2,maxA).length!==1)c.sh=o}}
+    /* a circled number hides the shape entirely; only a clue that still shows its size can be circled */
+    if(pc>0)for(const c of PZ.shuffle(clues.filter(c=>c.a!=null),r)){if(r()<pc){const o=c.sh;c.sh='any';if(solveQ(n,clues,2,maxA).length!==1)c.sh=o}}
     return {n,rects,clues,tries:t+1};
   }
   return null;
@@ -184,7 +197,8 @@ function flowerPatchStep(n,clues,maxA,laid){
    Stroll: at most a quarter of patches need more than "only one rectangle fits", and nothing deeper than rule 2.
    Jog: rule 3+ (shared squares, look-ahead or contradiction) is needed, or 60% or more of patches need rule 2+.
    Walk: everything between. 0 Stroll, 1 Walk, 2 Jog. */
-const FLOWER_PATCH_BIAS=[[.15,.1],[.45,.4],[.85,.8]];
+/* per difficulty wanted: chance a clue hides its size, shows only 'any non-square', and is a circled number (no shape) */
+const FLOWER_PATCH_BIAS=[[.15,.1,0],[.45,.4,.2],[.85,.8,.45]];
 function rateFlowerPatch(Q){const laid=[];let hard=0,deep=false;
   for(let g=0;g<200;g++){const s=flowerPatchStep(Q.n,Q.clues,Q.maxA,laid);if(!s)break;if(s.rule>=2)hard++;if(s.rule>=3)deep=true;laid.push(s.R)}
   const f=hard/Q.clues.length;return deep||f>=.6?2:f<=.25?0:1}
@@ -228,14 +242,15 @@ const C=PZ.boot({
   key:'flower-patch',title:'Flower Patch',
   sub:'Cut the grid into rectangles, each holding one number equal to its size.',
   stage:'<div class="board" id="qb" role="application" aria-label="Flower patch board"><div id="ql"></div><div id="qg"></div><div id="qc"></div></div>',
-  rules:['Drag from corner to corner to lay a rectangular patch.','Each patch covers exactly one clue. The number is how many squares it holds; a clue with no number can be any size.','A clue\u2019s outline gives the patch\u2019s shape: square, wide or tall. A crossed outline means any non-square rectangle, wide or tall. Cover every square with no overlaps; tap a patch to remove it.'],
+  rules:['Drag from corner to corner to lay a rectangular patch.','Each patch covers exactly one clue. The number is how many squares it holds; a clue with no number can be any size.','A clue\u2019s outline gives the patch\u2019s shape: square, wide or tall. A crossed outline means any non-square rectangle, wide or tall. A circled number gives no shape: the patch can be a square or either kind of rectangle.','Cover every square with no overlaps; tap a patch to remove it. The Numbers levels have only circled numbers.'],
   buttons:[['undo','Undo'],['clear','Clear'],['hint','Hint']],
   keys:'<kbd>←↑↓→</kbd> move · <kbd>Space</kbd> start, then plant a patch · <kbd>Esc</kbd> cancel',
-  levels:[{name:'5×5',n:5,maxA:6},{name:'6×6',n:6,maxA:8},{name:'7×7',n:7,maxA:9},{name:'8×8',n:8,maxA:10}],daily:1,
+  levels:[{name:'5×5',n:5,maxA:6},{name:'6×6',n:6,maxA:8},{name:'7×7',n:7,maxA:9},{name:'8×8',n:8,maxA:10},
+    {name:'5×5 Numbers',n:5,maxA:6,nums:true},{name:'6×6 Numbers',n:6,maxA:8,nums:true},{name:'7×7 Numbers',n:7,maxA:9,nums:true},{name:'8×8 Numbers',n:8,maxA:10,nums:true}],daily:1,
   intro:'Every puzzle has exactly one solution.',
   print:()=>printIt(),
   /* make builds a puzzle (want biases how many clues hide their size), rate grades it, use puts it on the board */
-  make:(lvl,r,want)=>{const b=FLOWER_PATCH_BIAS[want==null||want<0?1:want],q=makeFlowerPatch(lvl.n,lvl.maxA,r,b[0],b[1]);if(q)q.maxA=lvl.maxA;return q},
+  make:(lvl,r,want)=>{const b=FLOWER_PATCH_BIAS[want==null||want<0?1:want],q=makeFlowerPatch(lvl.n,lvl.maxA,r,b[0],b[1],b[2],!!lvl.nums);if(q)q.maxA=lvl.maxA;return q},
   rate:p=>rateFlowerPatch(p),
   use:p=>{wasWon=false;Q=p;patches=[];hist=[];redo=[];colorSeq=0;cur=0;kA=-1;kbd=false;render()}
 });
@@ -249,7 +264,7 @@ function render(){
   const n=Q.n,qb=$('qb');qb.style.backgroundSize=`${100/n}% ${100/n}%`;
   const cov=patches.reduce((a,R)=>a+R.w*R.h,0),won=cov===n*n&&patches.every(valid),fresh=won&&!wasWon;
   $('ql').innerHTML=patches.map(R=>`<div class="patch${valid(R)?'':' bad'}${fresh?' bl':''}" title="${speciesOf(R.c).name}" style="${box(R)};background-color:${R.c};background-image:${speciesOf(R.c).img};background-size:52px 52px${fresh?`;--d:${(Math.hypot(R.x+R.w/2-n/2,R.y+R.h/2-n/2)/n*.9).toFixed(2)}s`:''}"></div>`).join('');
-  $('qc').innerHTML=Q.clues.map(c=>{const done=patches.some(R=>inside(R,c.i)&&valid(R));return `<div class="clue ${c.sh}${done?' done':''}" style="${box({x:c.i%n,y:Math.floor(c.i/n),w:1,h:1})}" aria-label="${c.sh} patch${c.a!=null?' of '+c.a:', size not given'}"><span>${c.a!=null?c.a:''}</span></div>`}).join('');
+  $('qc').innerHTML=Q.clues.map(c=>{const done=patches.some(R=>inside(R,c.i)&&valid(R));return `<div class="clue ${c.sh}${done?' done':''}" style="${box({x:c.i%n,y:Math.floor(c.i/n),w:1,h:1})}" aria-label="${c.sh==='any'?'circled number, any shape':c.sh+' patch'}${c.a!=null?' of '+c.a:', size not given'}"><span>${c.a!=null?c.a:''}</span></div>`}).join('');
   ghost();
   $('undo').disabled=!hist.length;$('redo').disabled=!redo.length;
   if(fresh)garden();else if(!won){const w=$('qw');if(w)w.remove()}
@@ -292,7 +307,7 @@ $('clear').onclick=()=>{if(C.locked()||!patches.length)return;push(patches);patc
 const geo=(el,n)=>{const r=el.getBoundingClientRect(),cs=getComputedStyle(el),f=v=>parseFloat(v)||0,L=f(cs.borderLeftWidth)+f(cs.paddingLeft),T=f(cs.borderTopWidth)+f(cs.paddingTop),R=f(cs.borderRightWidth)+f(cs.paddingRight),B=f(cs.borderBottomWidth)+f(cs.paddingBottom);return {el,n,box:[L/r.width,T/r.height,1-R/r.width,1-B/r.height]}};
 const same=(P,S)=>P.x===S.x&&P.y===S.y&&P.w===S.w&&P.h===S.h;
 const cellsOf=R=>{const o=[];for(let y=R.y;y<R.y+R.h;y++)for(let x=R.x;x<R.x+R.w;x++)o.push(y*Q.n+x);return o};
-const cdesc=c=>c.a!=null?`the ${c.a}`:`the blank ${c.sh==='rect'?'crossed':c.sh} clue`;
+const cdesc=c=>c.a!=null?(c.sh==='any'?`the circled ${c.a}`:`the ${c.a}`):`the blank ${c.sh==='rect'?'crossed':c.sh} clue`;
 $('hint').onclick=()=>{
   if(C.locked())return;const n=Q.n;
   /* patches that are not part of the solution are lifted first */
@@ -332,9 +347,9 @@ document.addEventListener('keydown',e=>{
   render()});
 function printIt(){const {n,clues}=Q,S=PZ.S;let b=PZ.prGrid(n,n);
   for(const c of clues){const x=(c.i%n+.5)*S,y=(Math.floor(c.i/n)+.5)*S,box=(w,h,ex='')=>`<rect x="${x-w/2}" y="${y-h/2}" width="${w}" height="${h}" rx="1" fill="#fff" stroke="#000" stroke-width=".7"${ex}/>`;
-    b+=c.sh==='square'?box(6.4,6.4):c.sh==='wide'?box(8.2,4.6):c.sh==='tall'?box(4.6,8.2):box(4.6,8.2,' stroke-dasharray="1.2 .9"')+box(8.2,4.6);
+    b+=c.sh==='any'?`<circle cx="${x}" cy="${y}" r="3.6" fill="#fff" stroke="#000" stroke-width=".7"/>`:c.sh==='square'?box(6.4,6.4):c.sh==='wide'?box(8.2,4.6):c.sh==='tall'?box(4.6,8.2):box(4.6,8.2,' stroke-dasharray="1.2 .9"')+box(8.2,4.6);
     if(c.a!=null)b+=PZ.prText(x,y,c.a,{sz:4.4,w:800})}
-  return {svg:PZ.prSvg(n*S,n*S,b),rules:['Cut the grid along the lines into rectangles, each holding exactly one clue.','A number is the rectangle’s area; a clue with no number can be any size.','The outline gives the shape: square, wide or tall. A crossed outline means any rectangle that is not a square.']}}
+  return {svg:PZ.prSvg(n*S,n*S,b),rules:['Cut the grid along the lines into rectangles, each holding exactly one clue.','A number is the rectangle’s area; a clue with no number can be any size.','The outline gives the shape: square, wide or tall. A crossed outline means any rectangle that is not a square. A circled number gives no shape.']}}
 C.begin();
 }
 </script>

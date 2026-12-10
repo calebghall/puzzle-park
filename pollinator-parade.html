@@ -1018,6 +1018,8 @@ const C = PZ.boot({
     { name: '37-Hex Meadow', r: 3, maxD: 7 }
   ],
   daily: () => ([0, 2, 4].includes(PZ.playDate().getDay()) ? 1 : 0), /* Meadow on Sun, Tue, Thu; Garden otherwise */
+  week: (d) => ([0, 2, 4].includes(d.getDay()) ? '37-Hex Meadow' : '19-Hex Garden'),
+  weekNote: 'The Meadow is the daily on Sunday, Tuesday and Thursday; the Garden on the other days.',
   intro: 'Every puzzle has exactly one solution. Tap a hex to begin.',
   print: () => printIt(),
   make: (lvl, r, want) => makeParade(lvl, r, want),

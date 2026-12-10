@@ -3,10 +3,16 @@
 ## [Unreleased]
 
 ### Added
+- Flower Patch: circled-number clues (a number with no shape or orientation; any rectangle fits). Their share rises with difficulty
+  (none on Stroll, about 20% on Walk, 45% on Jog), and four new "Numbers" levels (5×5 to 8×8) use only circled numbers.
+  Flower Patch codes and dailies change.
+- A "This week" panel on every game page: the weekly level and difficulty plan for Pigeon Plotter, Squirrel Tricks, Pollinator
+  Parade and Lilypad Landing, and the fixed daily setting for the other games.
 - Pollinator Parade tier 6 (deep forcing): tries a digit in a two-candidate hex and follows at most two forced moves, which may
   include flower-bed eliminations, looking for a contradiction (including a bed that can no longer be pollinated). Jog only.
 
 ### Changed
+- Asking again for a hint already given on the same puzzle (for example after an undo) is free: only its first request adds to the hint count.
 - Pollinator Parade board: selecting a hex no longer lights same-digit hexes or the sight-line hexes (the dotted guide lines stay);
   selecting a flower bed (hex or side card) shows its progress and highlights every trail touching it (green when it meets the rule,
   dashed amber when not, other trails dimmed); tapping the board outside any hex clears the selection; notes are no longer erased

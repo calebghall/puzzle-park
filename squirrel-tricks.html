@@ -182,6 +182,7 @@ const C=PZ.boot({
   buttons:[['undo','Undo'],['clear','Clear'],['hint','Hint']],
   levels:Core.LEVELS,
   daily:()=>Core.levelForDay(PZ.dayNum(PZ.playDate())),
+  week:d=>{const r=Core.WEEK[d.getDay()],L=Core.LEVELS[r.lv];return `${L.name} · ${PZ.DIFF[Core.classOf(L,r.range[0])]}`},weekNote:'Hard and easy days take turns through the week.',
   intro:'Every puzzle has exactly one solution. Outlined squares are given.',
   keys:'<kbd>←↑↓→</kbd> move · <kbd>1</kbd>–<kbd>4</kbd> suit (<span data-sq-all></span>) then <kbd>J Q K A</kbd> card (<kbd>9</kbd> <kbd>0</kbd> in 5×5, <kbd>*</kbd> <span data-sq-jn></span><span data-sq-doekey></span>) · <kbd>N</kbd> notes · <kbd>⌫</kbd> erase',
   print:()=>printIt(),
@@ -403,7 +404,7 @@ $('hint').onclick=()=>{
     board[st.r][st.c]=st.card;notes[st.r][st.c].clear();sel=[st.r,st.c];
     hlT=new Set([st.r*n+st.c]);hlR=new Set(st.reason||[]);
   }
-  C.hint({msg:st.msg},null);
+  C.hint({msg:st.msg,key:st.kind==='clearWrong'?'w:'+st.cells.map(x=>x.join(',')).join(';'):`${st.r},${st.c}:${st.card}`},null);
   render();
 };
 

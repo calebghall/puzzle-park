@@ -33,10 +33,6 @@ html.day .cc{background:#fffbf0}html.day .cc.shade{background:#e6d9f3}html.day .
 .opt{display:flex;gap:8px;align-items:flex-start;font-size:14px;color:var(--ink);margin-top:8px;cursor:pointer;line-height:1.35}
 .opt input{accent-color:var(--accent);width:16px;height:16px;margin-top:1px;flex:none}
 .cc.clue{cursor:pointer}
-.week{display:grid;gap:3px;margin-top:8px}
-.week span{display:flex;justify-content:space-between;gap:10px;padding:5px 10px;border-radius:8px;background:var(--cell);font-size:13px;color:var(--mute)}
-.week span b{color:var(--ink);font-weight:700}
-.week span.today{outline:2px solid var(--accent);color:var(--ink)}
 .cc.kcur{box-shadow:inset 0 0 0 3px var(--accent);z-index:1}
 /* win scene: seeds are scattered and the pigeons wander off the perches to peck at them, then fly home */
 #pw{position:absolute;inset:4px;overflow:hidden;pointer-events:none;z-index:5}
@@ -81,7 +77,7 @@ html.day .cc{background:#fffbf0}html.day .cc.shade{background:#e6d9f3}html.day .
 {
 /* generator, hints, levels and the weekly plan live in js/pigeon-core.js; saved dailies in js/pigeon-daily.js */
 const {LEVELS,dayLevel,dayWant,pigeonMake,pigeonStep,pigeonRate}=PigeonCore;
-const DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],DAYIDX=[1,2,3,4,5,6,0],SHORT={2:'Stroll',3:'Classic',4:'Diagonal',5:'Shaded',6:'Pieces',7:'Pieces + Shaded',8:'Pieces + Diagonal',9:'Centres'};
+const SHORT={2:'Stroll',3:'Classic',4:'Diagonal',5:'Shaded',6:'Pieces',7:'Pieces + Shaded',8:'Pieces + Diagonal',9:'Centres'};
 
 let P,st,hist=[],fut=[],drag=null,cur=0,kbd=false;
 /* undo and redo keep whole-board snapshots; any new move clears the redo stack */
@@ -92,11 +88,12 @@ const C=PZ.boot({
   sub:'Place pigeons so every row, column and region holds three, guided by the counts around each clue.',
   stage:'<div class="board" id="cg" role="grid" aria-label="Pigeon plot"></div><svg id="cdiag" viewBox="0 0 9 9" preserveAspectRatio="none"></svg>',
   below:'<div class="counts" id="tl"></div>',
-  extra:'<div class="panel"><h2>Options</h2><label class="opt"><input type="checkbox" id="optDot"> Tap a met number to dot its empty neighbours</label><label class="opt"><input type="checkbox" id="optRed"> Show mistakes in red</label></div><div class="panel"><h2>This week</h2><p class="hint" style="margin:0">The daily plot is 9×9. Easy, medium and hard days take turns through the week.</p><div class="week" id="wk"></div></div>',
+  extra:'<div class="panel"><h2>Options</h2><label class="opt"><input type="checkbox" id="optDot"> Tap a met number to dot its empty neighbours</label><label class="opt"><input type="checkbox" id="optRed"> Show mistakes in red</label></div>',
   rules:['Every row, column and outlined region holds exactly three pigeons (two on the smaller grids).','A number counts the pigeons in the eight squares around it, diagonals included. Numbered squares never hold a pigeon.','Variants add regions: Diagonal adds both long diagonals, Shaded adds the four shaded windows, Centres adds one group made of the middle square of every box, and Pieces swaps the boxes for jigsaw pieces.','Tap a number whose pigeons are all placed to dot the rest of its neighbours (see Options).','Tap once for a dot meaning no pigeon, twice for a pigeon, three times to clear. Drag to dot many squares.'],
   buttons:[['undo','Undo'],['clear','Clear'],['hint','Hint']],
   keys:'<kbd>←↑↓→</kbd> move · <kbd>Space</kbd> cycle',
   levels:LEVELS,daily:()=>dayLevel(PZ.playDate()),dailyNames:true,
+  week:d=>`${SHORT[dayLevel(d)]} · ${PZ.DIFF[dayWant(d)]}`,weekNote:'The daily plot is 9×9. Easy, medium and hard days take turns through the week.',
   intro:'Every puzzle has exactly one solution.',
   print:()=>printIt(),
   /* difficulty-aware building: make a puzzle (aiming at want), rate it, then put it on the board */
@@ -112,8 +109,6 @@ const C=PZ.boot({
   use:p=>{wasWon=false;endScene();P=p;st=Array(P.n*P.n).fill(0);hist=[];fut=[];cur=0;kbd=false;if(p.L&&p.L.note)C.say(p.L.note+' Exactly one solution.');render()},
   start:(lvl,r)=>{P=pigeonMake(lvl,r);st=Array(P.n*P.n).fill(0);hist=[];fut=[];cur=0;kbd=false;if(lvl.note)C.say(lvl.note+' Exactly one solution.');render()}
 });
-function week(){const now=PZ.playDate(),today=now.getDay(),on=gd=>new Date(now.getFullYear(),now.getMonth(),now.getDate()+(gd+6)%7-(today+6)%7);
-  $('wk').innerHTML=DAYS.map((d,q)=>{const gd=DAYIDX[q];return `<span class="${gd===today?'today':''}"><b>${d}</b>${SHORT[dayLevel(on(gd))]}</span>`}).join('')}
 /* ---- win scene ---- */
 let wasWon=false,scn=0;
 const SEEDSVG='<svg viewBox="0 0 10 10" aria-hidden="true"><ellipse cx="5" cy="5" rx="3.8" ry="2.2" fill="#d9b36b" stroke="#6b4a1e" stroke-width=".8" transform="rotate(-25 5 5)"/><path d="M2.6 6.3 7.4 3.7" stroke="#6b4a1e" stroke-width=".6" opacity=".6"/></svg>';
@@ -214,7 +209,6 @@ $('hint').onclick=()=>{
   if(h.set.some(([i,v])=>(v===1)!==(P.sol[i]===1)))console.error('Pigeon Plotter hint disagrees with the answer',h);
   keep();h.set.forEach(([i,v])=>st[i]=v);C.hint(h,g);render();
 };
-week();
 function printIt(){const {n,reg,shaded,diag,clue,k}=P,S=PZ.S;let b='';
   shaded.forEach(i=>{b+=`<rect x="${i%n*S}" y="${Math.floor(i/n)*S}" width="${S}" height="${S}" fill="#dcdcdc"/>`});
   if(diag)b+=`<path d="M0 0L${n*S} ${n*S}M${n*S} 0L0 ${n*S}" stroke="#000" stroke-width=".45" stroke-dasharray="1.6 1.2"/>`;

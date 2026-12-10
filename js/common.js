@@ -137,6 +137,22 @@ window.PZ=(()=>{
     if(!host.__pzf){host.__pzf=1;host.addEventListener('pointerdown',unflash,true)}
   };
 
+  /* ---- hints: asking again for a hint already given on this puzzle is free ----
+     A hint is identified by h.key, or by its text plus its target squares. Only the first request for it adds to the hint count. */
+  const hintKey=h=>h.key!=null?String(h.key):h.msg+'|'+(h.target||[]).slice().sort((a,b)=>a-b).join(',');
+  const hintTracker=()=>{let seen=new Set();return {reset:()=>{seen=new Set()},fresh:h=>{const k=hintKey(h);if(seen.has(k))return false;seen.add(k);return true}}};
+  const REPEAT=' (Repeat hint: not counted again.)';
+  /* ---- weekly plan: Monday to Sunday, one row per day, from fn(date) -> text ---- */
+  const WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const weekRows=fn=>{const now=playDate(),t=now.getDay();
+    return '<div class="week">'+[1,2,3,4,5,6,0].map(gd=>{const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()+(gd+6)%7-(t+6)%7);
+      return `<span class="${gd===t?'today':''}"><b>${WD[gd]}</b>${esc(fn(d))}</span>`}).join('')+'</div>'};
+  /* cfg.week(date) gives the day's setting. Without it the daily never changes level, and the panel says so. */
+  const weekBody=cfg=>{
+    if(typeof cfg.week==='function')return `<p class="hint" style="margin:0">${cfg.weekNote||'The daily puzzle follows this plan.'}</p>`+weekRows(cfg.week);
+    const lv=cfg.levels&&cfg.levels[typeof cfg.daily==='number'?cfg.daily:0];
+    return `<p class="hint" style="margin:0">${lv?`The daily puzzle is always ${esc(lv.name)}, every day of the week. `:''}Its difficulty (Stroll, Walk or Jog) comes from that day\u2019s puzzle and is shown beside the puzzle name.</p>`};
+
   function shell(cfg){
     const root=document.createElement('div');root.className='wrap';
     root.innerHTML=`
@@ -160,6 +176,7 @@ window.PZ=(()=>{
         <div class="side">
           <div class="panel"><div class="btns">${[['check','Check'],...cfg.buttons.filter(b=>!['undo','redo','clear','reset','check'].includes(b[0]))].map(([id,l])=>`<button id="${id}">${l}</button>`).join('')}</div><p class="hint" id="msg"></p></div>
           ${cfg.extra||''}
+          ${fold('week','This week',weekBody(cfg))}
           ${fold('rules','How to play',`<ol class="rules">${cfg.rules.map(r=>`<li>${r}</li>`).join('')}</ol>`)}
           ${fold('keys','Keyboard',shortcuts(cfg.keys))}
           ${fold('new','New puzzle','<div class="sizes" id="sizes"></div>')}
@@ -174,6 +191,7 @@ window.PZ=(()=>{
     shell(cfg);
     const st=load(cfg.key);
     const dailyLvl=()=>cfg.levels[typeof cfg.daily==='function'?cfg.daily():cfg.daily];
+    const tracker=hintTracker();
     let elapsed=0,started=false,paused=false,solved=false,daily=true,cur=dailyLvl(),code=null,hints=0,checks=0,waiting=false,diff=null,build=0;
     const checkWord=n=>`${n} check${n===1?'':'s'}`;
     /* the counter beside the clock: hints used, then checks that found mistakes */
@@ -213,7 +231,7 @@ window.PZ=(()=>{
         },0);
       },
       go:async(lvl,isDaily,given,want)=>{
-        unflash();cur=lvl;daily=isDaily;elapsed=0;started=false;solved=false;hints=0;checks=0;showHints();
+        unflash();tracker.reset();cur=lvl;daily=isDaily;elapsed=0;started=false;solved=false;hints=0;checks=0;showHints();
         const raw=given!=null?given:Math.floor(Math.random()*SEEDS),my=++build,lv=cfg.levels.indexOf(lvl);
         const seed=isDaily?dayNum(playDate())*13+Math.abs(keyHash)%9973:raw+1;
         if(want==null&&!isDaily)want=diffPref(cfg.key);
@@ -250,8 +268,9 @@ window.PZ=(()=>{
         if(c&&c.key!==cfg.key){location.href=codeHref(c);return}
         api.go(dailyLvl(),true)},
       code:()=>code,
-      /* show a logical hint: h={msg, reason:[cells], target:[cells]}; g = board geometry for flash() */
-      hint:(h,g)=>{hints++;started=true;showHints();api.say(h.msg);if(g)flash(g,h.reason,h.target)},
+      /* show a logical hint: h={msg, reason:[cells], target:[cells], key?}; g = board geometry for flash().
+         A hint repeated on the same puzzle (same key, or same text and target) is shown again but does not add to the count. */
+      hint:(h,g)=>{const fresh=tracker.fresh(h);if(fresh)hints++;started=true;showHints();api.say(fresh?h.msg:h.msg+REPEAT);if(g)flash(g,h.reason,h.target)},
       hints:()=>hints,
       /* Check: points out squares that disagree with the answer. It is free: it does not add to the hint count. */
       checked:(wrong,g,msg)=>{if(wrong.length){checks++;started=true;showHints()}api.say(msg||(wrong.length?`${wrong.length} square${wrong.length>1?'s':''} ${wrong.length>1?'do':'does'} not match the answer.`:'No mistakes so far.'));if(g&&wrong.length)flash(g,[],[],wrong);else unflash()}
@@ -282,5 +301,5 @@ window.PZ=(()=>{
   /* map a pointer position to a cell index on a square board element */
   const cellFrom=(el,e,n,m)=>{const r=el.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)/r.width*n),y=Math.floor((e.clientY-r.top)/r.height*(m||n));return x<0||y<0||x>=n||y>=(m||n)?-1:y*n+x};
 
-  return {ICON,shortcuts,fold,DIFF,diffPref,setDiffPref,diffPicker,buildPuzzle,hintWord,makeCode,readCode,codeParam,codeHref,puzzleUrl,codeBox,openCode,copyText,TAG,dayNum,playDate,isPast,dayQ,nextDaily,setNext,dayPicker,$,rng,shuffle,pick,nb,todaySeed,fmt,load,save,esc,boot,cellFrom,S,prGrid,prText,prSvg,sheet,printCards,flash,unflash};
+  return {ICON,hintTracker,hintKey,REPEAT,weekRows,weekBody,shortcuts,fold,DIFF,diffPref,setDiffPref,diffPicker,buildPuzzle,hintWord,makeCode,readCode,codeParam,codeHref,puzzleUrl,codeBox,openCode,copyText,TAG,dayNum,playDate,isPast,dayQ,nextDaily,setNext,dayPicker,$,rng,shuffle,pick,nb,todaySeed,fmt,load,save,esc,boot,cellFrom,S,prGrid,prText,prSvg,sheet,printCards,flash,unflash};
 })();

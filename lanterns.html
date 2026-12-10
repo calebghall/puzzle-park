@@ -206,6 +206,10 @@ details.fold>summary:focus-visible{outline:2px solid var(--accent);outline-offse
         <p class="keys" id="keysSlot"></p>
       </div>
 
+      <details class="panel fold" data-fold="week"><summary><h2>This week</h2></summary>
+        <p class="hint" style="margin:0">The daily puzzle is always 8×8, every day of the week. Its difficulty (Stroll, Walk or Jog) comes from that day’s puzzle and is shown beside the puzzle name.</p>
+      </details>
+
       <details class="panel fold" data-fold="rules"><summary><h2>How to play</h2></summary>
         <ol class="rules">
           <li>Each row, column and coloured plot holds exactly one lantern.</li>
@@ -379,6 +383,7 @@ const COLORS=['#86acdf','#e8a0b8','#97cd9d','#c6a8ea','#f1c787','#7fd0c8','#ec8f
 const $=id=>document.getElementById(id);
 const boardEl=$('board');
 let fut=[],cur=0,kbd=false,P,marks,hist,elapsed,started,solved,label,seedUsed,autoX=true,tick=null,hints=0,checks=0;
+const tracker=PZ.hintTracker();
 const checkWord=n=>`${n} check${n===1?'':'s'}`;
 const showHints=()=>{const e=$('hintCt');e.hidden=!hints&&!checks;e.textContent=[hints&&PZ.hintWord(hints),checks&&checkWord(checks)].filter(Boolean).join(' · ')};
 let store={};try{store=JSON.parse(localStorage.getItem('lanterns')||'{}')}catch(e){}
@@ -416,7 +421,7 @@ async function randomPuzzle(n,raw,want){if(raw==null)raw=Math.floor(Math.random(
   return c}
 const codeOf=()=>{const m=/^Puzzle (\S+)/.exec(label||'');return m?m[1]:null};
 function newPuzzle(n,seed,lbl,quiet,p){
-  build++;P=p||generate(n,seed);marks=Array(n*n).fill(0);hist=[];fut=[];cur=0;kbd=false;elapsed=0;started=false;solved=false;label=lbl;seedUsed=seed;hints=0;checks=0;showHints();
+  build++;P=p||generate(n,seed);marks=Array(n*n).fill(0);hist=[];fut=[];cur=0;kbd=false;elapsed=0;started=false;solved=false;label=lbl;seedUsed=seed;hints=0;checks=0;tracker.reset();showHints();
   setPaused(false);wait(true);
   if(!quiet){render();runTimer()}
 }
@@ -560,7 +565,7 @@ $('check').onclick=()=>{
 const geo=()=>{const bx=boardEl.clientLeft/boardEl.offsetWidth,by=boardEl.clientTop/boardEl.offsetHeight;return {el:boardEl,n:P.n,box:[bx,by,1-bx,1-by]}};
 $('hint').onclick=()=>{
   if(solved||paused)return;const n=P.n,grp=[],onSol=i=>P.sol[Math.floor(i/n)]===i%n;
-  const done=(msg,reason,target)=>{if(grp.length){hist.push({group:grp});fut=[]}started=true;hints++;showHints();render();say(msg);PZ.flash(geo(),reason,target)};
+  const done=(msg,reason,target)=>{if(grp.length){hist.push({group:grp});fut=[]}started=true;const fresh=tracker.fresh({msg,target});if(fresh)hints++;showHints();render();say(fresh?msg:msg+PZ.REPEAT);PZ.flash(geo(),reason,target)};
   /* wrong marks first */
   const wrong=[];marks.forEach((m,i)=>{if((m===2&&!onSol(i))||(m===1&&onSol(i)))wrong.push(i)});
   if(wrong.length){wrong.forEach(i=>{grp.push([i,marks[i]]);marks[i]=0});done(`Removed ${wrong.length} wrong mark${wrong.length>1?'s':''}.`,[],wrong);return}
