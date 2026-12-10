@@ -12,6 +12,9 @@
   include flower-bed eliminations, looking for a contradiction (including a bed that can no longer be pollinated). Jog only.
 
 ### Changed
+- Pollinator Parade: the "Hide invalid digits" toggle and the "N×" placement counts under the number buttons are gone, and a line
+  conflict is no longer marked in red while playing. Red marks (line conflicts and digits that do not match the answer) now
+  appear only after Check, count as a check that found mistakes, and clear on the next change to the board.
 - Asking again for a hint already given on the same puzzle (for example after an undo) is free: only its first request adds to the hint count.
 - Pollinator Parade board: selecting a hex no longer lights same-digit hexes or the sight-line hexes (the dotted guide lines stay);
   selecting a flower bed (hex or side card) shows its progress and highlights every trail touching it (green when it meets the rule,

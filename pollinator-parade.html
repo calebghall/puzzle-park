@@ -148,10 +148,6 @@ html.day {
   color: var(--mute);
   margin-top: 2px;
 }
-.numbtn.used-on-axis {
-  opacity: .38;
-  border-style: dashed;
-}
 .numbtn.erase {
   color: var(--bad);
   font-size: 13.5px;
@@ -980,12 +976,15 @@ function makeParade(lvl, r, want) {
 // RUNTIME STATE & INTERACTION
 // =========================================================================
 let G = null, vals = [], notes = [], selId = -1, pencil = false, hist = [], redo = [], hl = null;
+// Hexes marked wrong by the last Check. Nothing is marked while playing; any change to the board clears the marks.
+let checkBad = new Set();
 const $ = PZ.$;
 
 function snap() {
   return { vals: vals.slice(), notes: notes.map(s => new Set(s)) };
 }
 function pushHist() {
+  checkBad = new Set();
   hist.push(snap());
   redo = [];
   $('undo').disabled = false;
@@ -1001,7 +1000,6 @@ const C = PZ.boot({
     <div class="pad-top">
       <button type="button" id="pencilBtn" aria-pressed="false">✎ Pencil: <b id="pencilLbl">Off</b></button>
       <button type="button" id="guideHelper" aria-pressed="true">Row guides: <b id="guideHelperLbl">On</b></button>
-      <button type="button" id="dimHelper" aria-pressed="true">Hide invalid digits</button>
     </div>
     <div class="numgrid" id="numGrid"></div>
   </div>`,
@@ -1030,6 +1028,7 @@ const C = PZ.boot({
 function setupPuzzle(puzzle) {
   G = puzzle;
   hl = null;
+  checkBad = new Set();
   vals = Array(G.grid.cells.length).fill(null);
   notes = Array.from({ length: G.grid.cells.length }, () => new Set());
   for (const [id, d] of G.givens) vals[id] = d;
@@ -1048,7 +1047,7 @@ function setupPuzzle(puzzle) {
 function buildKeypad() {
   let h = '';
   for (let d = 1; d <= G.maxD; d++) {
-    h += `<button type="button" class="numbtn" data-digit="${d}"><span>${d}</span><small>0×</small></button>`;
+    h += `<button type="button" class="numbtn" data-digit="${d}"><span>${d}</span></button>`;
   }
   h += `<button type="button" class="numbtn erase" id="eraseBtn" title="Clear hex">⌫<small>Clear</small></button>`;
   $('numGrid').innerHTML = h;
@@ -1144,14 +1143,6 @@ function renderBoard() {
   const filled = G.playable.filter(id => vals[id] != null).length;
   $('fillInfo').textContent = `${filled} / ${G.playable.length} filled`;
 
-  const peersOfActive = activeId != null ? new Set(G.peers[activeId]) : new Set();
-  const seenDigits = new Set();
-  if (activeId != null) {
-    peersOfActive.forEach(pid => {
-      if (vals[pid] != null) seenDigits.add(vals[pid]);
-    });
-  }
-
   // A selected flower bed lights up every trail touching it: green outline and line when the trail meets the rule, amber dashed when it does not yet.
   const selBed = selId >= 0 && G.bedByCell.has(selId) ? G.bedByCell.get(selId) : null;
   const bedHl = new Map(), trailMode = new Map();
@@ -1183,7 +1174,7 @@ function renderBoard() {
     const isBed = G.bedByCell.has(c.id);
     const isLocked = G.givens.has(c.id);
     const isSel = c.id === selId;
-    const isConflict = analysis.conflicts.has(c.id);
+    const isConflict = checkBad.has(c.id);
 
     let fill = 'var(--cell)';
     let stroke = 'var(--edge2)';
@@ -1281,9 +1272,10 @@ function renderBoard() {
       }
     } else if (vals[c.id] != null) {
       // Backing pill so numbers stay completely legible over trail lines
-      svg += `<circle cx="${cx}" cy="${cy}" r="${hexR * 0.38}" fill="${analysis.conflicts.has(c.id) ? 'rgba(255,93,93,0.3)' : 'var(--pill-bg)'}" opacity=".96"/>`;
+      const isBad = checkBad.has(c.id);
+      svg += `<circle cx="${cx}" cy="${cy}" r="${hexR * 0.38}" fill="${isBad ? 'rgba(255,93,93,0.3)' : 'var(--pill-bg)'}" opacity=".96"/>`;
       const isLock = G.givens.has(c.id);
-      svg += `<text x="${cx}" y="${cy + hexR * 0.2}" text-anchor="middle" font-size="${Math.round(hexR * 0.54)}" font-family="Figtree,sans-serif" font-weight="${isLock ? '800' : '700'}" fill="${analysis.conflicts.has(c.id) ? 'var(--bad)' : (isLock ? 'var(--ink)' : 'var(--accent)')}">${vals[c.id]}</text>`;
+      svg += `<text x="${cx}" y="${cy + hexR * 0.2}" text-anchor="middle" font-size="${Math.round(hexR * 0.54)}" font-family="Figtree,sans-serif" font-weight="${isLock ? '800' : '700'}" fill="${isBad ? 'var(--bad)' : (isLock ? 'var(--ink)' : 'var(--accent)')}">${vals[c.id]}</text>`;
     } else if (notes[c.id].size > 0) {
       const offsets = [
         [-0.3, -0.22], [0, -0.26], [0.3, -0.22],
@@ -1344,20 +1336,6 @@ function renderBoard() {
         live.textContent = 'Touching: ' + st.touching.map(t => rule.formatTrail(t)).join(' · ');
       }
     }
-  });
-
-  // Update Keypad counts & dimmed states
-  const counts = {};
-  for (let d = 1; d <= G.maxD; d++) counts[d] = 0;
-  G.playable.forEach(id => {
-    if (vals[id] != null) counts[vals[id]]++;
-  });
-
-  const dimEnabled = $('dimHelper').getAttribute('aria-pressed') === 'true' && selId >= 0 && !G.bedByCell.has(selId) && !G.givens.has(selId);
-  $('numGrid').querySelectorAll('[data-digit]').forEach(b => {
-    const d = Number(b.dataset.digit);
-    b.querySelector('small').textContent = `${counts[d]}×`;
-    b.classList.toggle('used-on-axis', dimEnabled && seenDigits.has(d));
   });
 
   $('undo').disabled = !hist.length;
@@ -1435,12 +1413,6 @@ $('pencilBtn').onclick = () => {
   $('pencilLbl').textContent = pencil ? 'On' : 'Off';
 };
 
-$('dimHelper').onclick = () => {
-  const enabled = $('dimHelper').getAttribute('aria-pressed') !== 'true';
-  $('dimHelper').setAttribute('aria-pressed', String(enabled));
-  $('dimHelper').textContent = enabled ? 'Hide invalid digits' : 'Show all digits';
-  renderBoard();
-};
 // The dotted row/column guides can be switched off; the choice is remembered on this device.
 try { if (localStorage.getItem('pollinator-parade-guides') === '0') $('guideHelper').setAttribute('aria-pressed', 'false'); } catch (e) {}
 $('guideHelperLbl').textContent = $('guideHelper').getAttribute('aria-pressed') === 'true' ? 'On' : 'Off';
@@ -1456,6 +1428,7 @@ $('undo').onclick = () => {
   if (C.locked() || !hist.length) return;
   redo.push(snap());
   hl = null;
+  checkBad = new Set();
   const prev = hist.pop();
   vals = prev.vals;
   notes = prev.notes;
@@ -1467,6 +1440,7 @@ $('redo').onclick = () => {
   if (C.locked() || !redo.length) return;
   hist.push(snap());
   hl = null;
+  checkBad = new Set();
   const next = redo.pop();
   vals = next.vals;
   notes = next.notes;
@@ -1502,9 +1476,14 @@ $('check').onclick = () => {
   });
 
   if (analysis.conflicts.size > 0 || mistakes.length > 0) {
+    // Marks the hexes and counts as an error found (C.checked adds to the checks count when anything is wrong).
     const badSet = new Set([...analysis.conflicts, ...mistakes]);
+    checkBad = badSet;
     C.checked([...badSet], null, `${badSet.size} hex${badSet.size > 1 ? 'es have' : ' has'} a line conflict or misplaced digit.`);
+    renderBoard();
   } else {
+    checkBad = new Set();
+    renderBoard();
     const rem = G.playable.length - analysis.filledCount;
     C.checked([], null, rem > 0 ? `No mistakes so far! ${rem} open hex${rem > 1 ? 'es' : ''} left to place.` : 'Every hex placed correctly!');
   }
