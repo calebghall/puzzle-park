@@ -250,6 +250,7 @@ function findTrails(grid, playableList, vals) {
 function checkBedRules(grid, playableList, vals, bedRules) {
   const trails = findTrails(grid, playableList, vals);
   return bedRules.every(rule => {
+    if (rule.ring) return rule.checkRing(vals);
     const touching = trails.filter(t => t.adjacentBeds.has(rule.bedId));
     return touching.some(t => rule.check(t));
   });
@@ -455,8 +456,21 @@ function nakedSubsets(p, st, log) {
   return false;
 }
 
-// Necessary-condition check: can every flower bed still be served by some
-// connected (cell,digit) component of +-1 neighbours? Returns -1 if all beds can,
+// Ring bed (Marigold): how many of the hexes around it could still be odd (hi) and how many must be odd (lo).
+// Candidate bits: digit d is bit d, so 0xAA holds the odd digits (1, 3, 5, 7) and 0x54 the even ones (2, 4, 6).
+function ringBounds(r, cands) {
+  let lo = 0, hi = 0;
+  for (const id of r.nbrs) {
+    const m = cands[id];
+    if (!m) return null;
+    if (!(m & 0x54)) lo++;
+    if (m & 0xAA) hi++;
+  }
+  return { lo, hi };
+}
+
+// Necessary-condition check: can every flower bed still be served? Trail beds need a connected (cell,digit)
+// component of +-1 neighbours; the ring bed needs lo <= k <= hi. Returns -1 if all beds can,
 // otherwise the index of the first bed that cannot.
 function bedsFeasible(p, cands) {
   const S = p.scratch, { comp, queue, stamp, cmax } = S;
@@ -497,13 +511,17 @@ function bedsFeasible(p, cands) {
         switch (r.kind) {
           case 'len': good = count >= r.L; break;
           case 'sum': good = minE[b] <= r.S && r.S <= sumMax; break;
-          case 'cross': good = POP(adj) >= 2; break;
-          case 'digit': good = !!((digMask >> r.dig) & 1); break;
           case 'pair': good = !!((digMask >> r.digs[0]) & 1) && !!((digMask >> r.digs[1]) & 1); break;
         }
         if (good) ok |= 1 << b;
       }
     }
+  }
+  for (let b = 0; b < nb; b++) {
+    const r = p.bedRules[b];
+    if (!r.ring) continue;
+    const rb = ringBounds(r, cands);
+    if (rb && rb.lo <= r.k && r.k <= rb.hi) ok |= 1 << b;
   }
   for (let b = 0; b < nb; b++) if (!((ok >> b) & 1)) return b;
   return -1;
@@ -529,7 +547,7 @@ function bedEliminate(p, st, log) {
       st.cands[id] &= ~bit;
       changed = true;
       if (!st.cands[id]) st.contra = true;
-      if (log) log.push({ tier: 4, id, d, bed: bad, peer });
+      if (log) log.push({ tier: 4, id, d, bed: bad, peer, ring: bad >= 0 && p.bedRules[bad].ring ? ringBounds(p.bedRules[bad], tc) : null });
     }
     if (changed) return true;
   }
@@ -702,6 +720,12 @@ const PLAN = {
 };
 const PRUNES = 4; // pruning orders tried per solution before drawing a new one
 
+// Difficulty of the daily by getDay() (Sun..Sat; 0 Stroll, 1 Walk, 2 Jog). It is the mirror of Pigeon Plotter's plan
+// (js/pigeon-core.js DWANT = [0,1,0,2,0,2,1]): Jog only on a day when Pigeon Plotter is a Stroll, Stroll whenever
+// Pigeon Plotter is a Jog, so the two dailies never both ask a lot. tests/parade-gen.test.js checks it against DWANT.
+// Board by day: Meadow on Sun, Tue and Thu, Garden on the other days.
+const DWANT = [1, 1, 2, 0, 2, 0, 1];
+
 function planMiss(R, w, prof) {
   const P = PLAN[R][w], dist = (v, [lo, hi]) => v < lo ? lo - v : v > hi ? v - hi : 0;
   return dist(prof[2] + prof[3], P.t23) + dist(prof[4], P.t4) + dist(prof[5] + prof[6], P.t56);
@@ -743,8 +767,8 @@ function humanStep(p, vals) {
   const merged = [];
   for (const e of elims) {
     const last = merged[merged.length - 1];
-    if (e.tier === 4 && e.bed >= 0 && last && last.tier === 4 && last.id === e.id && last.bed === e.bed) last.ds.push(e.d);
-    else merged.push({ ...e, ds: [e.d] });
+    if (e.tier === 4 && e.bed >= 0 && last && last.tier === 4 && last.id === e.id && last.bed === e.bed) { last.ds.push(e.d); last.rings.push(e.ring); }
+    else merged.push({ ...e, ds: [e.d], rings: [e.ring] });
   }
   const parts = merged.map(e => {
     const x = nm(e.id != null ? e.id : id);
@@ -754,6 +778,12 @@ function humanStep(p, vals) {
       const rule = p.bedRules[e.bed];
       p.grid.cells[rule.bedId].neighbors.filter(q => p.isPlay[q]).forEach(q => reason.add(q));
       const ds = e.ds.join(' or ');
+      if (rule.ring) {
+        // Ring bed: say how many of the hexes around it could still be odd (or would have to be) with each digit tried.
+        const why = rb => rb.hi < rule.k ? `only ${rb.hi} of the ${rule.nbrs.length} hexes around it could be odd` : `${rb.lo} of the ${rule.nbrs.length} hexes around it would have to be odd`;
+        const tries = e.ds.map((dd, i) => `if ${x} were ${dd}, the hexes around the ${BED_METAS[rule.code].name} could no longer hold exactly ${rule.k} odd digits (${why(e.rings[i])})`).join('; ');
+        return `${tries[0].toUpperCase()}${tries.slice(1)}. So ${x} cannot be ${ds}.`;
+      }
       return `If ${x} were ${ds}, the ${BED_METAS[rule.code].name} could no longer be pollinated: with the digits still possible, no run of touching hexes whose digits differ by 1 can meet its rule (${ruleText(rule).replace(/\.$/, '')}). So ${x} cannot be ${ds}.`;
     }
     reason.add(e.id);
@@ -838,7 +868,8 @@ function makeParade(lvl, r, want) {
   const { lines, peers } = getLines(grid.cells, playable);
 
   // Difficulty is read from the hint walk (see PLAN): Stroll = a little flower-bed reasoning, Walk = a lot,
-  // Jog = forcing (tiers 5-6). A request outside 0-2 (the daily) takes the first valid puzzle, built like a Walk.
+  // Jog = forcing (tiers 5-6). The daily asks for its day's difficulty (DWANT) like any other puzzle; a request
+  // outside 0-2 is still built like a Walk and takes the first valid puzzle.
   const asked = want === 0 || want === 1 || want === 2, w = asked ? want : 1;
   const tierCap = PLAN[R][w].cap, targetGivens = PLAN[R][w].givens;
   const sortedDigits = t => [...t.digits].sort((a, b) => a - b).join('–');
@@ -856,7 +887,8 @@ function makeParade(lvl, r, want) {
       touchingByBed.set(code, trails.filter(t => t.adjacentBeds.has(bid)));
     });
 
-    if ([...touchingByBed.values()].some(ts => ts.length === 0)) continue;
+    // Trail beds (Poppy, Bluebell, Clover) need a trail in the solution; the Marigold ring bed does not.
+    if ([...touchingByBed.entries()].some(([code, ts]) => code !== 'M' && ts.length === 0)) continue;
 
     // Crisp, verifiable bed rules derived from the solution. Each carries a declarative
     // spec (kind + parameters) so the human solver can reason about it, not just test it.
@@ -892,30 +924,31 @@ function makeParade(lvl, r, want) {
       formatTrail: (t) => `[${sortedDigits(t)}] (sum ${t.sum})`
     });
 
-    // Marigold: Cross-Pollination or digit rule
-    const mTrails = touchingByBed.get('M');
-    const mCross = mTrails.find(t => t.adjacentBeds.size >= 2);
-    if (mCross) {
-      bedRules.push({
-        bedId: bedIds.get('M'),
-        code: 'M',
-        kind: 'cross',
-        desc: '<strong>Cross-Pollinate:</strong> Touches a trail linking to another flower bed.',
-        check: (t) => t.adjacentBeds.size >= 2,
-        formatTrail: (t) => `[${sortedDigits(t)}] → ${t.adjacentBeds.size} beds`
-      });
-    } else {
-      const mDig = PZ.pick([...mTrails[0].digits], r);
-      bedRules.push({
-        bedId: bedIds.get('M'),
-        code: 'M',
-        kind: 'digit',
-        dig: mDig,
-        desc: `Touches a flight trail containing the digit <strong>${mDig}</strong>.`,
-        check: (t) => t.digits.has(mDig),
-        formatTrail: (t) => `[${sortedDigits(t)}]`
-      });
-    }
+    // Marigold: Ring rule. The six hexes around the bed hold exactly k odd digits. No trail is involved, so the goal
+    // cannot be met by a stray trail, and it works from the candidates of the six hexes alone (see ringBounds).
+    // (The old "touches a trail linking to another bed" goal was met by 97-100% of random fills and is retired.)
+    const mid = bedIds.get('M');
+    const mNbrs = grid.cells[mid].neighbors.filter(n => !bedByCell.has(n));
+    const mOdd = mNbrs.filter(n => solVals[n] % 2 === 1).length;
+    if (mNbrs.length !== 6 || mOdd < 2 || mOdd > 4) continue;
+    const oddList = maxD >= 7 ? '1, 3, 5, 7' : '1, 3, 5';
+    bedRules.push({
+      bedId: mid,
+      code: 'M',
+      kind: 'ring',
+      ring: true,
+      k: mOdd,
+      nbrs: mNbrs,
+      desc: `The six hexes around it hold <strong>exactly ${mOdd} odd digits</strong> (${oddList}).`,
+      check: () => false,
+      checkRing: (v) => mNbrs.every(n => v[n] != null) && mNbrs.filter(n => v[n] % 2 === 1).length === mOdd,
+      formatRing: (v) => {
+        const odd = mNbrs.filter(n => v[n] != null && v[n] % 2 === 1).length;
+        const even = mNbrs.filter(n => v[n] != null && v[n] % 2 === 0).length;
+        return `Around it: ${odd} odd · ${even} even · ${mNbrs.length - odd - even} open`;
+      },
+      formatTrail: () => ''
+    });
 
     // Clover (Meadow 37)
     if (R === 3) {
@@ -953,6 +986,12 @@ function makeParade(lvl, r, want) {
         if (!solveHuman(puzzle, givens, tierCap).solved) givens.set(id, v);
       }
       puzzle.givens = givens;
+
+      // No flower bed may start out pollinated: reject a puzzle whose givens alone already meet any bed's rule.
+      const gv = Array(grid.cells.length).fill(null);
+      givens.forEach((d, id) => { gv[id] = d; });
+      const gTrails = findTrails(grid, playable, gv);
+      if (bedRules.some(rl => rl.ring ? rl.checkRing(gv) : gTrails.some(t => t.adjacentBeds.has(rl.bedId) && rl.check(t)))) continue;
 
       const walk = solveHuman(puzzle, givens, 6);
       if (!walk.solved || !playable.every(id => walk.st.vals[id] === solVals[id])) continue;
@@ -1007,7 +1046,7 @@ const C = PZ.boot({
   rules: [
     'No line repeats: fill every open hex with a digit (1–5 in the Garden, 1–7 in the Meadow). Digits cannot repeat along any straight line in all three directions (—, \\, /).',
     'Bee flight trails (±1): adjacent numbers that differ by 1 automatically link into a golden flight trail (e.g. 1–2–3). Single numbers do not make a trail.',
-    'Flower beds hold no numbers. Every flower bed must be touched by a flight trail that satisfies its nectar rule.'
+    'Flower beds hold no numbers. Every flower bed must meet its nectar rule: most ask for a flight trail touching the bed, and the Marigold Bed counts the odd digits in the six hexes around it. No bed starts out pollinated.'
   ],
   buttons: [['undo', 'Undo'], ['clear', 'Clear'], ['hint', 'Hint']],
   keys: '<kbd>←↑↓→</kbd> move · <kbd>1–7</kbd> place · <kbd>N</kbd> notes · <kbd>⌫</kbd> clear',
@@ -1016,11 +1055,12 @@ const C = PZ.boot({
     { name: '37-Hex Meadow', r: 3, maxD: 7 }
   ],
   daily: () => ([0, 2, 4].includes(PZ.playDate().getDay()) ? 1 : 0), /* Meadow on Sun, Tue, Thu; Garden otherwise */
-  week: (d) => ([0, 2, 4].includes(d.getDay()) ? '37-Hex Meadow' : '19-Hex Garden'),
-  weekNote: 'The Meadow is the daily on Sunday, Tuesday and Thursday; the Garden on the other days.',
+  week: (d) => `${[0, 2, 4].includes(d.getDay()) ? 'Meadow' : 'Garden'} · ${['Stroll', 'Walk', 'Jog'][DWANT[d.getDay()]]}`,
+  weekNote: 'The Meadow is the daily on Sunday, Tuesday and Thursday; the Garden on the other days. Its hard days are Pigeon Plotter’s easy days, and the reverse.',
   intro: 'Every puzzle has exactly one solution. Tap a hex to begin.',
   print: () => printIt(),
-  make: (lvl, r, want) => makeParade(lvl, r, want),
+  /* the daily is the only build asked for no difficulty (want == null): it takes its weekday's */
+  make: (lvl, r, want) => makeParade(lvl, r, want == null ? DWANT[PZ.playDate().getDay()] : want),
   rate: (p) => p.d,
   use: (p) => setupPuzzle(p)
 });
@@ -1071,7 +1111,7 @@ function buildBedCards() {
           <span class="bed-status" id="bedStatus_${rule.code}">Waiting</span>
         </div>
         <p class="bed-desc">${rule.desc}</p>
-        <div class="bed-live" id="bedLive_${rule.code}">Touching trails: None yet</div>
+        <div class="bed-live" id="bedLive_${rule.code}">${rule.ring ? '' : 'Touching trails: None yet'}</div>
       </div>
     `;
   }).join('');
@@ -1098,8 +1138,8 @@ function analyze() {
   const trails = findTrails(G.grid, G.playable, vals);
   const bedStatus = new Map();
   G.bedRules.forEach(rule => {
-    const touching = trails.filter(t => t.adjacentBeds.has(rule.bedId));
-    const met = touching.some(t => rule.check(t));
+    const touching = rule.ring ? [] : trails.filter(t => t.adjacentBeds.has(rule.bedId));
+    const met = rule.ring ? rule.checkRing(vals) : touching.some(t => rule.check(t));
     bedStatus.set(rule.code, { met, touching, rule });
   });
 
@@ -1146,7 +1186,12 @@ function renderBoard() {
   // A selected flower bed lights up every trail touching it: green outline and line when the trail meets the rule, amber dashed when it does not yet.
   const selBed = selId >= 0 && G.bedByCell.has(selId) ? G.bedByCell.get(selId) : null;
   const bedHl = new Map(), trailMode = new Map();
-  if (selBed) {
+  const selRing = selBed && analysis.bedStatus.get(selBed).rule.ring;
+  if (selBed && selRing) {
+    // A ring bed lights the six hexes around it instead of trails (green once the rule is met).
+    const bs = analysis.bedStatus.get(selBed);
+    bs.rule.nbrs.forEach(id => bedHl.set(id, bs.met ? 'met' : 'part'));
+  } else if (selBed) {
     const bs = analysis.bedStatus.get(selBed);
     bs.touching.forEach(t => {
       const m = bs.rule.check(t) ? 'met' : 'part';
@@ -1244,7 +1289,7 @@ function renderBoard() {
             const x2 = (hexR * SQRT3 * (c2.q + c2.r / 2)).toFixed(1);
             const y2 = (hexR * 1.5 * c2.r).toFixed(1);
 
-            const mode = selBed ? (trailMode.get(trail) || 'dim') : null;
+            const mode = selBed && !selRing ? (trailMode.get(trail) || 'dim') : null;
             const op = mode === 'dim' ? ' opacity=".3"' : '';
             svg += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--chain-glow)" stroke-width="8" stroke-linecap="round"${op} class="hex-decoration"/>`;
             svg += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--chain-core)" stroke-width="2.8" stroke-linecap="round"${op} class="hex-decoration"/>`;
@@ -1330,7 +1375,9 @@ function renderBoard() {
       card.classList.toggle('met', st.met);
       card.classList.toggle('sel', selBed === rule.code);
       badge.textContent = st.met ? 'Pollinated ✓' : 'Waiting';
-      if (st.touching.length === 0) {
+      if (rule.ring) {
+        live.textContent = rule.formatRing(vals);
+      } else if (st.touching.length === 0) {
         live.textContent = 'Touching trails: None yet';
       } else {
         live.textContent = 'Touching: ' + st.touching.map(t => rule.formatTrail(t)).join(' · ');
@@ -1358,6 +1405,7 @@ function selectBed(id) {
   const code = G.bedByCell.get(id), st = analyze().bedStatus.get(code);
   let msg = `${BED_METAS[code].name}: ${ruleText(st.rule)}`;
   if (st.met) msg += ' Pollinated ✓.';
+  else if (st.rule.ring) msg += ` ${st.rule.formatRing(vals)}.`;
   else if (!st.touching.length) msg += ' No flight trail touches it yet.';
   else if (st.rule.kind === 'len') msg += ` Longest touching trail: ${Math.max(...st.touching.map(t => t.length))} of ${st.rule.L}.`;
   else msg += ` ${st.touching.length} trail${st.touching.length > 1 ? 's' : ''} touching, none meets the rule yet.`;

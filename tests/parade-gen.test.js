@@ -8,7 +8,8 @@ Object.defineProperty(globalThis, 'localStorage', { value: { getItem: () => null
 require('../js/common.js');
 const html = fs.readFileSync(__dirname + '/../pollinator-parade.html', 'utf8');
 const src = html.slice(html.indexOf('/*GEN*/') + 7, html.indexOf('/*ENDGEN*/'));
-const api = new Function('PZ', src + '\nreturn {makeParade,solveHex,solveHuman,humanStep,initHuman,findTrails,checkBedRules,PLAN,planMiss,rateProfile,hintProfile};')(PZ);
+const api = new Function('PZ', src + '\nreturn {makeParade,solveHex,solveHuman,humanStep,initHuman,findTrails,checkBedRules,PLAN,planMiss,rateProfile,hintProfile,DWANT};')(PZ);
+const pigeon = require('../js/pigeon-core.js');
 const LV = [{ r: 2, maxD: 5 }, { r: 3, maxD: 7 }];
 const bench = process.argv.includes('--bench'), quick = process.argv.includes('--quick');
 const N = [quick ? 4 : (bench ? 40 : 12), quick ? 2 : (bench ? 15 : 5)];
@@ -30,6 +31,14 @@ for (let li = 0; li < 2; li++) for (let want = 0; want < 3; want++) {
     assert.strictEqual(api.planMiss(LV[li].r, want, p.prof), 0, `plan met ${JSON.stringify(p.prof)}`);
     assert.strictEqual(api.rateProfile(LV[li].r, p.prof), want, 'rating follows the hint profile');
     assert.strictEqual(p.d, want);
+    // no flower bed starts out pollinated, and Marigold is the ring bed (exactly k odd digits around it, 2 <= k <= 4)
+    const gv = Array(p.grid.cells.length).fill(null);
+    for (const [id, d] of p.givens) gv[id] = d;
+    const gt = api.findTrails(p.grid, p.playable, gv);
+    for (const r of p.bedRules) assert.ok(!(r.ring ? r.checkRing(gv) : gt.some(t => t.adjacentBeds.has(r.bedId) && r.check(t))), `bed ${r.code} is not met by the givens`);
+    const ring = p.bedRules.find(r => r.code === 'M');
+    assert.ok(ring.ring && ring.kind === 'ring' && ring.k >= 2 && ring.k <= 4 && ring.nbrs.length === 6, 'Marigold is a ring bed');
+    assert.ok(!p.bedRules.some(r => r.kind === 'cross' || r.kind === 'digit'), 'the old cross and digit goals are retired');
     // hint walk: every hint matches the solution and the walk finishes
     const vals = Array(p.grid.cells.length).fill(null);
     for (const [id, d] of p.givens) vals[id] = d;
@@ -47,5 +56,21 @@ for (const [k, s] of Object.entries(stats)) {
   const g = s.givens.slice().sort((a, b) => a - b);
   console.log(k.padEnd(12), `n=${s.n} fail=${s.fail} hit=${s.hit}/${s.n} givens[${g[0]}..${g[g.length - 1]}] tiers=${JSON.stringify(s.tiers)} tier6Puzzles=${s.t6 || 0} avg=${(s.ms / Math.max(1, s.n)).toFixed(0)}ms`);
   assert.strictEqual(s.fail, 0, 'no failed builds');
+}
+// weekly plan: the daily's difficulty mirrors Pigeon Plotter's, so the two never ask a lot on the same day
+assert.strictEqual(api.DWANT.length, 7);
+for (let d = 0; d < 7; d++) {
+  const pg = pigeon.DWANT[d], pp = api.DWANT[d];
+  assert.ok(pp >= 0 && pp <= 2, 'rating in range');
+  if (pp === 2) assert.strictEqual(pg, 0, `Jog here needs a Stroll Pigeon Plotter day (weekday ${d})`);
+  if (pg === 2) assert.strictEqual(pp, 0, `Jog Pigeon Plotter day is a Stroll here (weekday ${d})`);
+  assert.ok(pg + pp <= 2, `combined load stays within 2 (weekday ${d})`);
+}
+// a daily is built for its weekday's rating and meets its plan
+for (let d = 0; d < 7; d++) {
+  const li = [0, 2, 4].includes(d) ? 1 : 0;
+  const p = api.makeParade(LV[li], PZ.rng(20261200 + d), api.DWANT[d]);
+  assert.strictEqual(p.d, api.DWANT[d], `weekday ${d} daily has its rating`);
+  assert.strictEqual(api.planMiss(LV[li].r, api.DWANT[d], p.prof), 0, `weekday ${d} daily meets its plan`);
 }
 console.log('parade-gen: ok');
