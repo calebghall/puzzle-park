@@ -456,21 +456,11 @@ function nakedSubsets(p, st, log) {
   return false;
 }
 
-// Ring bed (Marigold): how many of the hexes around it could still be odd (hi) and how many must be odd (lo).
-// Candidate bits: digit d is bit d, so 0xAA holds the odd digits (1, 3, 5, 7) and 0x54 the even ones (2, 4, 6).
-function ringBounds(r, cands) {
-  let lo = 0, hi = 0;
-  for (const id of r.nbrs) {
-    const m = cands[id];
-    if (!m) return null;
-    if (!(m & 0x54)) lo++;
-    if (m & 0xAA) hi++;
-  }
-  return { lo, hi };
-}
+// Ring beds: the least (lo) and most (hi) their ring could still reach from the candidates (see GOALS.odd, GOALS.ringSum).
+function ringBounds(r, cands) { return r.bounds(cands); }
 
 // Necessary-condition check: can every flower bed still be served? Trail beds need a connected (cell,digit)
-// component of +-1 neighbours; the ring bed needs lo <= k <= hi. Returns -1 if all beds can,
+// component of +-1 neighbours; a ring bed needs lo <= target <= hi. Returns -1 if all beds can,
 // otherwise the index of the first bed that cannot.
 function bedsFeasible(p, cands) {
   const S = p.scratch, { comp, queue, stamp, cmax } = S;
@@ -509,7 +499,9 @@ function bedsFeasible(p, cands) {
         const r = p.bedRules[b];
         let good = false;
         switch (r.kind) {
-          case 'len': good = count >= r.L; break;
+          case 'len': case 'exact': good = count >= r.L; break;
+          case 'cross': good = POP(adj) >= 2; break;
+          case 'digit': good = !!((digMask >> r.dig) & 1); break;
           case 'sum': good = minE[b] <= r.S && r.S <= sumMax; break;
           case 'pair': good = !!((digMask >> r.digs[0]) & 1) && !!((digMask >> r.digs[1]) & 1); break;
         }
@@ -521,7 +513,7 @@ function bedsFeasible(p, cands) {
     const r = p.bedRules[b];
     if (!r.ring) continue;
     const rb = ringBounds(r, cands);
-    if (rb && rb.lo <= r.k && r.k <= rb.hi) ok |= 1 << b;
+    if (rb && rb.lo <= r.target && r.target <= rb.hi) ok |= 1 << b;
   }
   for (let b = 0; b < nb; b++) if (!((ok >> b) & 1)) return b;
   return -1;
@@ -688,17 +680,26 @@ function solveHuman(p, assigned, cap) {
 
 // The hints a player would be given, one fresh board per hint (eliminations do not carry over), must finish the puzzle.
 // Returns the number of hints at each tier (index 1-6), or null when the walk gets stuck.
+// prof.live is the number of flower beds that at least one hint rests on (a bed no hint ever needs is only decoration).
 function hintProfile(p) {
-  const v = Array(p.grid.cells.length).fill(null), prof = [0, 0, 0, 0, 0, 0, 0];
+  const v = Array(p.grid.cells.length).fill(null), prof = [0, 0, 0, 0, 0, 0, 0], used = new Set();
   for (const [id, d] of p.givens) v[id] = d;
   for (let left = p.playable.length - p.givens.size; left > 0; left--) {
     const as = [];
     p.playable.forEach(id => { if (v[id] != null) as.push([id, v[id]]); });
-    const res = runHuman(p, newState(p, as), 6, true, false);
+    const res = runHuman(p, newState(p, as), 6, true, true);
     if (!res.step) return null;
+    for (const e of res.step.elims) {
+      if (e.tier === 4 && e.bed >= 0) used.add(e.bed);
+      if (e.tier >= 5) {
+        (e.chain || []).forEach(m => (m.items || []).forEach(it => { if (it.bed >= 0) used.add(it.bed); }));
+        if (e.dead && e.dead.bed != null && e.dead.bed >= 0) used.add(e.dead.bed);
+      }
+    }
     v[res.step.id] = res.step.d;
     prof[res.maxTier]++;
   }
+  prof.live = used.size;
   return prof;
 }
 
@@ -706,16 +707,17 @@ function hintProfile(p) {
 // cap: highest tier the pruning solver may use. givens: floor on the clues kept. t23, t4, t56: allowed [min, max] hint counts at
 // tiers 2-3, tier 4 and tiers 5-6. A puzzle is rated Jog when it has a tier 5-6 hint, Walk when it has at least WALK_T4 tier-4
 // hints, else Stroll, so the t4 ranges of Stroll and Walk must not overlap.
+// live: least number of flower beds that some hint must rest on (see hintProfile), so a puzzle is never mostly decoration.
 const PLAN = {
   2: [
-    { cap: 4, givens: 8, t23: [1, 99], t4: [1, 2], t56: [0, 0] },
-    { cap: 4, givens: 5, t23: [1, 99], t4: [3, 5], t56: [0, 0] },
-    { cap: 6, givens: 4, t23: [1, 99], t4: [1, 99], t56: [1, 2] }
+    { cap: 4, givens: 8, t23: [1, 99], t4: [1, 2], t56: [0, 0], live: 2 },
+    { cap: 4, givens: 5, t23: [1, 99], t4: [3, 5], t56: [0, 0], live: 2 },
+    { cap: 6, givens: 4, t23: [1, 99], t4: [1, 99], t56: [1, 2], live: 2 }
   ],
   3: [
-    { cap: 4, givens: 17, t23: [2, 99], t4: [2, 3], t56: [0, 0] },
-    { cap: 4, givens: 12, t23: [2, 99], t4: [4, 6], t56: [0, 0] },
-    { cap: 6, givens: 10, t23: [2, 99], t4: [1, 99], t56: [1, 2] }
+    { cap: 4, givens: 17, t23: [2, 99], t4: [2, 3], t56: [0, 0], live: 2 },
+    { cap: 4, givens: 12, t23: [2, 99], t4: [4, 6], t56: [0, 0], live: 3 },
+    { cap: 6, givens: 10, t23: [2, 99], t4: [1, 99], t56: [1, 2], live: 2 }
   ]
 };
 const PRUNES = 4; // pruning orders tried per solution before drawing a new one
@@ -728,7 +730,7 @@ const DWANT = [1, 1, 2, 0, 2, 0, 1];
 
 function planMiss(R, w, prof) {
   const P = PLAN[R][w], dist = (v, [lo, hi]) => v < lo ? lo - v : v > hi ? v - hi : 0;
-  return dist(prof[2] + prof[3], P.t23) + dist(prof[4], P.t4) + dist(prof[5] + prof[6], P.t56);
+  return dist(prof[2] + prof[3], P.t23) + dist(prof[4], P.t4) + dist(prof[5] + prof[6], P.t56) + dist(prof.live, [P.live, 99]);
 }
 function rateProfile(R, prof) { return prof[5] + prof[6] > 0 ? 2 : prof[4] >= PLAN[R][1].t4[0] ? 1 : 0; }
 
@@ -779,9 +781,8 @@ function humanStep(p, vals) {
       p.grid.cells[rule.bedId].neighbors.filter(q => p.isPlay[q]).forEach(q => reason.add(q));
       const ds = e.ds.join(' or ');
       if (rule.ring) {
-        // Ring bed: say how many of the hexes around it could still be odd (or would have to be) with each digit tried.
-        const why = rb => rb.hi < rule.k ? `only ${rb.hi} of the ${rule.nbrs.length} hexes around it could be odd` : `${rb.lo} of the ${rule.nbrs.length} hexes around it would have to be odd`;
-        const tries = e.ds.map((dd, i) => `if ${x} were ${dd}, the hexes around the ${BED_METAS[rule.code].name} could no longer hold exactly ${rule.k} odd digits (${why(e.rings[i])})`).join('; ');
+        // Ring bed: say what the hexes around it could still reach (or would have to reach) with each digit tried.
+        const tries = e.ds.map((dd, i) => `if ${x} were ${dd}, the hexes around the ${BED_METAS[rule.code].name} could no longer ${rule.phrase} (${rule.why(e.rings[i])})`).join('; ');
         return `${tries[0].toUpperCase()}${tries.slice(1)}. So ${x} cannot be ${ds}.`;
       }
       return `If ${x} were ${ds}, the ${BED_METAS[rule.code].name} could no longer be pollinated: with the digits still possible, no run of touching hexes whose digits differ by 1 can meet its rule (${ruleText(rule).replace(/\.$/, '')}). So ${x} cannot be ${ds}.`;
@@ -847,6 +848,119 @@ const BED_METAS = {
   M: { code: 'M', name: 'Marigold Bed', short: '❁', grad: 'url(#bedMarigold)', stroke: '#92400e' }
 };
 
+// ---- Flower-bed goals ------------------------------------------------------------------------------------------
+// Each bed draws one goal per puzzle (goalOrder), never the same goal twice in a puzzle, so a bed's colour does not
+// fix its goal. A goal function derives its rule from the solution (ctx) or returns null when that cannot be done.
+//   Trail goals (kind len, exact, sum, digit, pair, cross) are met by a flight trail that touches the bed.
+//   Ring goals (kind ringOdd, ringSum) count the six hexes around the bed and use no trail; `bounds(cands)` gives the
+//   least and most the ring could still reach from the candidates, and the goal is feasible while lo <= target <= hi.
+// A trail's digits are always an unbroken run (neighbours differ by 1), so "holds a and b" means "runs from a to b".
+// Weights are relative (changing them changes every code and daily). Measured over 480 puzzles before the live-bed rule,
+// a hint rested on a drawn goal this often: cross 3%, len 15%, digit 15%, pair 31%, exact 45%, sum 57%, range 67%,
+// odd 84%, ringSum 93%. The weak ones stay in the pool, less often, and PLAN.live keeps them from being the only goals.
+const GOAL_W = { len: 0.6, exact: 1, sum: 1, digit: 0.5, pair: 0.8, range: 1, cross: 0.3, odd: 1, ringSum: 1 };
+
+function goalOrder(r, used) {
+  return Object.keys(GOALS).filter(g => !used.has(g))
+    .map(g => [-Math.log(1 - r()) / GOAL_W[g], g]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+}
+
+function ringRule(nbrs, o) {
+  return {
+    kind: o.kind, ring: true, target: o.target, nbrs, bounds: o.bounds, phrase: o.phrase, why: o.why, desc: o.desc,
+    check: () => false,
+    checkRing: (v) => nbrs.every(n => v[n] != null) && o.value(v) === o.target,
+    formatRing: o.live,
+    formatTrail: () => ''
+  };
+}
+
+const GOALS = {
+  // Touches a trail of at least L hexes (L is the solution's longest touching trail, capped).
+  len(c) {
+    const m = Math.max(0, ...c.ts.map(t => t.length));
+    if (m < (c.R === 2 ? 3 : 4)) return null;
+    const L = Math.min(m, c.R === 2 ? 4 : 5);
+    return { kind: 'len', L, desc: `Touches a flight trail of <strong>Length ${L}+</strong>.`, check: t => t.length >= L, formatTrail: t => `[${c.sortedDigits(t)}] (len ${t.length})` };
+  },
+  // Touches a trail of exactly L hexes. Only a lower bound on the trail is known until it closes, so it prunes late.
+  exact(c) {
+    const ts = c.ts.filter(t => t.length >= (c.R === 2 ? 3 : 4));
+    if (!ts.length) return null;
+    const L = PZ.pick(ts, c.r).length;
+    return { kind: 'exact', L, desc: `Touches a flight trail of <strong>exactly ${L} hexes</strong>.`, check: t => t.length === L, formatTrail: t => `[${c.sortedDigits(t)}] (len ${t.length})` };
+  },
+  sum(c) {
+    if (!c.ts.length) return null;
+    const S = PZ.pick(c.ts, c.r).sum;
+    return { kind: 'sum', S, desc: `Touches a flight trail whose digits <strong>sum to ${S}</strong>.`, check: t => t.sum === S, formatTrail: t => `[${c.sortedDigits(t)}] (sum ${t.sum})` };
+  },
+  digit(c) {
+    if (!c.ts.length) return null;
+    const dig = PZ.pick([...PZ.pick(c.ts, c.r).digits], c.r);
+    return { kind: 'digit', dig, desc: `Touches a flight trail containing the digit <strong>${dig}</strong>.`, check: t => t.digits.has(dig), formatTrail: t => `[${c.sortedDigits(t)}]` };
+  },
+  // Two random digits of a touching trail (often next to each other, so often easy).
+  pair(c) {
+    if (!c.ts.length) return null;
+    const digs = PZ.shuffle([...PZ.pick(c.ts, c.r).digits], c.r).slice(0, 2).sort((a, b) => a - b);
+    if (digs.length < 2) return null;
+    return { kind: 'pair', digs, desc: `Touches a flight trail containing both <strong>${digs[0]} and ${digs[1]}</strong>.`, check: t => t.digits.has(digs[0]) && t.digits.has(digs[1]), formatTrail: t => `[${c.sortedDigits(t)}]` };
+  },
+  // A trail that runs across at least 4 digits, from a low end to a high end taken from the solution.
+  range(c) {
+    const opts = [];
+    for (const t of c.ts) {
+      const ds = [...t.digits].sort((a, b) => a - b);
+      for (let i = 0; i < ds.length; i++) for (let j = i + 3; j < ds.length; j++) opts.push([ds[i], ds[j]]);
+    }
+    if (!opts.length) return null;
+    const digs = PZ.pick(opts, c.r);
+    return { kind: 'pair', digs, desc: `Touches a flight trail that <strong>runs from ${digs[0]} to ${digs[1]}</strong>.`, check: t => t.digits.has(digs[0]) && t.digits.has(digs[1]), formatTrail: t => `[${c.sortedDigits(t)}]` };
+  },
+  cross(c) {
+    if (!c.ts.some(t => t.adjacentBeds.size >= 2)) return null;
+    return { kind: 'cross', desc: '<strong>Cross-Pollinate:</strong> Touches a trail linking to another flower bed.', check: t => t.adjacentBeds.size >= 2, formatTrail: t => `[${c.sortedDigits(t)}] → ${t.adjacentBeds.size} beds` };
+  },
+  // Exactly k of the six hexes around the bed are odd.
+  odd(c) {
+    const nbrs = c.nbrs, k = nbrs.filter(n => c.solVals[n] % 2 === 1).length;
+    if (nbrs.length !== 6 || k < 2 || k > 4) return null;
+    const oddList = c.maxD >= 7 ? '1, 3, 5, 7' : '1, 3, 5';
+    return ringRule(nbrs, {
+      kind: 'ringOdd', target: k,
+      // Candidate bit d is digit d: 0xAA holds the odd digits, 0x54 the even ones.
+      bounds: (cands) => { let lo = 0, hi = 0; for (const id of nbrs) { const m = cands[id]; if (!m) return null; if (!(m & 0x54)) lo++; if (m & 0xAA) hi++; } return { lo, hi }; },
+      phrase: `hold exactly ${k} odd digits`,
+      why: (rb) => rb.hi < k ? `only ${rb.hi} of the 6 hexes around it could be odd` : `${rb.lo} of the 6 hexes around it would have to be odd`,
+      desc: `The six hexes around it hold <strong>exactly ${k} odd digits</strong> (${oddList}).`,
+      value: (v) => nbrs.filter(n => v[n] % 2 === 1).length,
+      live: (v) => {
+        const odd = nbrs.filter(n => v[n] != null && v[n] % 2 === 1).length, even = nbrs.filter(n => v[n] != null && v[n] % 2 === 0).length;
+        return `Around it: ${odd} odd · ${even} even · ${nbrs.length - odd - even} open`;
+      }
+    });
+  },
+  // The six hexes around the bed add up to S.
+  ringSum(c) {
+    const nbrs = c.nbrs;
+    if (nbrs.length !== 6) return null;
+    const S = nbrs.reduce((a, n) => a + c.solVals[n], 0);
+    return ringRule(nbrs, {
+      kind: 'ringSum', target: S,
+      bounds: (cands) => { let lo = 0, hi = 0; for (const id of nbrs) { const m = cands[id]; if (!m) return null; lo += 31 - Math.clz32(m & -m); hi += DIG(m); } return { lo, hi }; },
+      phrase: `add up to ${S}`,
+      why: (rb) => rb.hi < S ? `the 6 hexes around it could add up to at most ${rb.hi}` : `the 6 hexes around it would add up to at least ${rb.lo}`,
+      desc: `The six hexes around it add up to <strong>${S}</strong>.`,
+      value: (v) => nbrs.reduce((a, n) => a + v[n], 0),
+      live: (v) => {
+        const open = nbrs.filter(n => v[n] == null).length;
+        return `Around it: ${nbrs.reduce((a, n) => a + (v[n] || 0), 0)} so far · ${open} open`;
+      }
+    });
+  }
+};
+
 function makeParade(lvl, r, want) {
   const R = lvl.r, maxD = lvl.maxD;
   const grid = buildGrid(R);
@@ -875,7 +989,7 @@ function makeParade(lvl, r, want) {
   const sortedDigits = t => [...t.digits].sort((a, b) => a - b).join('–');
 
   let fallback = null;
-  for (let attempt = 0; attempt < 80; attempt++) {
+  for (let attempt = 0; attempt < 240; attempt++) {
     const solVals = generateLatinHex(grid, playable, peers, maxD, r);
     if (!solVals) continue;
 
@@ -887,85 +1001,24 @@ function makeParade(lvl, r, want) {
       touchingByBed.set(code, trails.filter(t => t.adjacentBeds.has(bid)));
     });
 
-    // Trail beds (Poppy, Bluebell, Clover) need a trail in the solution; the Marigold ring bed does not.
-    if ([...touchingByBed.entries()].some(([code, ts]) => code !== 'M' && ts.length === 0)) continue;
-
-    // Crisp, verifiable bed rules derived from the solution. Each carries a declarative
-    // spec (kind + parameters) so the human solver can reason about it, not just test it.
+    // Each bed draws its goal from GOALS (weighted, no goal twice in one puzzle). A goal that cannot be formed on this
+    // solution is skipped; a bed left with no goal discards the solution. Every goal is derived from the solution, so
+    // the solution always satisfies it.
     const bedRules = [];
-
-    // Poppy: Length rule. The solution itself must satisfy it.
-    const pTrails = touchingByBed.get('P');
-    const pMaxL = Math.max(...pTrails.map(t => t.length));
-    const minReqL = R === 2 ? 3 : 4;
-    if (pMaxL < minReqL) continue;
-    const reqL = Math.min(pMaxL, R === 2 ? 4 : 5);
-    bedRules.push({
-      bedId: bedIds.get('P'),
-      code: 'P',
-      kind: 'len',
-      L: reqL,
-      desc: `Touches a flight trail of <strong>Length ${reqL}+</strong>.`,
-      check: (t) => t.length >= reqL,
-      formatTrail: (t) => `[${sortedDigits(t)}] (len ${t.length})`
-    });
-
-    // Bluebell: Sum rule
-    const bTrails = touchingByBed.get('B');
-    const bTrail = PZ.pick(bTrails, r);
-    const bSum = bTrail.sum;
-    bedRules.push({
-      bedId: bedIds.get('B'),
-      code: 'B',
-      kind: 'sum',
-      S: bSum,
-      desc: `Touches a flight trail whose digits <strong>sum to ${bSum}</strong>.`,
-      check: (t) => t.sum === bSum,
-      formatTrail: (t) => `[${sortedDigits(t)}] (sum ${t.sum})`
-    });
-
-    // Marigold: Ring rule. The six hexes around the bed hold exactly k odd digits. No trail is involved, so the goal
-    // cannot be met by a stray trail, and it works from the candidates of the six hexes alone (see ringBounds).
-    // (The old "touches a trail linking to another bed" goal was met by 97-100% of random fills and is retired.)
-    const mid = bedIds.get('M');
-    const mNbrs = grid.cells[mid].neighbors.filter(n => !bedByCell.has(n));
-    const mOdd = mNbrs.filter(n => solVals[n] % 2 === 1).length;
-    if (mNbrs.length !== 6 || mOdd < 2 || mOdd > 4) continue;
-    const oddList = maxD >= 7 ? '1, 3, 5, 7' : '1, 3, 5';
-    bedRules.push({
-      bedId: mid,
-      code: 'M',
-      kind: 'ring',
-      ring: true,
-      k: mOdd,
-      nbrs: mNbrs,
-      desc: `The six hexes around it hold <strong>exactly ${mOdd} odd digits</strong> (${oddList}).`,
-      check: () => false,
-      checkRing: (v) => mNbrs.every(n => v[n] != null) && mNbrs.filter(n => v[n] % 2 === 1).length === mOdd,
-      formatRing: (v) => {
-        const odd = mNbrs.filter(n => v[n] != null && v[n] % 2 === 1).length;
-        const even = mNbrs.filter(n => v[n] != null && v[n] % 2 === 0).length;
-        return `Around it: ${odd} odd · ${even} even · ${mNbrs.length - odd - even} open`;
-      },
-      formatTrail: () => ''
-    });
-
-    // Clover (Meadow 37)
-    if (R === 3) {
-      const cTrails = touchingByBed.get('C');
-      const cTrail = PZ.pick(cTrails, r);
-      const cDigs = PZ.shuffle([...cTrail.digits], r).slice(0, 2).sort((a, b) => a - b);
-      if (cDigs.length < 2) continue;
-      bedRules.push({
-        bedId: bedIds.get('C'),
-        code: 'C',
-        kind: 'pair',
-        digs: cDigs,
-        desc: `Touches a flight trail containing both <strong>${cDigs[0]} and ${cDigs[1]}</strong>.`,
-        check: (t) => t.digits.has(cDigs[0]) && t.digits.has(cDigs[1]),
-        formatTrail: (t) => `[${sortedDigits(t)}]`
-      });
+    const usedGoals = new Set();
+    let noGoal = false;
+    for (const [code] of bedKeys) {
+      const bedId = bedIds.get(code);
+      const ctx = { R, maxD, r, ts: touchingByBed.get(code), nbrs: grid.cells[bedId].neighbors.filter(n => !bedByCell.has(n)), solVals, sortedDigits };
+      let made = null;
+      for (const g of goalOrder(r, usedGoals)) {
+        made = GOALS[g](ctx);
+        if (made) { made.goal = g; usedGoals.add(g); break; }
+      }
+      if (!made) { noGoal = true; break; }
+      bedRules.push({ bedId, code, ...made });
     }
+    if (noGoal) continue;
 
     const puzzle = {
       lvl, r: R, maxD, grid, playable, peers, lines, bedByCell, bedRules, solVals,
@@ -1046,7 +1099,7 @@ const C = PZ.boot({
   rules: [
     'No line repeats: fill every open hex with a digit (1–5 in the Garden, 1–7 in the Meadow). Digits cannot repeat along any straight line in all three directions (—, \\, /).',
     'Bee flight trails (±1): adjacent numbers that differ by 1 automatically link into a golden flight trail (e.g. 1–2–3). Single numbers do not make a trail.',
-    'Flower beds hold no numbers. Every flower bed must meet its nectar rule: most ask for a flight trail touching the bed, and the Marigold Bed counts the odd digits in the six hexes around it. No bed starts out pollinated.'
+    'Flower beds hold no numbers. Every flower bed must meet its nectar rule. A rule asks for either a flight trail touching the bed or something about the six hexes around it, and each puzzle gives its beds different rules, so read each card. No bed starts out pollinated.'
   ],
   buttons: [['undo', 'Undo'], ['clear', 'Clear'], ['hint', 'Hint']],
   keys: '<kbd>←↑↓→</kbd> move · <kbd>1–7</kbd> place · <kbd>N</kbd> notes · <kbd>⌫</kbd> clear',

@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.6.0] - 2026-12-09
+## [Unreleased]
 
 ### Added
 - Flower Patch: circled-number clues (a number with no shape or orientation; any rectangle fits). Their share rises with difficulty
@@ -15,9 +15,11 @@
 - Pollinator Parade dailies are now built against the per-puzzle difficulty plan, with a difficulty for each weekday (Sun..Sat:
   Walk, Walk, Jog, Stroll, Jog, Stroll, Walk) that mirrors Pigeon Plotter's, so a hard day here is an easy day there and the reverse.
   Before, a daily took the first valid puzzle: 39% of the year's dailies had no flower-bed reasoning at all.
-- Pollinator Parade: the Marigold Bed's goal is now "the six hexes around it hold exactly k odd digits" (the old "touches a trail
-  linking to another bed" was met by almost every fill), and a puzzle is never built with a flower bed already pollinated by its
-  starting numbers. Every Pollinator Parade code and daily changes.
+- Pollinator Parade: flower-bed goals now rotate. Each bed draws its goal from a pool of nine (trail length, exact length, trail
+  sum, a digit, two digits, a trail running across 4+ digits, linking to another bed, and two new ones about the six hexes around
+  the bed: exactly k odd digits, or adding up to S), so no colour is tied to a goal. A puzzle is never built with a bed already
+  pollinated by its starting numbers, and at least two beds (three on a Meadow Walk) must matter to a hint. Every Pollinator
+  Parade code and daily changes.
 - Pollinator Parade: the "Hide invalid digits" toggle and the "N×" placement counts under the number buttons are gone, and a line
   conflict is no longer marked in red while playing. Red marks (line conflicts and digits that do not match the answer) now
   appear only after Check, count as a check that found mistakes, and clear on the next change to the board.

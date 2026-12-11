@@ -8,7 +8,7 @@ Object.defineProperty(globalThis, 'localStorage', { value: { getItem: () => null
 require('../js/common.js');
 const html = fs.readFileSync(__dirname + '/../pollinator-parade.html', 'utf8');
 const src = html.slice(html.indexOf('/*GEN*/') + 7, html.indexOf('/*ENDGEN*/'));
-const api = new Function('PZ', src + '\nreturn {makeParade,solveHex,solveHuman,humanStep,initHuman,findTrails,checkBedRules,PLAN,planMiss,rateProfile,hintProfile,DWANT};')(PZ);
+const api = new Function('PZ', src + '\nreturn {makeParade,solveHex,solveHuman,humanStep,initHuman,findTrails,checkBedRules,PLAN,planMiss,rateProfile,hintProfile,DWANT,GOALS};')(PZ);
 const pigeon = require('../js/pigeon-core.js');
 const LV = [{ r: 2, maxD: 5 }, { r: 3, maxD: 7 }];
 const bench = process.argv.includes('--bench'), quick = process.argv.includes('--quick');
@@ -36,9 +36,12 @@ for (let li = 0; li < 2; li++) for (let want = 0; want < 3; want++) {
     for (const [id, d] of p.givens) gv[id] = d;
     const gt = api.findTrails(p.grid, p.playable, gv);
     for (const r of p.bedRules) assert.ok(!(r.ring ? r.checkRing(gv) : gt.some(t => t.adjacentBeds.has(r.bedId) && r.check(t))), `bed ${r.code} is not met by the givens`);
-    const ring = p.bedRules.find(r => r.code === 'M');
-    assert.ok(ring.ring && ring.kind === 'ring' && ring.k >= 2 && ring.k <= 4 && ring.nbrs.length === 6, 'Marigold is a ring bed');
-    assert.ok(!p.bedRules.some(r => r.kind === 'cross' || r.kind === 'digit'), 'the old cross and digit goals are retired');
+    // each bed has its own goal, drawn from the pool; the solution meets every one of them
+    assert.strictEqual(new Set(p.bedRules.map(r => r.goal)).size, p.bedRules.length, 'no goal twice in a puzzle');
+    for (const r of p.bedRules) {
+      assert.ok(api.GOALS[r.goal], 'goal comes from the pool');
+      assert.ok(r.ring ? r.checkRing(p.solVals) : api.findTrails(p.grid, p.playable, p.solVals).some(t => t.adjacentBeds.has(r.bedId) && r.check(t)), `solution meets bed ${r.code} (${r.goal})`);
+    }
     // hint walk: every hint matches the solution and the walk finishes
     const vals = Array(p.grid.cells.length).fill(null);
     for (const [id, d] of p.givens) vals[id] = d;
@@ -48,7 +51,8 @@ for (let li = 0; li < 2; li++) for (let want = 0; want < 3; want++) {
       assert.ok(h, 'hint available'); seen[h.tier]++; assert.strictEqual(h.d, p.solVals[h.id], 'hint correct'); assert.ok(h.msg.length > 10);
       vals[h.id] = h.d;
     }
-    assert.deepStrictEqual(seen, p.prof, 'hint tiers match the generation profile');
+    assert.deepStrictEqual(seen, Array.from(p.prof), 'hint tiers match the generation profile');
+    assert.ok(p.prof.live >= api.PLAN[LV[li].r][want].live && p.prof.live <= p.bedRules.length, 'enough beds carry a hint (no mostly decorative puzzle)');
     if (seen[6]) stats[`R${LV[li].r} want${want}`].t6 = (stats[`R${LV[li].r} want${want}`].t6 || 0) + 1;
   }
 }
