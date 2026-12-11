@@ -501,7 +501,6 @@ function bedsFeasible(p, cands) {
         switch (r.kind) {
           case 'len': case 'exact': good = count >= r.L; break;
           case 'cross': good = POP(adj) >= 2; break;
-          case 'digit': good = !!((digMask >> r.dig) & 1); break;
           case 'sum': good = minE[b] <= r.S && r.S <= sumMax; break;
           case 'pair': good = !!((digMask >> r.digs[0]) & 1) && !!((digMask >> r.digs[1]) & 1); break;
         }
@@ -851,14 +850,15 @@ const BED_METAS = {
 // ---- Flower-bed goals ------------------------------------------------------------------------------------------
 // Each bed draws one goal per puzzle (goalOrder), never the same goal twice in a puzzle, so a bed's colour does not
 // fix its goal. A goal function derives its rule from the solution (ctx) or returns null when that cannot be done.
-//   Trail goals (kind len, exact, sum, digit, pair, cross) are met by a flight trail that touches the bed.
+//   Trail goals (kind len, exact, sum, pair (the range goal), cross) are met by a flight trail that touches the bed.
 //   Ring goals (kind ringOdd, ringSum) count the six hexes around the bed and use no trail; `bounds(cands)` gives the
 //   least and most the ring could still reach from the candidates, and the goal is feasible while lo <= target <= hi.
 // A trail's digits are always an unbroken run (neighbours differ by 1), so "holds a and b" means "runs from a to b".
 // Weights are relative (changing them changes every code and daily). Measured over 480 puzzles before the live-bed rule,
-// a hint rested on a drawn goal this often: cross 3%, len 15%, digit 15%, pair 31%, exact 45%, sum 57%, range 67%,
-// odd 84%, ringSum 93%. The weak ones stay in the pool, less often, and PLAN.live keeps them from being the only goals.
-const GOAL_W = { len: 0.6, exact: 1, sum: 1, digit: 0.5, pair: 0.8, range: 1, cross: 0.3, odd: 1, ringSum: 1 };
+// a hint rested on a drawn goal this often: cross 3%, len 15%, exact 45%, sum 57%, range 67%, odd 84%, ringSum 93%.
+// The weak ones stay in the pool, less often, and PLAN.live keeps them from being the only goals. Garden pool: len,
+// exact, sum, range, odd, ringSum (no cross); Meadow pool adds cross.
+const GOAL_W = { len: 0.6, exact: 1, sum: 1, range: 1, cross: 0.3, odd: 1, ringSum: 1 };
 
 function goalOrder(r, used) {
   return Object.keys(GOALS).filter(g => !used.has(g))
@@ -895,19 +895,8 @@ const GOALS = {
     const S = PZ.pick(c.ts, c.r).sum;
     return { kind: 'sum', S, desc: `Touches a flight trail whose digits <strong>sum to ${S}</strong>.`, check: t => t.sum === S, formatTrail: t => `[${c.sortedDigits(t)}] (sum ${t.sum})` };
   },
-  digit(c) {
-    if (!c.ts.length) return null;
-    const dig = PZ.pick([...PZ.pick(c.ts, c.r).digits], c.r);
-    return { kind: 'digit', dig, desc: `Touches a flight trail containing the digit <strong>${dig}</strong>.`, check: t => t.digits.has(dig), formatTrail: t => `[${c.sortedDigits(t)}]` };
-  },
-  // Two random digits of a touching trail (often next to each other, so often easy).
-  pair(c) {
-    if (!c.ts.length) return null;
-    const digs = PZ.shuffle([...PZ.pick(c.ts, c.r).digits], c.r).slice(0, 2).sort((a, b) => a - b);
-    if (digs.length < 2) return null;
-    return { kind: 'pair', digs, desc: `Touches a flight trail containing both <strong>${digs[0]} and ${digs[1]}</strong>.`, check: t => t.digits.has(digs[0]) && t.digits.has(digs[1]), formatTrail: t => `[${c.sortedDigits(t)}]` };
-  },
   // A trail that runs across at least 4 digits, from a low end to a high end taken from the solution.
+  // (The single-digit and two-digit goals are retired: random fills met them 92% and 76% of the time.)
   range(c) {
     const opts = [];
     for (const t of c.ts) {
@@ -918,8 +907,9 @@ const GOALS = {
     const digs = PZ.pick(opts, c.r);
     return { kind: 'pair', digs, desc: `Touches a flight trail that <strong>runs from ${digs[0]} to ${digs[1]}</strong>.`, check: t => t.digits.has(digs[0]) && t.digits.has(digs[1]), formatTrail: t => `[${c.sortedDigits(t)}]` };
   },
+  // Meadow only: on the Garden the three beds sit so close together that a random fill meets it 100% of the time.
   cross(c) {
-    if (!c.ts.some(t => t.adjacentBeds.size >= 2)) return null;
+    if (c.R === 2 || !c.ts.some(t => t.adjacentBeds.size >= 2)) return null;
     return { kind: 'cross', desc: '<strong>Cross-Pollinate:</strong> Touches a trail linking to another flower bed.', check: t => t.adjacentBeds.size >= 2, formatTrail: t => `[${c.sortedDigits(t)}] → ${t.adjacentBeds.size} beds` };
   },
   // Exactly k of the six hexes around the bed are odd.
