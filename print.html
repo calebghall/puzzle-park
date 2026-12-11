@@ -44,7 +44,7 @@
 <script src="js/common.js"></script>
 <script>
 {
-const GAMES=[['lanterns','Lanterns'],['path','Path'],['flower-patch','Flower Patch'],['acorn-stash','Acorn Stash'],['word-garden','Word Garden'],['number-playground','Number Playground'],['water-works','Water Works'],['pigeon-plotter','Pigeon Plotter'],['pond-boats','Pond Boats'],['squirrel-tricks','Squirrel Tricks']];
+const GAMES=[['pollinator-parade','Pollinator Parade'],['squirrel-tricks','Squirrel Tricks'],['lanterns','Lanterns'],['path','Path'],['flower-patch','Flower Patch'],['acorn-stash','Acorn Stash'],['word-garden','Word Garden'],['number-playground','Number Playground'],['water-works','Water Works'],['pigeon-plotter','Pigeon Plotter'],['pond-boats','Pond Boats']];
 const $=PZ.$,cards={},on={};let left=GAMES.length;
 $('sub').textContent=`Today’s set for ${new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}, in black and white, four puzzles to a letter page.`;
 $('picks').innerHTML=GAMES.map(([k,n])=>`<label><input type="checkbox" data-k="${k}" checked> ${n}</label>`).join('');

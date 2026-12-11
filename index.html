@@ -149,7 +149,7 @@ h1{font:800 clamp(40px,7vw,64px)/1.02 Fraunces,Georgia,serif;letter-spacing:-.02
     <div class="strip">
       <div class="score" aria-live="polite">
         <b id="count">0</b>
-        <div><span id="ofN">of 10 solved today</span><div class="dots" id="dots"></div></div>
+        <div><span id="ofN">of 11 solved today</span><div class="dots" id="dots"></div></div>
       </div>
     <div class="right">
       <button class="share" id="share" type="button" aria-label="Share today’s score" title="Share today’s score"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5v8M4.8 4.6 8 1.5l3.2 3.1M3 8.5v5h10v-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="lbl">Share today's score</span></button>
@@ -172,6 +172,12 @@ const COL=['#86acdf','#e8a0b8','#97cd9d','#c6a8ea','#f1c787','#7fd0c8','#ec8f7a'
 const frame=(inner,w=120,h=120)=>`<svg viewBox="0 0 ${w} ${h}" aria-hidden="true"><rect width="${w}" height="${h}" rx="8" fill="var(--t-frame)"/>${inner}</svg>`;
 const grid=(n,fn,pad=4)=>{const s=(120-pad*2)/n;let o='';for(let i=0;i<n*n;i++){const x=pad+(i%n)*s,y=pad+Math.floor(i/n)*s;o+=fn(i,x,y,s)}return o};
 const ART={
+  'pollinator-parade':()=>{const SQ3=Math.sqrt(3),R=12.5,beds={'1,-1':['#d94b43','✿'],'-1,0':['#3f78e0','❀'],'0,1':['#e69a1c','❁']},nums={'0,-1':3,'1,-2':4,'-1,-1':3,'0,0':2,'-2,1':1,'2,-1':3,'-1,2':5,'1,0':3,'0,2':1,'2,-2':1};
+    const pos=(q,r)=>[60+R*SQ3*(q+r/2),60+R*1.5*r],hex=(x,y,r)=>[0,1,2,3,4,5].map(i=>{const a=Math.PI/180*(60*i-30);return (x+r*Math.cos(a)).toFixed(1)+','+(y+r*Math.sin(a)).toFixed(1)}).join(' ');
+    let s='',c='';
+    for(let r=-2;r<=2;r++)for(let q=Math.max(-2,-2-r);q<=Math.min(2,2-r);q++){const [x,y]=pos(q,r),k=q+','+r,b=beds[k];s+=`<polygon points="${hex(x,y,R-1.3)}" fill="${b?b[0]:'var(--t-cell)'}" stroke="var(--t-frame)" stroke-width="1.2"/>`;if(b)c+=`<text x="${x}" y="${y+3.2}" text-anchor="middle" font-size="9.5" fill="#fff">${b[1]}</text>`;else if(nums[k])c+=`<text x="${x}" y="${y+3.4}" text-anchor="middle" font-size="10" font-weight="800" fill="var(--t-nodet)">${nums[k]}</text>`;}
+    const trail=[[0,0],[0,-1],[1,-2]].map(([q,r])=>pos(q,r).join(',')).join(' L');
+    return `<svg viewBox="0 0 120 120" aria-hidden="true"><rect width="120" height="120" rx="8" fill="var(--t-frame)"/>${s}<path d="M${trail}" fill="none" stroke="var(--t-pline)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>${c}</svg>`},
   lanterns:()=>{const reg=[0,0,1,1,0,2,2,1,3,2,2,1,3,3,2,2];const lit=[1,7,8,14];
     return frame(grid(4,(i,x,y,s)=>`<rect x="${x+1}" y="${y+1}" width="${s-2}" height="${s-2}" rx="3" fill="${COL[reg[i]]}"/>`+(lit.includes(i)?`<use href="#lantern" x="${x+4}" y="${y+2}" width="${s-8}" height="${s-4}"/>`:'')))},
   'acorn-stash':()=>{const v=[0,4,4,0,8,0,2,2,16,0,0,0,0,0,0,0],nut={2:'#c3df73',4:'#e3e06a',8:'#f2c94c',16:'#eea94a'};
@@ -214,6 +220,8 @@ const ART={
       ship(0,0,2,1)+ship(3,1,1,3)+ship(0,2,1,1)+ship(1,3,1,1)+`<rect x="${4+3*s+4}" y="${4+1*s+4}" width="${s-8}" height="${3*s-8}" rx="10" fill="var(--t-shipg)"/>`)}
 };
 const GAMES=[
+  {key:'pollinator-parade',href:'pollinator-parade.html',name:'Pollinator Parade',rule:'Fill the hexagonal grid, and guide bees to every flower bed.'},
+  {key:'squirrel-tricks',href:'squirrel-tricks.html',name:'Squirrel Tricks',rule:'Rebuild a hand of trick-taking cards: follow suit, track voids, crown each winner.'},
   {key:'lanterns',href:'lanterns.html',name:'Lanterns',rule:'One lantern per row, column and coloured plot. None may touch.'},
   {key:'path',href:'path.html',name:'Path',rule:'Draw one line through every square, passing the numbers in order.'},
   {key:'flower-patch',href:'flower-patch.html',name:'Flower Patch',rule:'Plant the bed in rectangles sized by the number each one holds.'},
@@ -222,8 +230,7 @@ const GAMES=[
   {key:'number-playground',href:'number-playground.html',name:'Number Playground',rule:'A mini sudoku: place 1 to 6 in every row, column and box of a 6×6 grid.'},
   {key:'water-works',href:'water-works.html',name:'Water Works',rule:'Run one pipe from inlet to drain, matching the count for every row and column.'},
   {key:'pigeon-plotter',href:'pigeon-plotter.html',name:'Pigeon Plotter',rule:'Perch pigeons evenly by row, column and region, guided by neighbour counts.'},
-  {key:'pond-boats',href:'pond-boats.html',name:'Pond Boats',rule:'Find the hidden boats from the counts along each row and column.'},
-  {key:'squirrel-tricks',href:'squirrel-tricks.html',name:'Squirrel Tricks',rule:'Rebuild a hand of trick-taking cards: follow suit, track voids, crown each winner.'}
+  {key:'pond-boats',href:'pond-boats.html',name:'Pond Boats',rule:'Find the hidden boats from the counts along each row and column.'}
 ];
 const now=new Date(),todayN=now.getFullYear()*10000+(now.getMonth()+1)*100+now.getDate();
 const query=new URLSearchParams(location.search),q=query.has('date')?query.get('date'):query.get('d');

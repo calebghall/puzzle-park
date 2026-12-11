@@ -12,6 +12,8 @@
   include flower-bed eliminations, looking for a contradiction (including a bed that can no longer be pollinated). Jog only.
 
 ### Changed
+- Pollinator Parade is promoted to the main Puzzle Park hub and print menu. The hub and
+  next-puzzle flow now run Pollinator Parade, Squirrel Tricks, Lanterns, then the remaining games.
 - Pollinator Parade notes: a note is no longer refused when a cell on its line already holds that digit (the refusal revealed
   the answer). Such a note stays visible until a digit is placed on a cell of its line; the automatic hiding of notes when a digit
   is placed on the line, and their return when it is cleared, are unchanged. Undo and redo cover the new state.

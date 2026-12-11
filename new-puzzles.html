@@ -45,14 +45,8 @@ html.day .pic svg{filter:drop-shadow(0 8px 14px rgba(29,24,54,.22))}
 <div class="wrap">
   <a class="back" href="index.html">‹ All puzzles</a>
   <h1>Test puzzles</h1>
-  <p class="sub">Two games still being tried out. Play either one and tell us how it feels.</p>
+  <p class="sub">One game is still being tried out. Play it and tell us how it feels.</p>
   <div class="grid">
-    <a class="card" href="pollinator-parade.html">
-      <div class="pic" id="picParade"></div>
-      <div class="body"><h2>Pollinator Parade <span class="tag">Test</span></h2>
-        <p>Fill a hex garden with no repeats along any line, then guide golden bee trails to every flower bed.</p>
-        <div class="status">Stroll · Walk · Jog</div></div>
-    </a>
     <a class="card" href="lilypad-landing.html">
       <div class="pic" id="picLily"></div>
       <div class="body"><h2>Lilypad Landing <span class="tag">Test</span></h2>
@@ -64,19 +58,6 @@ html.day .pic svg{filter:drop-shadow(0 8px 14px rgba(29,24,54,.22))}
 </div>
 <script>
 {
-const SQ3=Math.sqrt(3);
-/* Pollinator Parade: a 19-hex garden, three flower beds, a golden flight trail */
-const parade=()=>{const R=12.5,beds={'1,-1':['#d94b43','✿'],'-1,0':['#3f78e0','❀'],'0,1':['#e69a1c','❁']};
-  const num={'0,-1':3,'1,-2':4,'-1,-1':3,'0,0':2,'-2,1':1,'2,-1':3,'-1,2':5,'1,0':3,'0,2':1,'2,-2':2};
-  const pos=(q,r)=>[60+R*SQ3*(q+r/2),60+R*1.5*r];
-  const hex=(x,y,r)=>[0,1,2,3,4,5].map(i=>{const a=Math.PI/180*(60*i-30);return (x+r*Math.cos(a)).toFixed(1)+','+(y+r*Math.sin(a)).toFixed(1)}).join(' ');
-  let s='',c='';
-  for(let r=-2;r<=2;r++)for(let q=Math.max(-2,-2-r);q<=Math.min(2,2-r);q++){const [x,y]=pos(q,r),k=q+','+r,b=beds[k];
-    s+=`<polygon points="${hex(x,y,R-1.3)}" fill="${b?b[0]:'var(--t-cell)'}" stroke="var(--t-frame)" stroke-width="1.2"/>`;
-    if(b)c+=`<text x="${x}" y="${y+3.2}" text-anchor="middle" font-size="9.5" fill="#fff">${b[1]}</text>`;
-    else if(num[k])c+=`<text x="${x}" y="${y+3.4}" text-anchor="middle" font-size="10" font-weight="800" fill="var(--t-nodet)">${num[k]}</text>`;}
-  const trail=[[0,0],[0,-1],[1,-2]].map(([q,r])=>pos(q,r).join(',')).join(' L');
-  return `<svg viewBox="0 0 120 120" aria-hidden="true"><rect width="120" height="120" rx="8" fill="var(--t-frame)"/>${s}<path d="M${trail}" fill="none" stroke="var(--t-pline)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>${c}</svg>`};
 /* Lilypad Landing: a pond, a dashed swim line and the goal pad */
 const lilypad=()=>`<svg viewBox="0 0 120 120" aria-hidden="true"><rect width="120" height="120" rx="8" fill="var(--t-frame)"/>
   <path d="M26 44C26 24 52 16 72 22C94 26 104 44 98 64C94 84 74 100 52 98C32 96 20 80 26 62Z" fill="var(--t-sea)" stroke="var(--t-frame)" stroke-width="3"/>
@@ -86,7 +67,6 @@ const lilypad=()=>`<svg viewBox="0 0 120 120" aria-hidden="true"><rect width="12
   <path d="M88 36 98 30A11 11 0 1 1 88 25Z" transform="rotate(-20 88 36)" fill="#5aa878" stroke="var(--t-frame)" stroke-width="2"/>
   <path d="M60 86 72 92M52 38 64 36" stroke="#2b7a5b" stroke-width="2" stroke-linecap="round"/></svg>`;
 
-document.getElementById('picParade').innerHTML=parade();
 document.getElementById('picLily').innerHTML=lilypad();
 }
 </script>
