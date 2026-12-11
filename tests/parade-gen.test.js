@@ -40,6 +40,11 @@ for (let li = 0; li < 2; li++) for (let want = 0; want < 3; want++) {
     assert.strictEqual(new Set(p.bedRules.map(r => r.goal)).size, p.bedRules.length, 'no goal twice in a puzzle');
     for (const r of p.bedRules) {
       assert.ok(api.GOALS[r.goal], 'goal comes from the pool');
+      if (LV[li].r === 2) assert.ok(r.goal !== 'link2' && r.goal !== 'linkFar', 'no link goals on the Garden');
+      if (r.goal === 'linkFar') {
+        const a = p.grid.cells[r.bedId], b = p.grid.cells[r.otherId];
+        assert.ok(Math.max(Math.abs(a.q - b.q), Math.abs(a.r - b.r), Math.abs(a.s - b.s)) >= 4, 'the linked bed is across the board');
+      }
       assert.ok(r.ring ? r.checkRing(p.solVals) : api.findTrails(p.grid, p.playable, p.solVals).some(t => t.adjacentBeds.has(r.bedId) && r.check(t)), `solution meets bed ${r.code} (${r.goal})`);
     }
     // hint walk: every hint matches the solution and the walk finishes

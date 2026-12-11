@@ -16,8 +16,9 @@
   Walk, Walk, Jog, Stroll, Jog, Stroll, Walk) that mirrors Pigeon Plotter's, so a hard day here is an easy day there and the reverse.
   Before, a daily took the first valid puzzle: 39% of the year's dailies had no flower-bed reasoning at all.
 - Pollinator Parade: flower-bed goals now rotate. Each bed draws its goal from a pool (trail length, exact length, trail sum, a
-  trail running across 4+ digits, linking to another bed on the Meadow only, and two new ones about the six hexes around the
-  bed: exactly k odd digits, or adding up to S), so no colour is tied to a goal. The single-digit and two-digit goals are gone. A puzzle is never built with a bed already
+  trail running across 4+ digits, on the Meadow only a trail linking to two other beds or to the bed across the board, and two
+  new ones about the six hexes around the bed: exactly k odd digits, or adding up to S), so no colour is tied to a goal. The
+  single-digit, two-digit and plain "links to another bed" goals are gone. A puzzle is never built with a bed already
   pollinated by its starting numbers, and at least two beds (three on a Meadow Walk) must matter to a hint. Every Pollinator
   Parade code and daily changes.
 - Pollinator Parade: the "Hide invalid digits" toggle and the "N×" placement counts under the number buttons are gone, and a line

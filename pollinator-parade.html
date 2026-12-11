@@ -500,7 +500,8 @@ function bedsFeasible(p, cands) {
         let good = false;
         switch (r.kind) {
           case 'len': case 'exact': good = count >= r.L; break;
-          case 'cross': good = POP(adj) >= 2; break;
+          case 'link2': good = POP(adj) >= 3; break;
+          case 'linkTo': good = !!((adj >> r.other) & 1); break;
           case 'sum': good = minE[b] <= r.S && r.S <= sumMax; break;
           case 'pair': good = !!((digMask >> r.digs[0]) & 1) && !!((digMask >> r.digs[1]) & 1); break;
         }
@@ -850,15 +851,15 @@ const BED_METAS = {
 // ---- Flower-bed goals ------------------------------------------------------------------------------------------
 // Each bed draws one goal per puzzle (goalOrder), never the same goal twice in a puzzle, so a bed's colour does not
 // fix its goal. A goal function derives its rule from the solution (ctx) or returns null when that cannot be done.
-//   Trail goals (kind len, exact, sum, pair (the range goal), cross) are met by a flight trail that touches the bed.
+//   Trail goals (kind len, exact, sum, pair (the range goal), link2, linkTo) are met by a flight trail that touches the bed.
 //   Ring goals (kind ringOdd, ringSum) count the six hexes around the bed and use no trail; `bounds(cands)` gives the
 //   least and most the ring could still reach from the candidates, and the goal is feasible while lo <= target <= hi.
 // A trail's digits are always an unbroken run (neighbours differ by 1), so "holds a and b" means "runs from a to b".
 // Weights are relative (changing them changes every code and daily). Measured over 480 puzzles before the live-bed rule,
-// a hint rested on a drawn goal this often: cross 3%, len 15%, exact 45%, sum 57%, range 67%, odd 84%, ringSum 93%.
-// The weak ones stay in the pool, less often, and PLAN.live keeps them from being the only goals. Garden pool: len,
-// exact, sum, range, odd, ringSum (no cross); Meadow pool adds cross.
-const GOAL_W = { len: 0.6, exact: 1, sum: 1, range: 1, cross: 0.3, odd: 1, ringSum: 1 };
+// a hint rested on a drawn goal this often: len 15%, exact 45%, sum 57%, range 67%, odd 84%, ringSum 93%; measured
+// apart, a Meadow link to two beds 55% and to a far bed 57%. The weak one (len) stays, less often, and PLAN.live keeps it
+// from being a puzzle's only goal. Garden pool: len, exact, sum, range, odd, ringSum; Meadow pool adds link2, linkFar.
+const GOAL_W = { len: 0.6, exact: 1, sum: 1, range: 1, link2: 1, linkFar: 1, odd: 1, ringSum: 1 };
 
 function goalOrder(r, used) {
   return Object.keys(GOALS).filter(g => !used.has(g))
@@ -907,10 +908,24 @@ const GOALS = {
     const digs = PZ.pick(opts, c.r);
     return { kind: 'pair', digs, desc: `Touches a flight trail that <strong>runs from ${digs[0]} to ${digs[1]}</strong>.`, check: t => t.digits.has(digs[0]) && t.digits.has(digs[1]), formatTrail: t => `[${c.sortedDigits(t)}]` };
   },
-  // Meadow only: on the Garden the three beds sit so close together that a random fill meets it 100% of the time.
-  cross(c) {
-    if (c.R === 2 || !c.ts.some(t => t.adjacentBeds.size >= 2)) return null;
-    return { kind: 'cross', desc: '<strong>Cross-Pollinate:</strong> Touches a trail linking to another flower bed.', check: t => t.adjacentBeds.size >= 2, formatTrail: t => `[${c.sortedDigits(t)}] → ${t.adjacentBeds.size} beds` };
+  // Link goals are Meadow only: the Garden's three beds sit two hexes apart, so a random fill meets any link there
+  // 89-100% of the time. (The old "touches a trail linking to any other bed" goal is retired: 98% of Meadow fills met it.)
+  // A trail touching this bed and two other beds (three of the Meadow's four).
+  link2(c) {
+    if (c.R === 2 || !c.ts.some(t => t.adjacentBeds.size >= 3)) return null;
+    return { kind: 'link2', desc: 'Touches a flight trail <strong>linking to two other flower beds</strong>.', check: t => t.adjacentBeds.size >= 3, formatTrail: t => `[${c.sortedDigits(t)}] → ${t.adjacentBeds.size} beds` };
+  },
+  // A trail touching this bed and one of the beds across the board (hex distance 4; every Meadow bed has two of them).
+  linkFar(c) {
+    if (c.R === 2) return null;
+    const me = c.cells[c.selfId], far = new Set();
+    c.ts.forEach(t => t.adjacentBeds.forEach(id => {
+      const q = c.cells[id];
+      if (id !== c.selfId && Math.max(Math.abs(q.q - me.q), Math.abs(q.r - me.r), Math.abs(q.s - me.s)) >= 4) far.add(id);
+    }));
+    if (!far.size) return null;
+    const oid = PZ.pick([...far], c.r), oc = c.idToCode.get(oid);
+    return { kind: 'linkTo', other: c.bedIdx.get(oc), otherId: oid, desc: `Touches a flight trail <strong>linking to the ${BED_METAS[oc].name}</strong>.`, check: t => t.adjacentBeds.has(oid), formatTrail: t => `[${c.sortedDigits(t)}] → ${t.adjacentBeds.size} beds` };
   },
   // Exactly k of the six hexes around the bed are odd.
   odd(c) {
@@ -999,7 +1014,7 @@ function makeParade(lvl, r, want) {
     let noGoal = false;
     for (const [code] of bedKeys) {
       const bedId = bedIds.get(code);
-      const ctx = { R, maxD, r, ts: touchingByBed.get(code), nbrs: grid.cells[bedId].neighbors.filter(n => !bedByCell.has(n)), solVals, sortedDigits };
+      const ctx = { cells: grid.cells, selfId: bedId, bedIdx: new Map(bedKeys.map(([cd], i) => [cd, i])), idToCode: new Map([...bedIds].map(([cd, id]) => [id, cd])), R, maxD, r, ts: touchingByBed.get(code), nbrs: grid.cells[bedId].neighbors.filter(n => !bedByCell.has(n)), solVals, sortedDigits };
       let made = null;
       for (const g of goalOrder(r, usedGoals)) {
         made = GOALS[g](ctx);
