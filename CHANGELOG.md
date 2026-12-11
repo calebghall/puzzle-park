@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+- Jumble Gym (test puzzle, `jumble-gym.html`, tag `JUMBLE`): a solitaire Scrabble board with Rummikub-style remelding. Rebuild a valid
+  15×15 board with a 7-tile rack under the Scrabble multiplier rules (a bonus square counts only under a rack or moved tile), then
+  Submit for a Bronze, Silver, Gold or Master medal measured against a built-in solver. Early, Mid and Late Game boards, live
+  validation, tile pinning, undo/redo, hints and puzzle codes. New files `js/jumble-core.js` and `js/jumble-dict.js`.
+
 ## [0.6.0] - 2026-12-10
 
 ### Added

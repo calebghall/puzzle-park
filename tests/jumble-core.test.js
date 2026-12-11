@@ -1,0 +1,74 @@
+/* node tests/jumble-core.test.js [--quick]: Jumble Gym core checks (lexicon, validator, scorer, generator, solver, determinism) */
+global.window = global;
+const assert = require('assert');
+require('../js/jumble-dict.js');
+const J = require('../js/jumble-core.js');
+J.init(window.JG_DICT);
+const quick = process.argv.includes('--quick');
+const rng = seed => { let s = Math.abs(Math.floor(seed)) % 2147483647; if (s <= 0) s += 2147483646; return () => (s = s * 16807 % 2147483647) / 2147483647; };
+const sd = k => ((k * 2654435761) % 33554432) + 1000003;
+let n = 0; const ok = (c, m) => { assert(c, m); n++; };
+
+/* bag and board constants */
+ok(Object.values(J.DIST).reduce((a, b) => a + b, 0) === 100, 'bag has 100 tiles');
+ok(J.TWO_LIST.length >= 100 && new Set(J.TWO_LIST).size === J.TWO_LIST.length, '2-letter list');
+ok(J.PREMIUM.length === 8 + 17, 'TW + DW squares');
+ok(J.MUL[112][1] === 2 && J.MUL[0][1] === 3 && J.MUL[1 * 15 + 5][0] === 3 && J.MUL[3][0] === 2, 'multiplier map');
+ok(J.isWord('qi') && J.isWord('za') && !J.isWord('zz') && J.isWord('house') && !J.isWord('xqzv'), 'lexicon');
+
+/* scoring: hand-built example. start HI across on row 7 cols 7-8; add a tile to make HIT. */
+const T = (ch, from, blank) => ({ ch, blank: !!blank, from });
+const row7 = (w, from0) => { const c = new Array(225).fill(null); for (let k = 0; k < w.length; k++) c[7 * 15 + 7 + k] = T(w[k], from0 ? 7 * 15 + 7 + k : -1); return c; };
+const start = row7('hi', true);
+ok(J.validate(start).ok, 'start valid');
+const fin = start.slice(); fin[7 * 15 + 9] = T('t', -1);
+/* HIT: centre (7,7) holds an unmoved H, so its DW is off: 4+1+1 = 6 */
+ok(J.score(start, fin, 7, 1).total === 6, 'stationary centre DW is inactive: ' + J.score(start, fin, 7, 1).total);
+const fresh = new Array(225).fill(null); for (const [k, ch] of [...'cat'].entries()) fresh[7 * 15 + 6 + k] = T(ch, -1);
+ok(J.score(new Array(225).fill(null), fresh, 7, 3).total === 10, 'CAT with live centre DW');
+/* blank scores 0 */
+const bl = new Array(225).fill(null); bl[7 * 15 + 6] = T('c', -1); bl[7 * 15 + 7] = T('a', -1, true); bl[7 * 15 + 8] = T('t', -1);
+ok(J.score(new Array(225).fill(null), bl, 7, 3).total === (3 + 0 + 1) * 2, 'blank is 0 points');
+/* bingo */
+ok(!J.score(new Array(225).fill(null), fresh, 7, 3).bingo && J.score(new Array(225).fill(null), fresh, 7, 7).total === 60, 'bingo adds 50 only when all 7 are played');
+ok(J.score(start, start, 7, 0).total === 0, 'unchanged words score 0');
+/* validator */
+const bad = row7('hix', true); ok(!J.validate(bad).ok && J.validate(bad).bad.length === 1, 'invalid word found');
+const off = row7('hi', true); off[0] = T('a', 0); off[1] = T('a', 1);
+ok(J.validate(off).disc.length === 2, 'disconnected tiles found');
+const nocenter = new Array(225).fill(null); nocenter[0] = T('a', 0); nocenter[1] = T('h', 1);
+ok(J.validate(nocenter).centerEmpty, 'centre must be covered');
+ok(J.medalFor(54, 90) === 'Bronze' && J.medalFor(53, 90) === null && J.medalFor(90, 90) === 'Master' && J.medalFor(81, 90) === 'Gold', 'medals');
+
+/* generator and solver, every level */
+const per = quick ? 6 : 30, seen = new Set();
+for (let lv = 0; lv < 3; lv++) {
+  const lvl = J.LEVELS[lv], diffs = [0, 0, 0];
+  for (let k = 0; k < per; k++) {
+    const p = J.makePuzzle(lv, rng(sd(k * 3 + lv)));
+    ok(p, 'puzzle built');
+    const v = J.validate(p.cells), tiles = p.cells.filter(Boolean).length;
+    ok(v.ok, 'start board passes validateBoard with zero invalid words');
+    ok(tiles >= lvl.lo && tiles <= lvl.hi, `tile count ${tiles} in ${lvl.name} range`);
+    ok(p.rack.length === 7, 'rack of 7');
+    const used = {}; for (const t of p.cells) if (t) used[t.ch] = (used[t.ch] || 0) + 1; for (const t of p.rack) used[t.ch] = (used[t.ch] || 0) + 1;
+    for (const ch in used) ok(used[ch] <= J.DIST[ch], 'never more than the bag holds of ' + ch);
+    ok(!p.cells.some(t => t && t.blank), 'no blanks on the starting board');
+    const s = J.solve(p.cells, p.rack), fv = J.validate(s.cells);
+    ok(fv.ok, 'solver result is a legal board');
+    const played = s.cells.filter(t => t && t.from === -1).length;
+    ok(played === s.used, 'rack tiles played match');
+    ok(J.score(p.cells, s.cells, 7, played).total === s.best, 'solver score equals the real scorer');
+    /* every start tile is still on the board */
+    ok(s.cells.filter(Boolean).length === tiles + played, 'no orphaned board tiles');
+    diffs[p.diff]++;
+    /* determinism */
+    if (k < 3) {
+      const q = J.makePuzzle(lv, rng(sd(k * 3 + lv)));
+      ok(JSON.stringify(q.cells) === JSON.stringify(p.cells) && JSON.stringify(q.rack) === JSON.stringify(p.rack), 'same seed, same puzzle');
+      ok(J.solve(q.cells, q.rack).best === s.best, 'same puzzle, same solver result');
+    }
+  }
+  console.log(lvl.name.padEnd(11), 'Stroll/Walk/Jog', diffs.join('/'));
+}
+console.log('jumble-core: ' + n + ' checks passed');

@@ -1,9 +1,9 @@
 /* Puzzle Park service worker: precaches the whole site so every game plays offline.
    Bump VERSION whenever any file changes so installed copies refresh. */
-const VERSION='pp-v1.4.45';
-const SHELL=['./','index.html','print.html','lanterns.html','path.html','flower-patch.html','acorn-stash.html','word-garden.html','number-playground.html','water-works.html','pigeon-plotter.html','pond-boats.html','squirrel-tricks.html','pollinator-parade.html','lilypad-landing.html','new-puzzles.html',
+const VERSION='pp-v1.4.46';
+const SHELL=['./','index.html','print.html','lanterns.html','path.html','flower-patch.html','acorn-stash.html','word-garden.html','number-playground.html','water-works.html','pigeon-plotter.html','pond-boats.html','squirrel-tricks.html','pollinator-parade.html','lilypad-landing.html','new-puzzles.html','jumble-gym.html',
   'CHANGELOG.md','css/common.css','css/print.css',
-  'js/common.js','js/legal.js','js/pwa.js','js/wordgarden-dict.js','js/pigeon-core.js','js/pigeon-daily.js','js/pigeon-worker.js','js/squirrel-core.js','js/squirrel-daily.js','js/squirrel-worker.js',
+  'js/common.js','js/legal.js','js/pwa.js','js/wordgarden-dict.js','js/pigeon-core.js','js/pigeon-daily.js','js/pigeon-worker.js','js/squirrel-core.js','js/squirrel-daily.js','js/squirrel-worker.js','js/jumble-core.js','js/jumble-dict.js',
   'images/favicon.svg','images/favicon-32.png','images/apple-touch-icon.png','images/icon-192.png','images/icon-512.png','images/icon-maskable-512.png',
   'manifest.webmanifest'];
 const FONTS=/^https:\/\/fonts\.(googleapis|gstatic)\.com\//;
