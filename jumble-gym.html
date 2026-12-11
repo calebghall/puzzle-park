@@ -16,14 +16,14 @@
 :root{--jc:#efe8d6;--jc-edge:#d2c7ac;--jtw:#d9544f;--jdw:#e8909a;--jtl:#3f78e0;--jdl:#8fc0ea;--jt-dead:#d8cfb6;--jt-dead-ink:#3a3320;--jt-live:#ffc35a;--jt-live-ink:#2a1b05;--jbad:#ff5d5d}
 html:not(.day){--jc:#2a2350;--jc-edge:#3a3166;--jtw:#a8403e;--jdw:#8e4a63;--jtl:#34569c;--jdl:#3f6f94;--jt-dead:#8c8466;--jt-dead-ink:#14110a}
 .jboard{container-type:inline-size;padding:0}
-#jg{display:grid;grid-template-columns:repeat(15,1fr);width:100%;height:100%;outline:none}
+#jg{display:grid;grid-template-columns:repeat(var(--n,15),1fr);width:100%;height:100%;outline:none}
 #jg:focus-visible{box-shadow:inset 0 0 0 3px var(--accent)}
-.c{position:relative;background:var(--jc);border:1px solid var(--jc-edge);display:grid;place-items:center;font:700 clamp(6px,1.9cqw,10px)/1 Figtree,sans-serif;color:#fff;min-width:0;overflow:visible}
+.c{position:relative;background:var(--jc);border:1px solid var(--jc-edge);display:grid;place-items:center;font:700 clamp(6px,calc(var(--u,6.67cqw)*.285),11px)/1 Figtree,sans-serif;color:#fff;min-width:0;overflow:visible}
 .c.tw{background:var(--jtw)}.c.dw{background:var(--jdw)}.c.tl{background:var(--jtl)}.c.dl{background:var(--jdl);color:#10243a}
 .c.cur{box-shadow:inset 0 0 0 2px var(--accent);z-index:1}
 .c.ok-drop{box-shadow:inset 0 0 0 2px var(--accent)}
-.t{position:absolute;inset:6%;border-radius:12%;display:grid;place-items:center;font:800 clamp(10px,4.4cqw,26px)/1 Figtree,sans-serif;background:var(--jt-dead);color:var(--jt-dead-ink);box-shadow:0 1px 0 rgba(0,0,0,.35);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;z-index:2}
-.t sub{position:absolute;right:9%;bottom:6%;font:700 clamp(5px,1.7cqw,10px)/1 Figtree,sans-serif;vertical-align:baseline}
+.t{position:absolute;inset:6%;border-radius:12%;display:grid;place-items:center;font:800 clamp(10px,calc(var(--u,6.67cqw)*.66),32px)/1 Figtree,sans-serif;background:var(--jt-dead);color:var(--jt-dead-ink);box-shadow:0 1px 0 rgba(0,0,0,.35);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;z-index:2}
+.t sub{position:absolute;right:9%;bottom:6%;font:700 clamp(5px,calc(var(--u,6.67cqw)*.255),12px)/1 Figtree,sans-serif;vertical-align:baseline}
 .t.live{background:var(--jt-live);color:var(--jt-live-ink);box-shadow:0 1px 0 rgba(0,0,0,.35),0 0 0 2px #fff6 inset}
 .t.blank{font-style:italic}
 .t.blank.unset{background:transparent;border:2px dashed var(--accent);color:var(--accent)}
@@ -32,7 +32,7 @@ html:not(.day){--jc:#2a2350;--jc-edge:#3a3166;--jtw:#a8403e;--jdw:#8e4a63;--jtl:
 .t.dis{opacity:.6}
 .t.pin::after{content:'';position:absolute;left:9%;top:9%;width:26%;height:26%;border-radius:50%;background:var(--jt-dead-ink);opacity:.75;box-shadow:0 0 0 1.5px var(--jt-dead)}
 .t.lift{opacity:.25}
-.t i{position:absolute;left:5%;top:4%;font:800 clamp(4px,1.45cqw,8px)/1 Figtree,sans-serif;font-style:normal;letter-spacing:0}
+.t i{position:absolute;left:5%;top:4%;font:800 clamp(4px,calc(var(--u,6.67cqw)*.22),9px)/1 Figtree,sans-serif;font-style:normal;letter-spacing:0}
 .t i.on{color:#9a2a00}.t i.off{opacity:.55;text-decoration:line-through}
 .ghost{position:fixed;z-index:50;pointer-events:none;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:8px;background:var(--jt-live);color:var(--jt-live-ink);display:grid;place-items:center;font:800 24px/1 Figtree,sans-serif;box-shadow:0 6px 16px rgba(0,0,0,.45)}
 .jrack{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:12px;padding:8px;border-radius:12px;background:var(--bg2);border:1px solid var(--edge);container-type:inline-size}
@@ -65,14 +65,14 @@ html:not(.day){--jc:#2a2350;--jc-edge:#3a3166;--jtw:#a8403e;--jdw:#8e4a63;--jtl:
 <script src="js/jumble-core.js"></script>
 <script>
 {
-const J=JumbleCore,$=PZ.$,NN=225;
+const J=JumbleCore,$=PZ.$;
 J.init(window.JG_DICT);
 /* state: T = every tile (board start tiles then rack tiles). pos = square (0..224) or -1 in the rack; slot = rack slot (home slot once placed);
    from = square it started on, or -1 for a rack tile; pin = frozen by the player. */
-let P=null,T=[],sel=null,hist=[],redo=[],cur=112,pinMode=false,dg=null,ghost=null,V=null,S=null;
+let P=null,T=[],sel=null,hist=[],redo=[],cur=0,pinMode=false,dg=null,ghost=null,V=null,S=null;
 const WEEK=[1,0,1,0,2,0,1];/* Sun..Sat: Mid, Early, Mid, Early, Late, Early, Mid */
-const premium=i=>{const m=J.MUL[i];return i===112?'DW':m[1]===3?'TW':m[1]===2?'DW':m[0]===3?'TL':m[0]===2?'DL':''};
-const STAGE='<div class="board jboard" id="jb" role="application" aria-label="Jumble Gym board"><div id="jg" tabindex="0" aria-label="15 by 15 board. Arrow keys move, Enter picks up or puts down."></div></div>';
+const premium=i=>{const m=J.MUL[i];return i===J.CENTER?'DW':m[1]===3?'TW':m[1]===2?'DW':m[0]===3?'TL':m[0]===2?'DL':''};
+const STAGE='<div class="board jboard" id="jb" role="application" aria-label="Jumble Gym board"><div id="jg" tabindex="0" aria-label="Board. Arrow keys move, Enter picks up or puts down."></div></div>';
 const BELOW=`<div class="jrack" id="jr" aria-label="Your rack"></div>
 <div class="jpick" id="jpick" hidden><span>Choose a letter for the blank tile</span>${[...J.LETTERS].map(l=>`<button type="button" data-l="${l}">${l.toUpperCase()}</button>`).join('')}</div>
 <div class="jhud">
@@ -86,12 +86,12 @@ const C=PZ.boot({
   sub:'Scrabble scoring with Rummikub freedom: break up the board, rebuild it with your rack, and score as high as you can.',
   stage:STAGE,below:BELOW,
   rules:[
-    'The board is a finished Scrabble position and the rack holds seven tiles. Drag tiles (or tap a tile, then a square) to rebuild the board however you like.',
+    'The board is a finished Scrabble position (15×15, or the smaller Quick 9×9 and Travel 11×11 boards with scaled bonus squares) and the rack holds seven tiles. Drag tiles (or tap a tile, then a square) to rebuild the board however you like.',
     'Any tile on the board can be picked up and moved. No tile that began on the board may leave it, but rack tiles can go back to the rack. Drop a tile on another to swap them.',
     'When you finish, the centre star must be covered, every tile joined in one group, and every run of two or more letters (across and down) a word. Words use the dictionary of 2 to 8 letter words.',
     'Only new or changed words score. A word with the same letters on the same squares as at the start scores nothing.',
     'A bonus square counts only under a tile that came from the rack or moved from another square. A tile left where it began switches its bonus square off. Letter bonuses apply first, then word bonuses. A blank scores 0.',
-    'Playing all seven rack tiles earns 50 extra points. Reach Bronze, Silver, Gold or Master (the best score found by the solver) and press Submit.',
+    'Playing all seven rack tiles earns 50 extra points. The daily is always a full-size board; the small boards are in New puzzle. Reach Bronze, Silver, Gold or Master (the best score found by the solver) and press Submit.',
     'Pin freezes board tiles so you can experiment elsewhere. Blank tiles take any letter: select one and choose its letter.'
   ],
   buttons:[['clear','Reset'],['hint','Hint'],['submit','Submit'],['pin','Pin tiles']],
@@ -111,14 +111,15 @@ function load(p){
   P=p;if(!p.par)p.par=J.solve(p.cells,p.rack)||{best:1,steps:[]};
   T=[];p.cells.forEach((t,i)=>{if(t)T.push({ch:t.ch,blank:false,from:i,pos:i,slot:-1,pin:0})});
   p.rack.forEach((t,j)=>T.push({ch:t.ch,blank:t.blank,from:-1,pos:-1,slot:j,home:j,pin:0}));
-  hist=[];redo=[];sel=null;cur=112;pinMode=false;$('pin').setAttribute('aria-pressed','false');
+  J.setBoard(p.n||15);hist=[];redo=[];sel=null;cur=J.CENTER;pinMode=false;
+  $('jb').style.setProperty('--n',J.N);$('jb').style.setProperty('--u','calc(100cqw / '+J.N+')');$('pin').setAttribute('aria-pressed','false');
   render();
 }
 const snap=()=>T.map(t=>[t.pos,t.slot,t.ch,t.pin]);
 const restore=s=>s.forEach((v,i)=>{const t=T[i];t.pos=v[0];t.slot=v[1];t.ch=v[2];t.pin=v[3]});
 const push=()=>{hist.push(snap());if(hist.length>400)hist.shift();redo=[];C.touch()};
-const occ=()=>{const o=new Array(NN).fill(-1);T.forEach((t,i)=>{if(t.pos>=0)o[t.pos]=i});return o};
-const cellsNow=()=>{const c=new Array(NN).fill(null);for(const t of T)if(t.pos>=0)c[t.pos]={ch:t.ch,blank:t.blank,from:t.from};return c};
+const occ=()=>{const o=new Array(J.NN).fill(-1);T.forEach((t,i)=>{if(t.pos>=0)o[t.pos]=i});return o};
+const cellsNow=()=>{const c=new Array(J.NN).fill(null);for(const t of T)if(t.pos>=0)c[t.pos]={ch:t.ch,blank:t.blank,from:t.from};return c};
 const say=t=>C.say(t);
 const val=t=>t.blank?0:J.VAL[t.ch];
 
@@ -193,9 +194,9 @@ $('jpick').addEventListener('click',e=>{
 });
 /* keyboard */
 $('jg').addEventListener('keydown',e=>{
-  if(C.locked())return;const k=e.key,r=Math.floor(cur/15),c=cur%15;
+  if(C.locked())return;const k=e.key,n=J.N,r=Math.floor(cur/n),c=cur%n;
   const mv={ArrowLeft:[0,-1],ArrowRight:[0,1],ArrowUp:[-1,0],ArrowDown:[1,0]}[k];
-  if(mv){e.preventDefault();cur=Math.max(0,Math.min(14,r+mv[0]))*15+Math.max(0,Math.min(14,c+mv[1]));render();return}
+  if(mv){e.preventDefault();cur=Math.max(0,Math.min(n-1,r+mv[0]))*n+Math.max(0,Math.min(n-1,c+mv[1]));render();return}
   if(k==='Enter'||k===' '){
     e.preventDefault();const oi=occ()[cur];
     if(sel!=null){if(oi===sel)sel=null;else if(toCell(sel,cur)){const t=T[sel];sel=t.blank&&t.ch==='?'?sel:null}}
@@ -219,13 +220,13 @@ function render(){
   S=V.ok&&act?J.score(P.cells,c,7,played):null;
   const bad=new Set([...V.badCells,...V.unassigned,...V.lone]),dis=new Set(V.disc);
   let h='';
-  for(let i=0;i<NN;i++){
+  for(let i=0;i<J.NN;i++){
     const pm=premium(i),ti=o[i],t=ti>=0?T[ti]:null;
     let inner='';
     if(t){
       const live=t.from!==i,cls=['t',live?'live':'',t.blank?'blank':'',t.blank&&t.ch==='?'?'unset':'',sel===ti?'sel':'',bad.has(i)?'bad':'',dis.has(i)?'dis':'',t.pin?'pin':''].join(' ');
       inner=`<b class="${cls}" data-i="${ti}" role="img" aria-label="${t.ch==='?'?'blank':t.ch.toUpperCase()}${live?', live':', unmoved'}${t.pin?', pinned':''}">${t.ch==='?'?'':t.ch.toUpperCase()}<sub>${val(t)||''}</sub>${pm?`<i class="${live?'on':'off'}">${pm}</i>`:''}</b>`;
-    }else if(i===112)inner='★';
+    }else if(i===J.CENTER)inner='★';
     else inner=pm;
     h+=`<div class="c ${pm.toLowerCase()} ${i===cur?'cur':''}" data-c="${i}">${inner}</div>`;
   }
@@ -261,7 +262,7 @@ $('undo').onclick=()=>{if(C.locked()||!hist.length)return;redo.push(snap());rest
 $('redo').onclick=()=>{if(C.locked()||!redo.length)return;hist.push(snap());restore(redo.pop());sel=null;render()};
 $('clear').onclick=()=>{if(C.locked())return;push();T.forEach(t=>{t.pos=t.from>=0?t.from:-1;if(t.from===-1){t.slot=t.home;if(t.blank)t.ch='?'}t.pin=0});sel=null;render();say('Back to the starting board. Undo brings your work back.')};
 $('pin').onclick=()=>{if(C.locked())return;pinMode=!pinMode;$('pin').setAttribute('aria-pressed',pinMode);say(pinMode?'Tap a tile on the board to pin or unpin it.':'Pinning off.')};
-const geo=()=>({el:$('jg'),n:15,m:15});
+const geo=()=>({el:$('jg'),n:J.N,m:J.N});
 $('check').onclick=()=>{
   if(C.locked())return;
   const w=[...new Set([...V.badCells,...V.unassigned,...V.disc,...V.lone])];
@@ -269,7 +270,7 @@ $('check').onclick=()=>{
   if(V.bad.length)parts.push(`${V.bad.length} invalid word${V.bad.length>1?'s':''}`);
   if(V.disc.length)parts.push('a tile group is disconnected');
   if(V.unassigned.length)parts.push('a blank has no letter');
-  C.checked(w.length||V.centerEmpty?(w.length?w:[112]):[],geo(),parts.length?'Problems: '+parts.join(', ')+'.':'No problems: every word is valid and the board is connected.');
+  C.checked(w.length||V.centerEmpty?(w.length?w:[J.CENTER]):[],geo(),parts.length?'Problems: '+parts.join(', ')+'.':'No problems: every word is valid and the board is connected.');
 };
 $('submit').onclick=()=>{
   if(C.locked())return;

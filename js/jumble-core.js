@@ -7,7 +7,7 @@
   else root.JumbleCore = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  const N = 15, NN = 225, CENTER = 112;
+  let N = 15, NN = 225, CENTER = 112;
   const VAL = { a: 1, b: 3, c: 3, d: 2, e: 1, f: 4, g: 2, h: 4, i: 1, j: 8, k: 5, l: 1, m: 3, n: 1, o: 1, p: 3, q: 10, r: 1, s: 1, t: 1, u: 1, v: 4, w: 4, x: 8, y: 4, z: 10, '?': 0 };
   const DIST = { a: 9, b: 2, c: 2, d: 4, e: 12, f: 2, g: 3, h: 2, i: 9, j: 1, k: 1, l: 4, m: 2, n: 6, o: 8, p: 2, q: 1, r: 6, s: 4, t: 6, u: 4, v: 2, w: 2, x: 1, y: 2, z: 1, '?': 2 };
   const LETTERS = 'abcdefghijklmnopqrstuvwxyz';
@@ -18,14 +18,31 @@
   const TWO_LIST = 'aa ab ad ae ag ah ai al am an ar as at aw ax ay ba be bi bo by da de do ed ef eh el em en er es ew ex fa fe gi go ha he hi hm ho id if in is it jo ka ki la li lo ma me mi mm mo mu my na ne no nu od oe of oh oi ok om on op or os ow ox oy pa pe pi po qi re sh si so ta te ti to uh um un up us ut we wo xi xu ya ye yo za'.split(' ');
 
   /* ---- multiplier map: [letter, word] per square, row-major ---- */
-  const MUL = Array.from({ length: NN }, () => [1, 1]);
-  const setM = (list, l, w) => { for (const [r, c] of list) { MUL[r * N + c] = [l, w]; } };
-  setM([[0, 0], [0, 7], [0, 14], [7, 0], [7, 14], [14, 0], [14, 7], [14, 14]], 1, 3);
-  setM([[1, 1], [2, 2], [3, 3], [4, 4], [10, 10], [11, 11], [12, 12], [13, 13], [1, 13], [2, 12], [3, 11], [4, 10], [13, 1], [12, 2], [11, 3], [10, 4], [7, 7]], 1, 2);
-  setM([[1, 5], [1, 9], [5, 1], [5, 5], [5, 9], [5, 13], [9, 1], [9, 5], [9, 9], [9, 13], [13, 5], [13, 9]], 3, 1);
-  setM([[0, 3], [0, 11], [2, 6], [2, 8], [3, 0], [3, 7], [3, 14], [6, 2], [6, 6], [6, 8], [6, 12], [7, 3], [7, 11], [8, 2], [8, 6], [8, 8], [8, 12], [11, 0], [11, 7], [11, 14], [12, 6], [12, 8], [14, 3], [14, 11]], 2, 1);
-  const PREMIUM = [];
-  for (let i = 0; i < NN; i++) if (MUL[i][1] > 1) PREMIUM.push(i);
+  /* ---- boards: the standard 15x15 plus two smaller ones with scaled bonus layouts (row, column; all symmetric) ---- */
+  const LAYOUTS = {
+    15: { tw: [[0, 0], [0, 7], [0, 14], [7, 0], [7, 14], [14, 0], [14, 7], [14, 14]],
+      dw: [[1, 1], [2, 2], [3, 3], [4, 4], [10, 10], [11, 11], [12, 12], [13, 13], [1, 13], [2, 12], [3, 11], [4, 10], [13, 1], [12, 2], [11, 3], [10, 4], [7, 7]],
+      tl: [[1, 5], [1, 9], [5, 1], [5, 5], [5, 9], [5, 13], [9, 1], [9, 5], [9, 9], [9, 13], [13, 5], [13, 9]],
+      dl: [[0, 3], [0, 11], [2, 6], [2, 8], [3, 0], [3, 7], [3, 14], [6, 2], [6, 6], [6, 8], [6, 12], [7, 3], [7, 11], [8, 2], [8, 6], [8, 8], [8, 12], [11, 0], [11, 7], [11, 14], [12, 6], [12, 8], [14, 3], [14, 11]] },
+    11: { tw: [[0, 0], [0, 5], [0, 10], [5, 0], [5, 10], [10, 0], [10, 5], [10, 10]],
+      dw: [[1, 1], [2, 2], [3, 3], [1, 9], [2, 8], [3, 7], [9, 1], [8, 2], [7, 3], [9, 9], [8, 8], [7, 7], [5, 5]],
+      tl: [[1, 4], [1, 6], [4, 1], [6, 1], [4, 9], [6, 9], [9, 4], [9, 6]],
+      dl: [[0, 3], [0, 7], [3, 0], [7, 0], [3, 10], [7, 10], [10, 3], [10, 7], [2, 5], [5, 2], [5, 8], [8, 5], [4, 4], [4, 6], [6, 4], [6, 6]] },
+    9: { tw: [[0, 0], [0, 8], [8, 0], [8, 8]],
+      dw: [[1, 1], [2, 2], [1, 7], [2, 6], [7, 1], [6, 2], [7, 7], [6, 6], [4, 4]],
+      tl: [[1, 3], [1, 5], [3, 1], [5, 1], [3, 7], [5, 7], [7, 3], [7, 5]],
+      dl: [[0, 4], [4, 0], [4, 8], [8, 4], [2, 4], [4, 2], [4, 6], [6, 4], [3, 3], [3, 5], [5, 3], [5, 5]] }
+  };
+  let MUL = [], PREMIUM = [], NBR = [];
+  function setBoard(n) {
+    const lay = LAYOUTS[n]; if (!lay) throw new Error('no ' + n + 'x' + n + ' board');
+    N = n; NN = n * n; CENTER = (n >> 1) * n + (n >> 1);
+    MUL = Array.from({ length: NN }, () => [1, 1]);
+    const put = (list, l, w) => { for (const [r, c] of list) MUL[r * N + c] = [l, w]; };
+    put(lay.tw, 1, 3); put(lay.dw, 1, 2); put(lay.tl, 3, 1); put(lay.dl, 2, 1);
+    PREMIUM = []; for (let i = 0; i < NN; i++) if (MUL[i][1] > 1) PREMIUM.push(i);
+    NBR = Array.from({ length: NN }, (_, i) => { const r = (i / N) | 0, c = i % N, o = []; if (r > 0) o.push(i - N); if (r < N - 1) o.push(i + N); if (c > 0) o.push(i - 1); if (c < N - 1) o.push(i + 1); return o; });
+  }
 
   /* ---- lexicon ---- */
   const Z = {};
@@ -55,7 +72,7 @@
   /* ---- grid helpers: d 0 = across (line is the row), d 1 = down (line is the column) ---- */
   const at = (d, line, k) => d === 0 ? line * N + k : k * N + line;
   const row = i => (i / N) | 0, col = i => i % N;
-  const NBR = Array.from({ length: NN }, (_, i) => { const r = row(i), c = col(i), o = []; if (r > 0) o.push(i - N); if (r < N - 1) o.push(i + N); if (c > 0) o.push(i - 1); if (c < N - 1) o.push(i + 1); return o; });
+  setBoard(15);
   /* every run of two or more tiles: {d, line, a (first k), len, word, cells} */
   function runs(cells) {
     const out = [];
@@ -122,7 +139,9 @@
   const LEVELS = [
     { name: 'Early Game', lo: 15, hi: 22, lens: [3, 3, 4, 4, 5, 5, 6, 7] },
     { name: 'Mid Game', lo: 30, hi: 40, lens: [2, 3, 3, 4, 4, 5, 5, 6] },
-    { name: 'Late Game', lo: 50, hi: 65, lens: [2, 2, 3, 3, 3, 4, 4, 5] }
+    { name: 'Late Game', lo: 50, hi: 65, lens: [2, 2, 3, 3, 3, 4, 4, 5] },
+    { name: 'Quick 9×9', n: 9, lo: 10, hi: 16, lens: [2, 3, 3, 4, 4, 5, 5, 6] },
+    { name: 'Travel 11×11', n: 11, lo: 16, hi: 26, lens: [2, 3, 3, 4, 4, 5, 5, 6] }
   ];
   const pickFrom = (a, r) => a[Math.floor(r() * a.length)];
   const mkTile = (ch, from) => ({ ch, blank: false, from });
@@ -172,8 +191,8 @@
       let seed = null;
       for (let k = 0; k < 300 && !seed; k++) { const w = pickFrom(pool, r), u = {}; let ok = true; for (const c of w) { u[c] = (u[c] || 0) + 1; if (u[c] > left[c]) { ok = false; break; } } if (ok) seed = w; }
       if (!seed) continue;
-      const lo = Math.max(0, 7 - (sl - 1)), hi = Math.min(7, N - sl), a = lo + Math.floor(r() * (hi - lo + 1));
-      for (let j = 0; j < sl; j++) { const i = at(sd, 7, a + j); cells[i] = mkTile(seed[j], i); left[seed[j]]--; occ.push(i); }
+      const mid = N >> 1, lo = Math.max(0, mid - (sl - 1)), hi = Math.min(mid, N - sl), a = lo + Math.floor(r() * (hi - lo + 1));
+      for (let j = 0; j < sl; j++) { const i = at(sd, mid, a + j); cells[i] = mkTile(seed[j], i); left[seed[j]]--; occ.push(i); }
       let n = sl;
       for (let att = 0; att < 6000 && n < target; att++) n += tryPlace(cells, occ, left, r, lvl, Math.min(lvl.hi, target + 3) - n);
       if (n >= lvl.lo && n <= lvl.hi && validate(cells).ok) return { cells, left };
@@ -207,16 +226,17 @@
     return { tiles, depth, friction, access, raw: 4 * depth + .5 * friction + .35 * access };
   }
   /* raw-rating cut points per level (Stroll below the first, Jog above the second), from batches of 300 puzzles per level */
-  const BANDS = [[1.7, 2.35], [2.35, 3.0], [3.4, 4.05]];
+  const BANDS = [[1.7, 2.35], [2.35, 3.0], [3.4, 4.05], [1.7, 2.45], [1.95, 2.75]];
   const classOf = (lv, raw) => raw < BANDS[lv][0] ? 0 : raw < BANDS[lv][1] ? 1 : 2;
 
   function makePuzzle(lvIndex, r) {
-    const lvl = LEVELS[lvIndex], b = buildBoard(lvl, r);
+    const lvl = LEVELS[lvIndex]; setBoard(lvl.n || 15);
+    const b = buildBoard(lvl, r);
     if (!b) return null;
     const rack = drawRack(b.left, r), m = metrics(b.cells, rack);
     const quick = solve(b.cells, rack, { depth: 1, beam: 1, keep: 1 });
     if (!quick || quick.best < (lvIndex === 0 ? 10 : 8)) return null;
-    return { lv: lvIndex, level: lvl.name, cells: b.cells, rack, metrics: m, diff: classOf(lvIndex, m.raw) };
+    return { lv: lvIndex, level: lvl.name, n: N, cells: b.cells, rack, metrics: m, diff: classOf(lvIndex, m.raw) };
   }
 
   /* ---- solver: beam search over "line rewrites" ----
@@ -322,5 +342,5 @@
     return best ? { best: best.score, cells: best.cells, steps: best.steps, used: rackStart - best.rack.length } : null;
   }
 
-  return { N, NN, CENTER, VAL, DIST, MUL, PREMIUM, LEVELS, BANDS, BINGO, MEDALS, TWO_LIST, init, isWord, at, row, col, NBR, runs, validate, changed, score, thresholds, medalFor, buildBoard, drawRack, metrics, classOf, makePuzzle, solve, mkTile, LETTERS, VOWELS, HARD };
+  return { get N() { return N; }, get NN() { return NN; }, get CENTER() { return CENTER; }, get MUL() { return MUL; }, get PREMIUM() { return PREMIUM; }, get NBR() { return NBR; }, setBoard, VAL, DIST, LEVELS, BANDS, BINGO, MEDALS, TWO_LIST, init, isWord, at, row, col, runs, validate, changed, score, thresholds, medalFor, buildBoard, drawRack, metrics, classOf, makePuzzle, solve, mkTile, LETTERS, VOWELS, HARD };
 });

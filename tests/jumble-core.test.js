@@ -40,9 +40,22 @@ const nocenter = new Array(225).fill(null); nocenter[0] = T('a', 0); nocenter[1]
 ok(J.validate(nocenter).centerEmpty, 'centre must be covered');
 ok(J.medalFor(54, 90) === 'Bronze' && J.medalFor(53, 90) === null && J.medalFor(90, 90) === 'Master' && J.medalFor(81, 90) === 'Gold', 'medals');
 
+/* every board size: square, symmetric bonus layout, centre is a double word, 3 or 4 triple words per side group */
+for (const n of [9, 11, 15]) {
+  J.setBoard(n);
+  ok(J.NN === n * n && J.CENTER === (n >> 1) * n + (n >> 1) && J.MUL[J.CENTER][1] === 2, n + ': centre DW');
+  let sym = true;
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+    const m = J.MUL[r * n + c]; for (const j of [c * n + r, r * n + (n - 1 - c), (n - 1 - r) * n + c]) if (J.MUL[j][0] !== m[0] || J.MUL[j][1] !== m[1]) sym = false;
+  }
+  ok(sym, n + ': bonus layout is symmetric');
+  ok(J.MUL.filter(m => m[1] === 3).length >= 4, n + ': has triple word squares');
+}
+J.setBoard(15);
+
 /* generator and solver, every level */
 const per = quick ? 6 : 30, seen = new Set();
-for (let lv = 0; lv < 3; lv++) {
+for (let lv = 0; lv < J.LEVELS.length; lv++) {
   const lvl = J.LEVELS[lv], diffs = [0, 0, 0];
   for (let k = 0; k < per; k++) {
     const p = J.makePuzzle(lv, rng(sd(k * 3 + lv)));

@@ -7,6 +7,8 @@
   15×15 board with a 7-tile rack under the Scrabble multiplier rules (a bonus square counts only under a rack or moved tile), then
   Submit for a Bronze, Silver, Gold or Master medal measured against a built-in solver. Early, Mid and Late Game boards, live
   validation, tile pinning, undo/redo, hints and puzzle codes. New files `js/jumble-core.js` and `js/jumble-dict.js`.
+- Jumble Gym: two smaller boards, Quick 9×9 (10-16 starting tiles) and Travel 11×11 (16-26), with scaled bonus-square layouts, offered
+  under New puzzle (the daily stays full size). Puzzle codes for the three original levels are unchanged.
 
 ## [0.6.0] - 2026-12-10
 
