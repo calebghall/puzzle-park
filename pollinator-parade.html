@@ -1073,12 +1073,15 @@ function makeParade(lvl, r, want) {
 // RUNTIME STATE & INTERACTION
 // =========================================================================
 let G = null, vals = [], notes = [], selId = -1, pencil = false, hist = [], redo = [], hl = null;
+// Notes the player entered while a peer already held that digit. They stay visible (hiding them would give away that the
+// line forbids the digit), until a digit N is placed on a cell of their line, which hides them like any other note.
+let pinned = [];
 // Hexes marked wrong by the last Check. Nothing is marked while playing; any change to the board clears the marks.
 let checkBad = new Set();
 const $ = PZ.$;
 
 function snap() {
-  return { vals: vals.slice(), notes: notes.map(s => new Set(s)) };
+  return { vals: vals.slice(), notes: notes.map(s => new Set(s)), pinned: pinned.map(s => new Set(s)) };
 }
 function pushHist() {
   checkBad = new Set();
@@ -1129,6 +1132,7 @@ function setupPuzzle(puzzle) {
   checkBad = new Set();
   vals = Array(G.grid.cells.length).fill(null);
   notes = Array.from({ length: G.grid.cells.length }, () => new Set());
+  pinned = Array.from({ length: G.grid.cells.length }, () => new Set());
   for (const [id, d] of G.givens) vals[id] = d;
   hist = [];
   redo = [];
@@ -1386,7 +1390,9 @@ function renderBoard() {
         [0, 0.42]
       ];
       notes[c.id].forEach(n => {
-        if (G.peers[c.id].some(q => vals[q] === n)) return; // hidden, not deleted: it returns if that peer is cleared
+        // Hidden, not deleted, while a peer holds the digit: it returns if that peer is cleared. A note the player
+        // entered against a digit already on the line is pinned and stays visible (see `pinned`).
+        if (G.peers[c.id].some(q => vals[q] === n) && !pinned[c.id].has(n)) return;
         const [ox, oy] = offsets[n - 1] || [0, 0];
         svg += `<text x="${cx + ox * hexR}" y="${cy + oy * hexR + 3}" text-anchor="middle" font-size="${Math.round(hexR * 0.24)}" font-family="Figtree,sans-serif" font-weight="700" fill="var(--mute)">${n}</text>`;
       });
@@ -1488,8 +1494,12 @@ function handleDigitInput(digit) {
 
   if (pencil) {
     vals[selId] = null;
-    if (notes[selId].has(digit)) notes[selId].delete(digit);
-    else notes[selId].add(digit);
+    if (notes[selId].has(digit)) { notes[selId].delete(digit); pinned[selId].delete(digit); }
+    else {
+      notes[selId].add(digit);
+      // Never refuse a note: if the line already holds this digit the note is shown anyway (pinned).
+      if (G.peers[selId].some(q => vals[q] === digit)) pinned[selId].add(digit);
+    }
   } else {
     if (vals[selId] === digit) {
       vals[selId] = null;
@@ -1497,6 +1507,8 @@ function handleDigitInput(digit) {
       // Notes are kept under a placed digit (hidden while it shows, back when it is cleared), and peers' notes are only hidden
       // while this digit stands, so cycling through digits on a tap never destroys notes.
       vals[selId] = digit;
+      // Placing a digit hides that digit's notes on its line, pinned ones too.
+      G.peers[selId].forEach(q => pinned[q].delete(digit));
     }
   }
   renderBoard();
@@ -1509,7 +1521,7 @@ function handleErase() {
   C.touch();
   hl = null;
   if (vals[selId] != null) vals[selId] = null; // a digit goes first and the notes under it return; erase again to clear them
-  else notes[selId].clear();
+  else { notes[selId].clear(); pinned[selId].clear(); }
   renderBoard();
 }
 
@@ -1538,6 +1550,7 @@ $('undo').onclick = () => {
   const prev = hist.pop();
   vals = prev.vals;
   notes = prev.notes;
+  pinned = prev.pinned;
   PZ.unflash();
   renderBoard();
 };
@@ -1550,6 +1563,7 @@ $('redo').onclick = () => {
   const next = redo.pop();
   vals = next.vals;
   notes = next.notes;
+  pinned = next.pinned;
   PZ.unflash();
   renderBoard();
 };
@@ -1562,6 +1576,7 @@ $('clear').onclick = () => {
     if (!G.givens.has(id)) {
       vals[id] = null;
       notes[id].clear();
+      pinned[id].clear();
     }
   });
   C.say('Board cleared. Undo brings your digits back.');

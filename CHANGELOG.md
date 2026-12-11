@@ -12,6 +12,9 @@
   include flower-bed eliminations, looking for a contradiction (including a bed that can no longer be pollinated). Jog only.
 
 ### Changed
+- Pollinator Parade notes: a note is no longer refused when a cell on its line already holds that digit (the refusal revealed
+  the answer). Such a note stays visible until a digit is placed on a cell of its line; the automatic hiding of notes when a digit
+  is placed on the line, and their return when it is cleared, are unchanged. Undo and redo cover the new state.
 - Pollinator Parade dailies are now built against the per-puzzle difficulty plan, with a difficulty for each weekday (Sun..Sat:
   Walk, Walk, Jog, Stroll, Jog, Stroll, Walk) that mirrors Pigeon Plotter's, so a hard day here is an easy day there and the reverse.
   Before, a daily took the first valid puzzle: 39% of the year's dailies had no flower-bed reasoning at all.
