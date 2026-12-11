@@ -111,13 +111,13 @@ window.PZ=(()=>{
     return `<path d="${t}" stroke="#000" stroke-width=".3" fill="none"/><path d="${h}" stroke="#000" stroke-width="1.3" stroke-linecap="square" fill="none"/><rect x="${ox}" y="${oy}" width="${n*S}" height="${m*S}" fill="none" stroke="#000" stroke-width="1.3"/>`};
   const prText=(x,y,t,o={})=>`<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" font-family="Figtree,Arial,sans-serif" font-weight="${o.w||700}" font-size="${o.sz||5.4}" fill="${o.fill||'#000'}">${t}</text>`;
   const prSvg=(w,h,body)=>`<svg viewBox="-1.5 -1.5 ${w+3} ${h+3}" xmlns="http://www.w3.org/2000/svg" role="img">${body}</svg>`;
-  const sheet=c=>`<section class="pz-card"><header><h3>${c.title}</h3><span>${c.label}</span></header><div class="pz-art">${c.svg}</div>${c.foot?`<div class="pz-foot">${c.foot}</div>`:''}<ol>${c.rules.map(r=>`<li>${r}</li>`).join('')}</ol><p class="pz-time">Time ______ &nbsp; Puzzle Park</p></section>`;
+  const sheet=c=>`<section class="pz-card" data-game="${c.key}"><header><h3>${c.title}</h3><span>${c.label}</span></header><div class="pz-art">${c.svg}</div>${c.foot?`<div class="pz-foot">${c.foot}</div>`:''}<ol>${c.rules.map(r=>`<li>${r}</li>`).join('')}</ol><p class="pz-source">Printed from Puzzle Park · <span class="pz-url">https://calebghall.github.io/puzzle-park/</span></p></section>`;
   /* print the given cards on their own; everything else on the page is hidden while printing */
   const printCards=(cards,cls)=>{
     let el=$('pz-print');if(!el){el=document.createElement('div');el.id='pz-print';document.body.appendChild(el)}
     el.className=cls||'single';el.innerHTML=cards.join('');document.body.classList.add('pz-printing');
     const done=()=>{document.body.classList.remove('pz-printing');window.removeEventListener('afterprint',done)};
-    window.addEventListener('afterprint',done);setTimeout(()=>window.print(),60);
+    window.addEventListener('afterprint',done);window.print();
   };
 
   /* ---- logical hints: outline the squares a deduction is based on (reason) and fill the squares it settles (target) ----
@@ -291,7 +291,7 @@ window.PZ=(()=>{
     $('linkCopy').onclick=async()=>{const url=puzzleUrl(code,daily?dayNum(playDate()):null);api.say(await copyText(url)?'Copied puzzle link.':`Puzzle link: ${url}`)};
     $('pause').onclick=()=>api.setPaused(!paused);
     /* the current puzzle as a printable card (blank, no progress) */
-    api.sheet=()=>{const p=cfg.print();return sheet({title:cfg.title,label:$('label').textContent,...p})};
+    api.sheet=()=>{const p=cfg.print();return sheet({key:cfg.key,title:cfg.title,label:$('label').textContent,...p})};
     $('resume').onclick=()=>api.setPaused(false);
     $('startBtn').onclick=()=>{waiting=false;started=true;$('stage').classList.remove('waiting');$('startVeil').hidden=true};
     document.addEventListener('visibilitychange',()=>{if(document.hidden&&started&&!solved&&!waiting)api.setPaused(true)});

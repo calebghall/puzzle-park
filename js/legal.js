@@ -114,6 +114,12 @@ html.day .pz-dlg footer button.pz-danger{border-color:#c92a2a;color:#a81c1c}
 
   const ACK=`
 <h3>Puzzle inspirations</h3>
+<p>These original puzzles were designed by Caleb G. Hall:</p>
+<ul>
+<li><strong>Squirrel Tricks</strong> — based on trick-taking card-game rules and related to find-the-missing-card Bridge problems and logic-grid puzzles.</li>
+<li><strong>Pollinator Parade</strong> — combines mechanics from Hexagonal Sudoku and Reiner Knizia’s <a href="https://boardgamegeek.com/boardgame/401216/cascadero" target="_blank" rel="noopener noreferrer">Cascadero</a>.</li>
+<li><strong>Lilypad Landing</strong> — a solitaire reimagining of the pen-and-paper game <a href="https://boardgamegeek.com/boardgame/18481/racetrack" target="_blank" rel="noopener noreferrer">Racetrack</a>, set on the Puzzle Park grounds.</li>
+</ul>
 <p>These games draw on the following puzzle mechanics and visual traditions:</p>
 <ul>
 <li><strong>Lanterns</strong> — the Star Battle genre, including <a href="https://krazydad.com/daily/starbattle/" target="_blank" rel="noopener noreferrer">Star Battle puzzles by Jim Bumgardner</a> and <a href="https://www.linkedin.com/games/queens/" target="_blank" rel="noopener noreferrer">Queens from LinkedIn</a>.</li>
@@ -127,13 +133,6 @@ html.day .pz-dlg footer button.pz-danger{border-color:#c92a2a;color:#a81c1c}
 <li><strong>Pond Boats</strong> — a Solitaire Battleship puzzle inspired by <a href="https://krazydad.com/battleships/" target="_blank" rel="noopener noreferrer">Battleships puzzles by Jim Bumgardner</a>.</li>
 </ul>
 
-
-<p>These original puzzles were designed by Caleb G. Hall:</p>
-<ul>
-<li><strong>Squirrel Tricks</strong> — based on trick-taking card-game rules and related to find-the-missing-card Bridge problems and logic-grid puzzles.</li>
-<li><strong>Pollinator Parade</strong> — combines mechanics from Hexagonal Sudoku and Reiner Knizia’s <a href="https://boardgamegeek.com/boardgame/401216/cascadero" target="_blank" rel="noopener noreferrer">Cascadero</a>.</li>
-<li><strong>Lilypad Landing</strong> — a solitaire reimagining of the pen-and-paper game <a href="https://boardgamegeek.com/boardgame/18481/racetrack" target="_blank" rel="noopener noreferrer">Racetrack</a>, set on the Puzzle Park grounds.</li>
-</ul>
 <p>Puzzle Park is a project by Caleb G. Hall. Its implementations, puzzle content, clues, text, artwork and code are original; the mechanics and visual inspirations are credited above. Puzzle Park is an independent project and is not affiliated with, sponsored by, or endorsed by the creators or publishers of the games referenced above.</p>
 
 <h3>Typefaces</h3>

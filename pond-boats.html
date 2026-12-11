@@ -441,7 +441,7 @@ function printIt(){const {n,ships,rowC,colC,reveal}=F,S=PZ.S,o=S;let b='';
       (d===0?`<rect x="${x+1.8}" y="${y}" width="${S-3.6}" height="${S/2}" fill="#000"/>`:d===2?`<rect x="${x+1.8}" y="${cy}" width="${S-3.6}" height="${S/2}" fill="#000"/>`:d===3?`<rect x="${x}" y="${y+1.8}" width="${S/2}" height="${S-3.6}" fill="#000"/>`:`<rect x="${cx}" y="${y+1.8}" width="${S/2}" height="${S-3.6}" fill="#000"/>`)}});
   b+=PZ.prGrid(n,n,null,o,o);
   for(let i=0;i<n;i++){b+=PZ.prText(o+(i+.5)*S,S*.5,colC[i],{sz:4.8,w:800})+PZ.prText(S*.4,o+(i+.5)*S,rowC[i],{sz:4.8,w:800})}
-  const foot='<b>Boats:</b> '+[...ships].sort((a,c)=>c-a).map(L=>`<svg viewBox="0 0 ${L*10} 10" style="height:12px;width:${L*12}px"><rect x="1" y="1" width="${L*10-2}" height="8" rx="4" fill="#000"/></svg>`).join(' ');
+  const foot='<b>Boats:</b> '+[...ships].sort((a,c)=>c-a).map(L=>`<span class="boat-key"><svg viewBox="0 0 ${L*10} 10" style="height:12px;width:${L*12}px"><rect class="pz-boat-shape" x="1" y="1" width="${L*10-2}" height="8" rx="4" fill="#000"/></svg><b>${L}</b></span>`).join(' ');
   return {svg:PZ.prSvg(o+n*S,o+n*S,b),foot,rules:['Hide every boat in the grid, each boat in a straight line across or down. Numbers count boat squares per row and column.','Boats never touch, not even at a corner. Waves are water.','Black pieces show their shape: circle = one-square boat, square = middle, flat side = the boat continues that way. A small square is a boat whose shape is unknown.']}}
 C.begin();
 }

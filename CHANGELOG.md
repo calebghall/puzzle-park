@@ -1,31 +1,26 @@
 # Changelog
 
-## [Unreleased]
+## [0.6.0] - 2026-12-10
 
 ### Added
 - Flower Patch: circled-number clues (a number with no shape or orientation; any rectangle fits). Their share rises with difficulty
   (none on Stroll, about 20% on Walk, 45% on Jog), and four new "Numbers" levels (5×5 to 8×8) use only circled numbers.
   Flower Patch codes and dailies change.
+- Flower Patch puzzles now always include at least one circled-number clue.
 - A "This week" panel on every game page: the weekly level and difficulty plan for Pigeon Plotter, Squirrel Tricks, Pollinator
   Parade and Lilypad Landing, and the fixed daily setting for the other games.
 - Pollinator Parade tier 6 (deep forcing): tries a digit in a two-candidate hex and follows at most two forced moves, which may
   include flower-bed eliminations, looking for a contradiction (including a bed that can no longer be pollinated). Jog only.
+- Reworked printing: choose a daily date or puzzle code, select one or four cards per Letter page, two per landscape Letter page, or four 3 × 4.25 in mini cards. Rules are optional and default off; toner-saver styling is available.
+- Squirrel Tricks printouts now include a remaining-card bank, excluding starter cards and including Buck or Doe when used.
 
 ### Changed
-- Pollinator Parade is promoted to the main Puzzle Park hub and print menu. The hub and
-  next-puzzle flow now run Pollinator Parade, Squirrel Tricks, Lanterns, then the remaining games.
-- Pollinator Parade notes: a note is no longer refused when a cell on its line already holds that digit (the refusal revealed
-  the answer). Such a note stays visible until a digit is placed on a cell of its line; the automatic hiding of notes when a digit
-  is placed on the line, and their return when it is cleared, are unchanged. Undo and redo cover the new state.
 - Pollinator Parade dailies are now built against the per-puzzle difficulty plan, with a difficulty for each weekday (Sun..Sat:
   Walk, Walk, Jog, Stroll, Jog, Stroll, Walk) that mirrors Pigeon Plotter's, so a hard day here is an easy day there and the reverse.
   Before, a daily took the first valid puzzle: 39% of the year's dailies had no flower-bed reasoning at all.
-- Pollinator Parade: flower-bed goals now rotate. Each bed draws its goal from a pool (trail length, exact length, trail sum, a
-  trail running across 4+ digits, on the Meadow only a trail linking to two other beds or to the bed across the board, and two
-  new ones about the six hexes around the bed: exactly k odd digits, or adding up to S), so no colour is tied to a goal. The
-  single-digit, two-digit and plain "links to another bed" goals are gone. A puzzle is never built with a bed already
-  pollinated by its starting numbers, and at least two beds (three on a Meadow Walk) must matter to a hint. Every Pollinator
-  Parade code and daily changes.
+- Pollinator Parade is promoted to the main Puzzle Park hub and print menu; the hub and next-puzzle flow now put it before Squirrel Tricks and Lanterns.
+- Pollinator Parade notes can be added even when a line already contains that digit; they remain visible until a digit is placed on that line, and undo/redo preserves them.
+- Pollinator Parade flower-bed goals now rotate from a varied pool. Starting numbers cannot already meet a bed goal, and multiple beds must matter to hints. Codes and dailies change.
 - Pollinator Parade: the "Hide invalid digits" toggle and the "N×" placement counts under the number buttons are gone, and a line
   conflict is no longer marked in red while playing. Red marks (line conflicts and digits that do not match the answer) now
   appear only after Check, count as a check that found mistakes, and clear on the next change to the board.
@@ -39,6 +34,8 @@
   side-card bed icons are larger.
 - Pollinator Parade difficulty is now set per puzzle from its hint walk (`PLAN`): Stroll needs a little flower-bed reasoning,
   Walk more, Jog at least one tier 5-6 hint; every difficulty also needs tier 2-3 hints. Every Pollinator Parade code and daily changes.
+- Pollinator Parade printouts now size the board to its actual hex bounds so edge hexes are not clipped, and arrange bed clues for easier reading.
+- Improved printable card legends and layout, including labeled boat lengths for Pond Boats and a Puzzle Park source link.
 
 ## [0.5.0] - 2026-12-08
 

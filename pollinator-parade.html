@@ -1689,14 +1689,20 @@ function printIt() {
   const hexR = G.r === 2 ? 8.2 : 6.2;
   const ox = 34, oy = 34;
   let b = '';
+  const bounds = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity };
 
   G.grid.cells.forEach(c => {
     const cx = ox + hexR * SQRT3 * (c.q + c.r / 2);
     const cy = oy + hexR * 1.5 * c.r;
+    const radius = hexR - 0.4;
+    bounds.minX = Math.min(bounds.minX, cx - radius - 1);
+    bounds.minY = Math.min(bounds.minY, cy - radius - 1);
+    bounds.maxX = Math.max(bounds.maxX, cx + radius + 1);
+    bounds.maxY = Math.max(bounds.maxY, cy + radius + 1);
     const isBed = G.bedByCell.has(c.id);
     const isGiven = G.givens.has(c.id);
 
-    b += `<polygon points="${hexPoints(cx, cy, hexR - 0.4)}" fill="${isBed ? '#333' : isGiven ? '#e6e6e6' : '#fff'}" stroke="#000" stroke-width=".45"/>`;
+    b += `<polygon points="${hexPoints(cx, cy, radius)}" fill="${isBed ? '#333' : isGiven ? '#e6e6e6' : '#fff'}" stroke="#000" stroke-width=".45"/>`;
 
     if (isBed) {
       const code = G.bedByCell.get(c.id);
@@ -1706,9 +1712,12 @@ function printIt() {
     }
   });
 
-  const bedFoot = G.bedRules.map(r => `<b>Bed ${r.code}:</b> ${r.desc.replace(/<[^>]*>/g, '')}`).join(' · ');
+  const bedFoot = G.bedRules.map(r => `<span class="bed-clue"><b>Bed ${r.code}:</b> ${r.desc.replace(/<[^>]*>/g, '')}</span>`).join('');
+  const width = bounds.maxX - bounds.minX;
+  const height = bounds.maxY - bounds.minY;
+  const art = `<g transform="translate(${-bounds.minX + 1.5} ${-bounds.minY + 1.5})">${b}</g>`;
   return {
-    svg: PZ.prSvg(68, 68, b),
+    svg: PZ.prSvg(width, height, art),
     foot: bedFoot,
     rules: [
       `Fill open hexes with numbers 1 to ${G.maxD}. Numbers cannot repeat along any straight line in all three directions (—, \\, /).`,

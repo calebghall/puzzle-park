@@ -430,8 +430,24 @@ document.addEventListener('keydown',e=>{
 function printIt(){
   const D=P.D,n=P.n,{starters,rowWinners,rowWinRank,rowWinSuit,colSuits,colTricks}=P.clues,S=PZ.S,ox=S,oy=S*1.1,cw=S*3.4;
   let b='';
-  const prPath=(cx,cy,sz,d)=>`<g transform="translate(${cx-sz/2} ${cy-sz/2}) scale(${sz/100})"><path d="${d}" fill="#000"/></g>`;
+  const prPath=(cx,cy,sz,d)=>`<g transform="translate(${cx-sz/2} ${cy-sz/2}) scale(${sz/100})"><path class="pz-symbol" d="${d}" fill="#000"/></g>`;
   const prSuit=(cx,cy,sz,s)=>prPath(cx,cy,sz,SUIT_PATHS[s]);
+  const bankSuit=s=>OPT.std?SUITS[s]:`<svg viewBox="0 0 100 100" aria-hidden="true"><path class="pz-symbol" d="${SUIT_PATHS[s]}" fill="#000"/></svg>`;
+  const bankCard=(label,s)=>`<span class="sq-print-bank-card">${label}${s==null?'':bankSuit(s)}</span>`;
+  const placed=new Set(starters.values());
+  const bankRows=[0,1,3,2].map(s=>{
+    const cards=[];
+    for(let rk=0;rk<D.R;rk++){
+      const id=s*D.R+rk;
+      if(id!==D.doe&&!placed.has(id))cards.push(bankCard(D.ranks[rk],s));
+    }
+    if(s===0){
+      if(D.joker>=0&&!placed.has(D.joker))cards.push(bankCard('Buck'));
+      if(D.doe>=0&&!placed.has(D.doe))cards.push(bankCard('Doe'));
+    }
+    return `<div class="sq-print-bank-row"><span class="sq-print-bank-suit">${bankSuit(s)}</span><span class="sq-print-bank-cards">${cards.join('')||'—'}</span></div>`;
+  }).join('');
+  const cardBank=`<div class="sq-print-bank"><b class="sq-print-bank-title">Remaining cards · cross off as placed</b>${bankRows}</div>`;
   const lead=[0,...rowWinners.slice(0,-1).map(w=>w==null?-1:w)];
   for(let c=0;c<n;c++)b+=PZ.prText(ox+(c+.5)*S,oy*.5,PLAYERS[c],{sz:4.4,w:800});
   b+=PZ.prText(ox+n*S+cw/2,oy*.5,'Clue',{sz:3.6,w:700});
@@ -479,14 +495,15 @@ function printIt(){
       else b+=PZ.prText(cx,cy,ln.t,{sz:2.9,w:700});
     });
   }
-  const tInline=OPT.std?'♠':`<svg viewBox="0 0 100 100" style="height:12px;width:12px;vertical-align:-2px"><path d="${SUIT_PATHS[0]}" fill="#000"/></svg>`;
-  const bInline=`<svg viewBox="0 0 100 100" style="height:13px;width:13px;vertical-align:-2px"><path d="${BUCK_PATH}" fill="#000"/></svg>`;
+  const tInline=OPT.std?'♠':`<svg viewBox="0 0 100 100" style="height:12px;width:12px;vertical-align:-2px"><path class="pz-symbol" d="${SUIT_PATHS[0]}" fill="#000"/></svg>`;
+  const bInline=`<svg viewBox="0 0 100 100" style="height:13px;width:13px;vertical-align:-2px"><path class="pz-symbol" d="${BUCK_PATH}" fill="#000"/></svg>`;
   const trumpLabel=OPT.std?'♠':SUIT_NAMES[0],jLabel=OPT.std?'Jkr+':`${bInline} Buck`;
-  const rules=['Columns are players and rows are tricks, played top to bottom. Every card appears once. Write the card played in each empty square; grey squares are given.',
-    'Player A leads trick 1, then each trick’s winner leads the next (L marks a known lead). A player holding the led suit must follow it; only a player with none left may play anything else.',
-    `${trumpLabel} is trump and beats every other suit; otherwise the highest card of the led suit wins${n===5?`, and ${jLabel} is the highest trump (it counts as a ${trumpLabel})`:''}. Void = suits missing from that hand, 2 ${trumpLabel} = cards of that suit held, Won = tricks won.`,
-    ...(D.doe>=0?['The Doe has no suit and never wins. Any player may play it on any trick, even holding the led suit, so it shows no void. If it is led, the next player sets the led suit and plays freely. It is not counted in Void or suit counts.']:[])];
-  return {svg:PZ.prSvg(ox+n*S+cw,oy+n*S+22,b),foot:`<b>Ranks, high to low:</b> ${D.ranks.slice().reverse().join(' ')} · <b>Trump:</b> ${tInline}${OPT.std?'':' '+SUIT_NAMES[0]}${n===5?(OPT.std?' · <b>Jkr+</b> = high joker':` · ${bInline} <b>Buck</b> = highest ${tInline}`):''}${D.doe>=0?(OPT.std?' · <b>Jkr−</b> = Doe':` · <b>Doe</b> = no suit, never wins`):''}`,rules};
+  const rules=['Each card appears once. Rows are tricks, top to bottom; columns are players. Grey squares are given.',
+    'Andy leads T1; each trick’s winner leads the next. Follow the led suit if able.',
+    `${trumpLabel} is trump; otherwise the highest led-suit card wins${n===5?`. ${jLabel} is highest trump and counts as ${trumpLabel}`:''}.`,
+    `Void = suit missing; 2 ${trumpLabel} = count held; Won = tricks won. Cross off cards as you place them.`,
+    ...(D.doe>=0?['Doe has no suit and never wins. Play it at any time, even while holding the led suit, without proving a void; if led, the next player chooses suit and plays freely.']:[])];
+  return {svg:PZ.prSvg(ox+n*S+cw,oy+n*S+22,b),foot:`<b>Ranks, high to low:</b> ${D.ranks.slice().reverse().join(' ')} · <b>Trump:</b> ${tInline}${OPT.std?'':' '+SUIT_NAMES[0]}${n===5?(OPT.std?' · <b>Jkr+</b> = high joker':` · ${bInline} <b>Buck</b> = highest ${tInline}`):''}${D.doe>=0?(OPT.std?' · <b>Jkr−</b> = Doe':` · <span class="sq-doe-note"><b>Doe</b> <span>= no suit, never wins</span></span>`):''}${cardBank}`,rules};
 }
 C.begin();
 }

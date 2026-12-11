@@ -24,6 +24,7 @@ Ten daily logic puzzles in plain HTML, CSS and JavaScript. There is no build ste
 - **Daily puzzle:** the same for everyone each day. Earlier days open with `?date=YYYY-MM-DD` (or `?d=YYYYMMDD`); future dates are ignored.
 - **New puzzles:** pick a size and a difficulty (Stroll, Walk or Jog).
 - **Puzzle codes:** each puzzle has a code such as `WATER-2W-K3QF7X` that rebuilds it exactly. Open one with `?code=CODE` (or `?p=CODE`) or the code box.
+- **Printing:** print daily puzzles for a chosen date or paste one puzzle code to print that puzzle alone. Choose one or four cards per Letter page, two per landscape Letter page, or four 3 × 4.25 in mini cards. Rules can be included or omitted; toner-saver styling is optional.
 - **Hints:** each hint shows the next logical step. Hints add to the hint count, not the time.
 - **Installable and offline:** a web app manifest and service worker let the site be installed and played without a connection.
 - **Saving:** progress and stats are stored in the browser (localStorage). Pigeon Plotter's daily, the slowest to build, is built once in a background worker and saved, along with tomorrow's, so it opens at once.
