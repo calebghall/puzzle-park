@@ -55,6 +55,7 @@ html:not(.day){--jc:#2a2350;--jc-edge:#3a3166;--jtw:#a8403e;--jdw:#8e4a63;--jtl:
 .jwords{margin:0;font-size:13px;color:var(--mute)}
 .jwords b{color:var(--ink)}
 .t u.bd{position:absolute;right:3%;top:3%;text-decoration:none;font:800 clamp(6px,calc(var(--u,6.67cqw)*.24),11px)/1 Figtree,sans-serif;background:#1d1a33;color:#fff;border-radius:999px;padding:.14em .38em;z-index:4;pointer-events:none;font-variant-numeric:tabular-nums;box-shadow:0 0 0 1px #fff8}
+.t u.bd.off{background:transparent;color:var(--jt-live-ink);box-shadow:0 0 0 1.5px #1d1a33;background:#fff9}
 .t u.bd.b2{top:auto;right:auto;left:3%;bottom:3%}
 html.day .t u.bd{background:#3a2a8a}
 .jlive{margin:0;font-size:14px;color:var(--ink);font-variant-numeric:tabular-nums}
@@ -102,7 +103,7 @@ const C=PZ.boot({
     'A bonus square counts only under a tile that came from the rack or moved from another square. A tile left where it began switches its bonus square off. Letter bonuses apply first, then word bonuses. A blank scores 0.',
     'Bronze and Silver are measured against a solver that improves the board line by line. Gold and Master are measured against a second solver that tears the whole board down and rebuilds it, so they ask for a bold full remeld. Press Submit once you reach a medal.',
     'Pin freezes board tiles so you can experiment elsewhere. Blank tiles take any letter: select one and choose its letter.',
-    'Live score (optional, remembered) shows a badge on the last tile of every word that scores, and a running tentative score. Tiles cut off from the main group are not counted; their letter values are listed separately.'
+    'Live score (optional, remembered) shows a badge on the last tile of every word that scores, and a running tentative score. Tiles cut off from the main group are not counted; their letter values are listed separately (their words still get a lighter badge).'
   ],
   buttons:[['clear','Reset'],['hint','Hint'],['submit','Submit'],['pin','Pin tiles'],['live','Live score']],
   keys:'<kbd>←↑↓→</kbd> move · <kbd>Enter</kbd> pick up or put down · <kbd>1</kbd>–<kbd>7</kbd> pick a rack tile · <kbd>⌫</kbd> back to rack · <kbd>P</kbd> pin · <kbd>A</kbd>–<kbd>Z</kbd> set a blank',
@@ -238,7 +239,7 @@ function render(){
     let main=groups.find(g=>g.includes(J.CENTER));if(!main)main=groups.slice().sort((a,b)=>b.length-a.length)[0];
     const cut=new Set();for(const g of groups)if(g!==main)for(const i of g)cut.add(i);
     let total=0,discVal=0;
-    if(act&&main){for(const w of J.score(P.cells,c,7,played).words){if(!J.isWord(w.word)||w.cells.some(i=>cut.has(i)))continue;total+=w.pts;const e=w.cells[w.cells.length-1];(bd.get(e)||bd.set(e,[]).get(e)).push(w.pts)}}
+    if(act&&main){for(const w of J.score(P.cells,c,7,played).words){if(!J.isWord(w.word))continue;const off=w.cells.some(i=>cut.has(i));if(!off)total+=w.pts;const e=w.cells[w.cells.length-1];(bd.get(e)||bd.set(e,[]).get(e)).push({v:w.pts,off})}}
     for(const i of cut)discVal+=c[i].blank?0:J.VAL[c[i].ch];
     LV={total,cut:cut.size,discVal,act};
   }
@@ -248,7 +249,7 @@ function render(){
     let inner='';
     if(t){
       const live=t.from!==i,cls=['t',live?'live':'',t.blank?'blank':'',t.blank&&t.ch==='?'?'unset':'',sel===ti?'sel':'',bad.has(i)?'bad':'',dis.has(i)?'dis':'',t.pin?'pin':''].join(' ');
-      inner=`<b class="${cls}" data-i="${ti}" role="img" aria-label="${t.ch==='?'?'blank':t.ch.toUpperCase()}${live?', live':', unmoved'}${t.pin?', pinned':''}">${t.ch==='?'?'':t.ch.toUpperCase()}<sub>${val(t)||''}</sub>${pm?`<i class="${live?'on':'off'}">${pm}</i>`:''}${(bd.get(i)||[]).map((v,k)=>`<u class="bd${k?' b2':''}">${v}</u>`).join('')}</b>`;
+      inner=`<b class="${cls}" data-i="${ti}" role="img" aria-label="${t.ch==='?'?'blank':t.ch.toUpperCase()}${live?', live':', unmoved'}${t.pin?', pinned':''}">${t.ch==='?'?'':t.ch.toUpperCase()}<sub>${val(t)||''}</sub>${pm?`<i class="${live?'on':'off'}">${pm}</i>`:''}${(bd.get(i)||[]).map((x,k)=>`<u class="bd${k?' b2':''}${x.off?' off':''}">${x.v}</u>`).join('')}</b>`;
     }else if(i===J.CENTER)inner='★';
     else inner=pm;
     h+=`<div class="c ${pm.toLowerCase()} ${i===cur?'cur':''}" data-c="${i}">${inner}</div>`;
