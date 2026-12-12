@@ -8,7 +8,7 @@
   const REPO='calebghall/puzzle-park';
   const SRC=REPO?`<a href="https://github.com/${REPO}" target="_blank" rel="noopener noreferrer">github.com/${REPO}</a>`:'';
   /* every localStorage key the site writes: one per game, plus shared settings */
-  const KEYS=['lanterns','path','flower-patch','acorn-stash','word-garden','number-playground','water-works','pigeon-plotter','pigeon-plotter-opts','pigeon-plotter-daily','pond-boats','squirrel-tricks','squirrel-tricks-opts','squirrel-tricks-daily','pollinator-parade','pollinator-parade-guides','jumble-gym','pz-fold','pz-diff','pp-theme'];
+  const KEYS=['lanterns','path','flower-patch','acorn-stash','word-garden','number-playground','water-works','pigeon-plotter','pigeon-plotter-opts','pigeon-plotter-daily','pond-boats','squirrel-tricks','squirrel-tricks-opts','squirrel-tricks-daily','pollinator-parade','pollinator-parade-guides','jumble-gym','jumble-gym-opts','pz-fold','pz-diff','pp-theme'];
 
   const css=`
 .pz-legal{max-width:1040px;margin:0 auto;padding:8px max(5vw,16px) 40px;display:flex;flex-wrap:wrap;gap:4px 18px;font:14px/1.5 Figtree,system-ui,sans-serif}
@@ -145,7 +145,7 @@ html.day .pz-dlg footer button.pz-danger{border-color:#c92a2a;color:#a81c1c}
 <p>Both are served by Google Fonts and used unaltered.</p>
 
 <h3>Word list</h3>
-<p>Word Garden checks each garden against a list of common English words, so that it avoids gardens hiding look-alike words. The list is SCOWL (Spell Checker Oriented Word Lists) by Kevin Atkinson and contributors, size 60, US spelling, used under its permissive license: <a href="http://wordlist.aspell.net/" target="_blank" rel="noopener noreferrer">wordlist.aspell.net</a>. The words in the games themselves were chosen for this project. Jumble Gym checks every word against the same SCOWL list (3 to 8 letters, abbreviations removed) plus the standard two-letter Scrabble words.</p>
+<p>Word Garden checks each garden against a list of common English words, so that it avoids gardens hiding look-alike words. The list is SCOWL (Spell Checker Oriented Word Lists) by Kevin Atkinson and contributors, size 60, US spelling, used under its permissive license: <a href="http://wordlist.aspell.net/" target="_blank" rel="noopener noreferrer">wordlist.aspell.net</a>. The words in the games themselves were chosen for this project. Jumble Gym checks every word against ENABLE (Enhanced North American Benchmark Lexicon, public domain; 3 to 8 letters) plus the standard two-letter Scrabble words, and builds its starting boards only from the ENABLE words that are also in the SCOWL list.</p>
 
 <h3>Artwork</h3>
 <p>The lanterns, acorns, flowers, pigeons, boats, pipes and board drawings are inline graphics made for this project.</p>

@@ -3,16 +3,18 @@ global.window = global;
 const assert = require('assert');
 require('../js/jumble-dict.js');
 const J = require('../js/jumble-core.js');
-J.init(window.JG_DICT);
+J.init(window.JG_DICT, window.JG_DICT_X);
 const quick = process.argv.includes('--quick');
 const rng = seed => { let s = Math.abs(Math.floor(seed)) % 2147483647; if (s <= 0) s += 2147483646; return () => (s = s * 16807 % 2147483647) / 2147483647; };
 const sd = k => ((k * 2654435761) % 33554432) + 1000003;
 let n = 0; const ok = (c, m) => { assert(c, m); n++; };
 
-/* bag and board constants */
+/* bag and board constants (the 15x15 layout is still supported; the hand-built examples below use it) */
+J.setBoard(15);
 ok(Object.values(J.DIST).reduce((a, b) => a + b, 0) === 100, 'bag has 100 tiles');
 ok(J.TWO_LIST.length >= 100 && new Set(J.TWO_LIST).size === J.TWO_LIST.length, '2-letter list');
 ok(J.PREMIUM.length === 8 + 17, 'TW + DW squares');
+J.setBoard(9); ok(J.NN === 81 && J.CENTER === 40, 'default board is 9x9'); J.setBoard(15);
 ok(J.MUL[112][1] === 2 && J.MUL[0][1] === 3 && J.MUL[1 * 15 + 5][0] === 3 && J.MUL[3][0] === 2, 'multiplier map');
 ok(J.isWord('qi') && J.isWord('za') && !J.isWord('zz') && J.isWord('house') && !J.isWord('xqzv'), 'lexicon');
 
@@ -29,8 +31,8 @@ ok(J.score(new Array(225).fill(null), fresh, 7, 3).total === 10, 'CAT with live 
 /* blank scores 0 */
 const bl = new Array(225).fill(null); bl[7 * 15 + 6] = T('c', -1); bl[7 * 15 + 7] = T('a', -1, true); bl[7 * 15 + 8] = T('t', -1);
 ok(J.score(new Array(225).fill(null), bl, 7, 3).total === (3 + 0 + 1) * 2, 'blank is 0 points');
-/* bingo */
-ok(!J.score(new Array(225).fill(null), fresh, 7, 3).bingo && J.score(new Array(225).fill(null), fresh, 7, 7).total === 60, 'bingo adds 50 only when all 7 are played');
+/* no bingo bonus: playing all seven tiles adds nothing extra */
+ok(J.score(new Array(225).fill(null), fresh, 7, 7).total === J.score(new Array(225).fill(null), fresh, 7, 3).total, 'no bingo bonus');
 ok(J.score(start, start, 7, 0).total === 0, 'unchanged words score 0');
 /* validator */
 const bad = row7('hix', true); ok(!J.validate(bad).ok && J.validate(bad).bad.length === 1, 'invalid word found');
@@ -38,7 +40,7 @@ const off = row7('hi', true); off[0] = T('a', 0); off[1] = T('a', 1);
 ok(J.validate(off).disc.length === 2, 'disconnected tiles found');
 const nocenter = new Array(225).fill(null); nocenter[0] = T('a', 0); nocenter[1] = T('h', 1);
 ok(J.validate(nocenter).centerEmpty, 'centre must be covered');
-ok(J.medalFor(54, 90) === 'Bronze' && J.medalFor(53, 90) === null && J.medalFor(90, 90) === 'Master' && J.medalFor(81, 90) === 'Gold', 'medals');
+ok(J.medalFor(54, 90) === 'Bronze' && J.medalFor(53, 90) === null && J.medalFor(90, 90) === 'Master' && J.medalFor(81, 90) === 'Gold' && J.medalFor(135, 90, 200) === 'Silver' && J.medalFor(180, 90, 200) === 'Gold', 'medals');
 
 /* every board size: square, symmetric bonus layout, centre is a double word, 3 or 4 triple words per side group */
 for (const n of [9, 11, 15]) {
@@ -68,6 +70,16 @@ for (let lv = 0; lv < J.LEVELS.length; lv++) {
     for (const ch in used) ok(used[ch] <= J.DIST[ch], 'never more than the bag holds of ' + ch);
     ok(!p.cells.some(t => t && t.blank), 'no blanks on the starting board');
     const s = J.solve(p.cells, p.rack), fv = J.validate(s.cells);
+    if (k < 4) {
+      const rb = J.rebuild(p.cells, p.rack);
+      if (rb) {
+        ok(J.validate(rb.cells).ok, 'rebuilt board is legal');
+        ok(rb.cells.filter(Boolean).length === tiles + rb.used, 'rebuild keeps every board tile');
+        ok(J.score(p.cells, rb.cells, 7, rb.used).total === rb.best, 'rebuild score equals the real scorer');
+      }
+      const an = J.analyze(p.cells, p.rack), th = J.thresholds(an.best, an.high);
+      ok(an.high >= an.best && th.every((x, i) => !i || x.at > th[i - 1].at), 'medal thresholds rise');
+    }
     ok(fv.ok, 'solver result is a legal board');
     const played = s.cells.filter(t => t && t.from === -1).length;
     ok(played === s.used, 'rack tiles played match');
@@ -83,5 +95,11 @@ for (let lv = 0; lv < J.LEVELS.length; lv++) {
     }
   }
   console.log(lvl.name.padEnd(11), 'Stroll/Walk/Jog', diffs.join('/'));
+}
+{ /* lexicon tiers */
+  ok(J.isWord('zax') && J.isWord('qi') && J.isWord('za') && J.isWord('cwm'), 'ENABLE and two-letter words accepted');
+  ok(!J.isWord('zzz') && !J.isWord('qzx'), 'non-words rejected');
+  const common = new Set(window.JG_DICT.split(' ')), extra = window.JG_DICT_X.split(' ');
+  ok(extra.length > 30000 && extra.every(w => J.isWord(w) && !common.has(w)), 'extra tier is valid and disjoint from the common tier');
 }
 console.log('jumble-core: ' + n + ' checks passed');

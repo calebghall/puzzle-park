@@ -16,9 +16,9 @@
 :root{--jc:#efe8d6;--jc-edge:#d2c7ac;--jtw:#d9544f;--jdw:#e8909a;--jtl:#3f78e0;--jdl:#8fc0ea;--jt-dead:#d8cfb6;--jt-dead-ink:#3a3320;--jt-live:#ffc35a;--jt-live-ink:#2a1b05;--jbad:#ff5d5d}
 html:not(.day){--jc:#2a2350;--jc-edge:#3a3166;--jtw:#a8403e;--jdw:#8e4a63;--jtl:#34569c;--jdl:#3f6f94;--jt-dead:#8c8466;--jt-dead-ink:#14110a}
 .jboard{container-type:inline-size;padding:0}
-#jg{display:grid;grid-template-columns:repeat(var(--n,15),1fr);width:100%;height:100%;outline:none}
+#jg{display:grid;grid-template-columns:repeat(var(--n,15),minmax(0,1fr));grid-template-rows:repeat(var(--n,15),minmax(0,1fr));grid-auto-rows:minmax(0,1fr);width:100%;height:100%;aspect-ratio:1;outline:none}
 #jg:focus-visible{box-shadow:inset 0 0 0 3px var(--accent)}
-.c{position:relative;background:var(--jc);border:1px solid var(--jc-edge);display:grid;place-items:center;font:700 clamp(6px,calc(var(--u,6.67cqw)*.285),11px)/1 Figtree,sans-serif;color:#fff;min-width:0;overflow:visible}
+.c{position:relative;background:var(--jc);border:1px solid var(--jc-edge);display:grid;place-items:center;font:700 clamp(6px,calc(var(--u,6.67cqw)*.285),11px)/1 Figtree,sans-serif;color:#fff;min-width:0;min-height:0;box-sizing:border-box;overflow:visible}
 .c.tw{background:var(--jtw)}.c.dw{background:var(--jdw)}.c.tl{background:var(--jtl)}.c.dl{background:var(--jdl);color:#10243a}
 .c.cur{box-shadow:inset 0 0 0 2px var(--accent);z-index:1}
 .c.ok-drop{box-shadow:inset 0 0 0 2px var(--accent)}
@@ -45,6 +45,7 @@ html:not(.day){--jc:#2a2350;--jc-edge:#3a3166;--jtw:#a8403e;--jdw:#8e4a63;--jtl:
 .jhud{margin-top:12px;background:var(--bg2);border:1px solid var(--edge);border-radius:12px;padding:10px 12px;display:grid;gap:8px}
 .jtop{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .jscore{font:800 28px/1 Figtree,sans-serif;font-variant-numeric:tabular-nums;color:var(--accent)}
+.jscore.tent{opacity:.65}
 .jscore small{font:600 13px Figtree,sans-serif;color:var(--mute);margin-left:6px}
 .jmed{display:flex;gap:6px;flex-wrap:wrap}
 .jmed span{font:700 12.5px/1 Figtree,sans-serif;border:1.5px solid var(--edge2);border-radius:999px;padding:5px 9px;color:var(--mute);font-variant-numeric:tabular-nums}
@@ -53,6 +54,12 @@ html:not(.day){--jc:#2a2350;--jc-edge:#3a3166;--jtw:#a8403e;--jdw:#8e4a63;--jtl:
 .jmsg.bad{color:var(--jbad)}
 .jwords{margin:0;font-size:13px;color:var(--mute)}
 .jwords b{color:var(--ink)}
+.t u.bd{position:absolute;right:3%;top:3%;text-decoration:none;font:800 clamp(6px,calc(var(--u,6.67cqw)*.24),11px)/1 Figtree,sans-serif;background:#1d1a33;color:#fff;border-radius:999px;padding:.14em .38em;z-index:4;pointer-events:none;font-variant-numeric:tabular-nums;box-shadow:0 0 0 1px #fff8}
+.t u.bd.b2{top:auto;right:auto;left:3%;bottom:3%}
+html.day .t u.bd{background:#3a2a8a}
+.jlive{margin:0;font-size:14px;color:var(--ink);font-variant-numeric:tabular-nums}
+.jlive b{color:var(--accent)}.jlive .off{color:var(--jbad)}
+#live[aria-pressed=true]{background:var(--amber);color:#2a1b05;border-color:var(--amber)}
 .jkey{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--mute)}
 .jkey i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:5px}
 #pin[aria-pressed=true]{background:var(--amber);color:#2a1b05;border-color:var(--amber)}
@@ -66,10 +73,11 @@ html:not(.day){--jc:#2a2350;--jc-edge:#3a3166;--jtw:#a8403e;--jdw:#8e4a63;--jtl:
 <script>
 {
 const J=JumbleCore,$=PZ.$;
-J.init(window.JG_DICT);
+J.init(window.JG_DICT, window.JG_DICT_X);
 /* state: T = every tile (board start tiles then rack tiles). pos = square (0..224) or -1 in the rack; slot = rack slot (home slot once placed);
    from = square it started on, or -1 for a rack tile; pin = frozen by the player. */
-let P=null,T=[],sel=null,hist=[],redo=[],cur=0,pinMode=false,dg=null,ghost=null,V=null,S=null;
+let LIVE=false,LV=null;try{LIVE=localStorage.getItem('jumble-gym-opts')==='live'}catch(e){}
+let P=null,T=[],sel=null,hist=[],redo=[],cur=0,pinMode=false,dg=null,ghost=null,V=null,S=null,TS=null;
 const WEEK=[1,0,1,0,2,0,1];/* Sun..Sat: Mid, Early, Mid, Early, Late, Early, Mid */
 const premium=i=>{const m=J.MUL[i];return i===J.CENTER?'DW':m[1]===3?'TW':m[1]===2?'DW':m[0]===3?'TL':m[0]===2?'DL':''};
 const STAGE='<div class="board jboard" id="jb" role="application" aria-label="Jumble Gym board"><div id="jg" tabindex="0" aria-label="Board. Arrow keys move, Enter picks up or puts down."></div></div>';
@@ -78,6 +86,7 @@ const BELOW=`<div class="jrack" id="jr" aria-label="Your rack"></div>
 <div class="jhud">
   <div class="jtop"><div class="jscore" id="jscore">–<small id="jscoreNote"></small></div><div class="jmed" id="jmed"></div></div>
   <p class="jmsg" id="jmsg"></p>
+  <p class="jlive" id="jlive" hidden></p>
   <p class="jwords" id="jwords"></p>
   <div class="jkey"><span><i style="background:var(--jt-live)"></i>Live tile: from the rack or moved, so its bonus square counts</span><span><i style="background:var(--jt-dead)"></i>Unmoved tile: its bonus square is off</span></div>
 </div>`;
@@ -86,15 +95,16 @@ const C=PZ.boot({
   sub:'Scrabble scoring with Rummikub freedom: break up the board, rebuild it with your rack, and score as high as you can.',
   stage:STAGE,below:BELOW,
   rules:[
-    'The board is a finished Scrabble position (15×15, or the smaller Quick 9×9 and Travel 11×11 boards with scaled bonus squares) and the rack holds seven tiles. Drag tiles (or tap a tile, then a square) to rebuild the board however you like.',
+    'The board is a finished Scrabble position on a small 9×9 board, and the rack holds seven tiles. Drag tiles (or tap a tile, then a square) to rebuild the board however you like.',
     'Any tile on the board can be picked up and moved. No tile that began on the board may leave it, but rack tiles can go back to the rack. Drop a tile on another to swap them.',
     'When you finish, the centre star must be covered, every tile joined in one group, and every run of two or more letters (across and down) a word. Words use the dictionary of 2 to 8 letter words.',
     'Only new or changed words score. A word with the same letters on the same squares as at the start scores nothing.',
     'A bonus square counts only under a tile that came from the rack or moved from another square. A tile left where it began switches its bonus square off. Letter bonuses apply first, then word bonuses. A blank scores 0.',
-    'Playing all seven rack tiles earns 50 extra points. The daily is always a full-size board; the small boards are in New puzzle. Reach Bronze, Silver, Gold or Master (the best score found by the solver) and press Submit.',
-    'Pin freezes board tiles so you can experiment elsewhere. Blank tiles take any letter: select one and choose its letter.'
+    'Bronze and Silver are measured against a solver that improves the board line by line. Gold and Master are measured against a second solver that tears the whole board down and rebuilds it, so they ask for a bold full remeld. Press Submit once you reach a medal.',
+    'Pin freezes board tiles so you can experiment elsewhere. Blank tiles take any letter: select one and choose its letter.',
+    'Live score (optional, remembered) shows a badge on the last tile of every word that scores, and a running tentative score. Tiles cut off from the main group are not counted; their letter values are listed separately.'
   ],
-  buttons:[['clear','Reset'],['hint','Hint'],['submit','Submit'],['pin','Pin tiles']],
+  buttons:[['clear','Reset'],['hint','Hint'],['submit','Submit'],['pin','Pin tiles'],['live','Live score']],
   keys:'<kbd>←↑↓→</kbd> move · <kbd>Enter</kbd> pick up or put down · <kbd>1</kbd>–<kbd>7</kbd> pick a rack tile · <kbd>⌫</kbd> back to rack · <kbd>P</kbd> pin · <kbd>A</kbd>–<kbd>Z</kbd> set a blank',
   levels:J.LEVELS,
   daily:()=>WEEK[PZ.playDate().getDay()],
@@ -108,7 +118,7 @@ const C=PZ.boot({
 });
 
 function load(p){
-  P=p;if(!p.par)p.par=J.solve(p.cells,p.rack)||{best:1,steps:[]};
+  P=p;if(!p.par)p.par=J.analyze(p.cells,p.rack);
   T=[];p.cells.forEach((t,i)=>{if(t)T.push({ch:t.ch,blank:false,from:i,pos:i,slot:-1,pin:0})});
   p.rack.forEach((t,j)=>T.push({ch:t.ch,blank:t.blank,from:-1,pos:-1,slot:j,home:j,pin:0}));
   J.setBoard(p.n||15);hist=[];redo=[];sel=null;cur=J.CENTER;pinMode=false;
@@ -218,14 +228,27 @@ function render(){
   const o=occ(),c=cellsNow();V=J.validate(c);
   const played=T.filter(t=>t.from===-1&&t.pos>=0).length,act=J.changed(P.cells,c,played);
   S=V.ok&&act?J.score(P.cells,c,7,played):null;
+  TS=null;if(act&&!V.ok&&V.count>0){const q=J.score(P.cells,c,7,played),w=q.words.filter(x=>J.isWord(x.word));TS={total:w.reduce((a,x)=>a+x.pts,0),words:w}}
   const bad=new Set([...V.badCells,...V.unassigned,...V.lone]),dis=new Set(V.disc);
+  LV=null;const bd=new Map();
+  if(LIVE){
+    /* main group = the one holding the centre star, else the largest; every other tile is cut off */
+    const seen=new Uint8Array(J.NN),groups=[];
+    for(let i=0;i<J.NN;i++)if(c[i]&&!seen[i]){const g=[],q=[i];seen[i]=1;while(q.length){const a=q.pop();g.push(a);for(const b of J.NBR[a])if(c[b]&&!seen[b]){seen[b]=1;q.push(b)}}groups.push(g)}
+    let main=groups.find(g=>g.includes(J.CENTER));if(!main)main=groups.slice().sort((a,b)=>b.length-a.length)[0];
+    const cut=new Set();for(const g of groups)if(g!==main)for(const i of g)cut.add(i);
+    let total=0,discVal=0;
+    if(act&&main){for(const w of J.score(P.cells,c,7,played).words){if(!J.isWord(w.word)||w.cells.some(i=>cut.has(i)))continue;total+=w.pts;const e=w.cells[w.cells.length-1];(bd.get(e)||bd.set(e,[]).get(e)).push(w.pts)}}
+    for(const i of cut)discVal+=c[i].blank?0:J.VAL[c[i].ch];
+    LV={total,cut:cut.size,discVal,act};
+  }
   let h='';
   for(let i=0;i<J.NN;i++){
     const pm=premium(i),ti=o[i],t=ti>=0?T[ti]:null;
     let inner='';
     if(t){
       const live=t.from!==i,cls=['t',live?'live':'',t.blank?'blank':'',t.blank&&t.ch==='?'?'unset':'',sel===ti?'sel':'',bad.has(i)?'bad':'',dis.has(i)?'dis':'',t.pin?'pin':''].join(' ');
-      inner=`<b class="${cls}" data-i="${ti}" role="img" aria-label="${t.ch==='?'?'blank':t.ch.toUpperCase()}${live?', live':', unmoved'}${t.pin?', pinned':''}">${t.ch==='?'?'':t.ch.toUpperCase()}<sub>${val(t)||''}</sub>${pm?`<i class="${live?'on':'off'}">${pm}</i>`:''}</b>`;
+      inner=`<b class="${cls}" data-i="${ti}" role="img" aria-label="${t.ch==='?'?'blank':t.ch.toUpperCase()}${live?', live':', unmoved'}${t.pin?', pinned':''}">${t.ch==='?'?'':t.ch.toUpperCase()}<sub>${val(t)||''}</sub>${pm?`<i class="${live?'on':'off'}">${pm}</i>`:''}${(bd.get(i)||[]).map((v,k)=>`<u class="bd${k?' b2':''}">${v}</u>`).join('')}</b>`;
     }else if(i===J.CENTER)inner='★';
     else inner=pm;
     h+=`<div class="c ${pm.toLowerCase()} ${i===cur?'cur':''}" data-c="${i}">${inner}</div>`;
@@ -242,8 +265,9 @@ function render(){
   $('undo').disabled=!hist.length;$('redo').disabled=!redo.length;
 }
 function status(act){
-  const max=P.par.best,th=J.thresholds(max),pts=S?S.total:null;
-  $('jscore').innerHTML=(S?pts:'–')+`<small>${S?(S.bingo?'incl. 50 bingo':'points'):'not a legal board yet'}</small>`;
+  const th=J.thresholds(P.par.best,P.par.high),pts=S?S.total:null;
+  $('jscore').classList.toggle('tent',!S&&!!TS);
+  $('jscore').innerHTML=S?pts+'<small>points</small>':TS?TS.total+'<small>tentative: board not legal yet</small>':'–<small>'+(act?'not a legal board yet':'no changes yet')+'</small>';
   $('jmed').innerHTML=th.map(t=>`<span class="${pts!=null&&pts>=t.at?'got':''}">${t.name} ${t.at}</span>`).join('');
   const issues=[];
   if(V.centerEmpty)issues.push('The centre star is empty.');
@@ -254,13 +278,18 @@ function status(act){
   const m=$('jmsg');m.classList.toggle('bad',!!issues.length&&!V.ok);
   const nx=pts==null?th[0]:th.find(t=>pts<t.at);
   m.textContent=issues.length?issues.join(' '):nx?`${nx.at-pts} more for ${nx.name}.`:'Master reached. Beyond the solver.';
-  $('jwords').innerHTML=S&&S.words.length?'Scoring: '+S.words.map(w=>`<b>${w.word.toUpperCase()}</b> ${w.pts}`).join(' · '):'';
+  const lv=$('jlive');lv.hidden=!LV;
+  if(LV)lv.innerHTML=(LV.act?`Tentative score <b>${LV.total}</b>${V.ok?'':' <span class="off">(board not legal yet)</span>'}`:'Tentative score <b>0</b> (no changes yet)')+(LV.cut?` · Not connected: <b>${LV.cut}</b> tile${LV.cut>1?'s':''}, <b>${LV.discVal}</b> pts of letters`:'');
+  const SW=S||TS;
+  $('jwords').innerHTML=SW&&SW.words.length?(S?'Scoring: ':'Scoring so far: ')+SW.words.map(w=>`<b>${w.word.toUpperCase()}</b> ${w.pts}`).join(' · '):'';
 }
 
 /* ---- buttons ---- */
 $('undo').onclick=()=>{if(C.locked()||!hist.length)return;redo.push(snap());restore(hist.pop());sel=null;render()};
 $('redo').onclick=()=>{if(C.locked()||!redo.length)return;hist.push(snap());restore(redo.pop());sel=null;render()};
 $('clear').onclick=()=>{if(C.locked())return;push();T.forEach(t=>{t.pos=t.from>=0?t.from:-1;if(t.from===-1){t.slot=t.home;if(t.blank)t.ch='?'}t.pin=0});sel=null;render();say('Back to the starting board. Undo brings your work back.')};
+$('live').setAttribute('aria-pressed',LIVE);
+$('live').onclick=()=>{LIVE=!LIVE;$('live').setAttribute('aria-pressed',LIVE);try{LIVE?localStorage.setItem('jumble-gym-opts','live'):localStorage.removeItem('jumble-gym-opts')}catch(e){}render();say(LIVE?'Live score on: badges mark scoring words.':'Live score off.')};
 $('pin').onclick=()=>{if(C.locked())return;pinMode=!pinMode;$('pin').setAttribute('aria-pressed',pinMode);say(pinMode?'Tap a tile on the board to pin or unpin it.':'Pinning off.')};
 const geo=()=>({el:$('jg'),n:J.N,m:J.N});
 $('check').onclick=()=>{
@@ -275,8 +304,8 @@ $('check').onclick=()=>{
 $('submit').onclick=()=>{
   if(C.locked())return;
   if(!S){say(V.ok?'Play a tile or change a word first.':'The board is not legal yet. Check shows what is wrong.');return}
-  const med=J.medalFor(S.total,P.par.best);
-  if(!med){const b=J.thresholds(P.par.best)[0];say(`${S.total} points is below Bronze (${b.at}). Keep rebuilding.`);return}
+  const med=J.medalFor(S.total,P.par.best,P.par.high);
+  if(!med){const b=J.thresholds(P.par.best,P.par.high)[0];say(`${S.total} points is below Bronze (${b.at}). Keep rebuilding.`);return}
   sel=null;render();C.win(`${med} medal · ${S.total} points`);
 };
 /* hint: the next step of the solver's best line that is not yet on the board */
@@ -287,7 +316,8 @@ $('hint').onclick=()=>{
     const s=st[k],cells=[];let same=true;
     for(let j=s.a;j<=s.b;j++){const i=J.at(s.d,s.line,j);cells.push(i);if(!c[i]||c[i].ch!==s.word[j-s.a])same=false}
     if(same)continue;
-    const need=s.rackUsed.length?` using rack tile${s.rackUsed.length>1?'s':''} ${s.rackUsed.map(x=>x==='?'?'blank':x.toUpperCase()).join(', ')}`:'';
+    const nm=x=>x==='?'?'blank':x.toUpperCase(),lf=s.lift!=null?s.rackUsed[s.rackUsed.length-1]:null,rk=lf!=null?s.rackUsed.slice(0,-1):s.rackUsed;
+    const need=(rk.length?` using rack tile${rk.length>1?'s':''} ${rk.map(nm).join(', ')}`:'')+(lf!=null?`${rk.length?' and':' using'} the ${nm(lf)} from row ${J.row(s.lift)+1}, column ${J.col(s.lift)+1}`:'');
     C.hint({msg:`Try ${s.word.toUpperCase()} ${s.d?'down':'across'} in the outlined squares${need}. Other tiles may need to move to make room.`,reason:[],target:cells,key:'step'+k},geo());return;
   }
   C.hint({msg:'The solver’s best line is already on the board. Look for a bonus square it left unused.',reason:[],target:[],key:'done'},geo());

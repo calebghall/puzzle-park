@@ -2,13 +2,22 @@
 
 ## [Unreleased]
 
+### Fixed
+- Jumble Gym: the board uses fixed equal grid rows and columns (`minmax(0,1fr)`, square board), so a row can no longer shrink on Android.
+
 ### Added
+- Jumble Gym: optional Live score button (remembered in `jumble-gym-opts`). It puts a points badge on the last tile of each scoring word (a second one at the bottom-left when across and down words end on the same tile) and shows a tentative score in the panel; tiles cut off from the main group are not counted and are listed separately with their letter values.
+- Jumble Gym: a tentative score (dimmed, with the scoring words so far) shows while the board is not yet legal; medals and Submit still need a legal board.
+- Jumble Gym: the lexicon is now ENABLE (public domain, 3-8 letters, about 80,000 words) plus the two-letter list, used by the validator and both solvers; starting boards are generated only from the ENABLE words that are also in SCOWL 60 (about 40,000), so they stay readable. Rating bands for Mid and Late Game re-measured; earlier Jumble Gym codes no longer match. Source list `data/ENABLE-enable1.txt`; `js/jumble-dict.js` now defines `JG_DICT` (common) and `JG_DICT_X` (rest), built by `data/build-jumble-dict.py`.
 - Jumble Gym (test puzzle, `jumble-gym.html`, tag `JUMBLE`): a solitaire Scrabble board with Rummikub-style remelding. Rebuild a valid
   15×15 board with a 7-tile rack under the Scrabble multiplier rules (a bonus square counts only under a rack or moved tile), then
   Submit for a Bronze, Silver, Gold or Master medal measured against a built-in solver. Early, Mid and Late Game boards, live
   validation, tile pinning, undo/redo, hints and puzzle codes. New files `js/jumble-core.js` and `js/jumble-dict.js`.
 - Jumble Gym: two smaller boards, Quick 9×9 (10-16 starting tiles) and Travel 11×11 (16-26), with scaled bonus-square layouts, offered
-  under New puzzle (the daily stays full size). Puzzle codes for the three original levels are unchanged.
+  under New puzzle (the daily stays full size).
+- Jumble Gym: the solver behind the medals now also lifts tiles off the board and re-places them (about 30-50% higher reference scores), so medal targets are harder than in the first version. Hints can ask for a tile to move from another word.
+- Jumble Gym: Gold and Master are now measured against a second solver that tears the whole board down and rebuilds it with every tile live; Bronze and Silver stay with the line-by-line solver. Puzzle codes for the three original levels are unchanged.
+- Jumble Gym: now a 9×9-only puzzle (Early / Mid / Late Game = 8-12 / 14-20 / 22-30 starting tiles) and the 50-point bingo bonus is removed. The 11×11 and 15×15 layouts stay in the code, unused. Puzzle codes from earlier test builds no longer match.
 
 ## [0.6.0] - 2026-12-10
 
