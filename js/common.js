@@ -43,7 +43,7 @@ window.PZ=(()=>{
   const iconBtn=(id,label,keys,ic)=>`<button class="pausebtn iconbtn" id="${id}" aria-label="${label}" title="${label}${keys?` (${keys})`:''}"><svg viewBox="0 0 20 20" aria-hidden="true">${ICON[ic||id]}</svg></button>`;
   const MOD=/Mac|iPhone|iPad/.test(typeof navigator!=='undefined'?navigator.platform||'':'')?'⌘':'Ctrl+';
   /* the shared keys: undo, redo, hint and check. Board keys (arrows, space) belong to each game. */
-  const shortcuts=(board)=>`<p class="keys"><kbd>${MOD}Z</kbd> undo · <kbd>${MOD}⇧Z</kbd> redo · <kbd>H</kbd> hint · <kbd>C</kbd> check${board?' · '+board:''}</p>`;
+  const shortcuts=(board,noHint)=>`<p class="keys"><kbd>${MOD}Z</kbd> undo · <kbd>${MOD}⇧Z</kbd> redo · ${noHint?'':'<kbd>H</kbd> hint · '}<kbd>C</kbd> check${board?' · '+board:''}</p>`;
   const bindKeys=()=>document.addEventListener('keydown',e=>{
     const t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.isContentEditable))return;
     const click=id=>{const b=document.getElementById(id);if(b&&!b.hidden&&!b.disabled){e.preventDefault();b.click()}};
@@ -178,7 +178,7 @@ window.PZ=(()=>{
           ${cfg.extra||''}
           ${fold('week','This week',weekBody(cfg))}
           ${fold('rules','How to play',`<ol class="rules">${cfg.rules.map(r=>`<li>${r}</li>`).join('')}</ol>`)}
-          ${fold('keys','Keyboard',shortcuts(cfg.keys))}
+          ${fold('keys','Keyboard',shortcuts(cfg.keys,cfg.noHint))}
           ${fold('new','New puzzle','<div class="sizes" id="sizes"></div>')}
           ${fold('stats','Stats','<div class="stats" id="stats"></div>')}
         </div>
@@ -273,7 +273,7 @@ window.PZ=(()=>{
       hint:(h,g)=>{const fresh=tracker.fresh(h);if(fresh)hints++;started=true;showHints();api.say(fresh?h.msg:h.msg+REPEAT);if(g)flash(g,h.reason,h.target)},
       hints:()=>hints,
       /* Check: points out squares that disagree with the answer. It is free: it does not add to the hint count. */
-      checked:(wrong,g,msg)=>{if(wrong.length){checks++;started=true;showHints()}api.say(msg||(wrong.length?`${wrong.length} square${wrong.length>1?'s':''} ${wrong.length>1?'do':'does'} not match the answer.`:'No mistakes so far.'));if(g&&wrong.length)flash(g,[],[],wrong);else unflash()}
+      checked:(wrong,g,msg)=>{if(wrong.length){if(!cfg.freeCheck)checks++;started=true;showHints()}api.say(msg||(wrong.length?`${wrong.length} square${wrong.length>1?'s':''} ${wrong.length>1?'do':'does'} not match the answer.`:'No mistakes so far.'));if(g&&wrong.length)flash(g,[],[],wrong);else unflash()}
     };
     function sizes(){
       $('sizes').innerHTML=`<button data-d="1" aria-pressed="${daily}">${isPast()?'This day\'s puzzle':'Today\'s puzzle'}</button>`+(isPast()?`<button data-t="1">Back to today</button>`:'')+

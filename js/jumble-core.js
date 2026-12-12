@@ -136,17 +136,21 @@
   const MEDALS = [['Bronze', .6], ['Silver', .75], ['Gold', .9], ['Master', 1]];
   /* Bronze and Silver follow the line-by-line solver (low); Gold and Master follow the best of that and the full-rebuild solver (high) */
   const thresholds = (low, high) => {
-    high = Math.max(low, high || low); let prev = 0;
-    return MEDALS.map(([name, f], k) => { const base = k < 2 ? low : high, at = Math.max(prev + 1, Math.ceil(base * f - 1e-9)); prev = at; return { name, at }; });
+    high = Math.max(low, high || low);
+    /* Master is the best score either solver found (`high`); a player can beat it. Bronze is the line solver's own best (`low`) but never above 60% of Master, and Silver and Gold sit between them at equal ratios, so every step up is the same factor whatever the board */
+    const master = Math.max(4, Math.ceil(high - 1e-9)), bronze = Math.max(1, Math.min(Math.ceil(low - 1e-9), Math.ceil(master * .6 - 1e-9)));
+    const at = f => Math.round(bronze * Math.pow(master / bronze, f));
+    const gold = Math.min(master - 1, Math.max(bronze + 2, at(2 / 3))), silver = Math.min(gold - 1, Math.max(bronze + 1, at(1 / 3)));
+    return [bronze, silver, gold, master].map((v, k) => ({ name: MEDALS[k][0], at: v }));
   };
   const medalFor = (pts, low, high) => { let m = null; for (const t of thresholds(low, high)) if (pts >= t.at) m = t.name; return m; };
 
   /* ---- generation ---- */
   /* every level is the 9x9 board; the 11x11 and 15x15 layouts above stay available to setBoard() but no level uses them */
   const LEVELS = [
-    { name: 'Early Game', n: 9, lo: 8, hi: 12, lens: [3, 3, 4, 4, 5, 5, 6] },
-    { name: 'Mid Game', n: 9, lo: 14, hi: 20, lens: [2, 3, 3, 4, 4, 5, 5] },
-    { name: 'Late Game', n: 9, lo: 22, hi: 30, lens: [2, 2, 3, 3, 3, 4, 4] }
+    { name: 'Early Game', n: 9, locks: 0, lo: 8, hi: 12, lens: [3, 3, 4, 4, 5, 5, 6] },
+    { name: 'Mid Game', n: 9, locks: 1, lo: 14, hi: 20, lens: [2, 3, 3, 4, 4, 5, 5] },
+    { name: 'Late Game', n: 9, locks: 2, lo: 22, hi: 30, lens: [2, 2, 3, 3, 3, 4, 4] }
   ];
 
   const pickFrom = (a, r) => a[Math.floor(r() * a.length)];
@@ -265,12 +269,13 @@
   const premiumRank = (i) => MUL[i][0] * 2 + MUL[i][1] * 5;
   function applyRewrite(st, d, line, a, b, w, winTiles, sub) {
     const len = b - a + 1, cells = st.cells.slice(), pool = [];
-    for (const t of winTiles) pool.push(t);
+    for (const t of winTiles) if (!t.lock) pool.push(t);
     const blanks = [];
     for (const j of sub.idx) { const t = st.rack[j]; if (t.ch === '?') blanks.push(t); else pool.push(t); }
     const byCh = {};
     for (const t of pool) (byCh[t.ch] = byCh[t.ch] || []).push(t);
-    const want = {}; for (let k = 0; k < len; k++) { (want[w[k]] = want[w[k]] || []).push(k); }
+    const want = {};
+    for (let k = 0; k < len; k++) { const o = cells[at(d, line, a + k)]; if (o && o.lock) { if (o.ch !== w[k]) return null; continue; } (want[w[k]] = want[w[k]] || []).push(k); }
     let blanksNeeded = 0;
     for (const x in want) { const have = (byCh[x] || []).length; if (have > want[x].length) return null; blanksNeeded += want[x].length - have; }
     for (const x in byCh) if (!want[x]) return null;
@@ -316,7 +321,7 @@
               for (const w of ws) {
                 if (w.length !== len) continue;
                 let ok = true;
-                for (let k = 0; k < len && ok; k++) { const o = cells[at(d, line, a + k)]; if (!o || o.ch !== w[k]) ok = crossOk(cells, at(d, line, a + k), d, w[k]); }
+                for (let k = 0; k < len && ok; k++) { const o = cells[at(d, line, a + k)]; if (o && o.lock) { if (o.ch !== w[k]) ok = false; } else if (!o || o.ch !== w[k]) ok = crossOk(cells, at(d, line, a + k), d, w[k]); }
                 if (!ok) continue;
                 const nc = applyRewrite(st, d, line, a, b, w, tiles, sub); if (!nc) continue;
                 const used = new Set(sub.idx), rack = st.rack.filter((_, j) => !used.has(j));
@@ -347,7 +352,7 @@
         /* lift moves: take one board tile off (the board must stay legal without it) and place it again in the same move */
         if (dd < o.liftDepth && fi < o.lifts) {
           for (let i = 0; i < NN; i++) {
-            const t = st.cells[i]; if (!t || t.from < 0) continue;
+            const t = st.cells[i]; if (!t || t.from < 0 || t.lock) continue;
             const c2 = st.cells.slice(); c2[i] = null;
             if (!validate(c2).ok) continue;
             const rk = st.rack.concat([{ ch: t.ch, blank: false, from: t.from, lift: true }]);
@@ -380,10 +385,10 @@
   };
   function rebuildOnce(start, rack, o, rnd) {
     const boardAvail = {}, rackAvail = {}; let reqLeft = 0;
-    for (let i = 0; i < NN; i++) if (start[i]) { (boardAvail[start[i].ch] = boardAvail[start[i].ch] || []).push(start[i]); reqLeft++; }
+    const grid = new Array(NN).fill(null), occ = [];
+    for (let i = 0; i < NN; i++) if (start[i]) { if (start[i].lock) { grid[i] = start[i]; occ.push(i); continue; } (boardAvail[start[i].ch] = boardAvail[start[i].ch] || []).push(start[i]); reqLeft++; }
     for (const t of rack) if (!(t.blank && t.ch === '?')) (rackAvail[t.ch] = rackAvail[t.ch] || []).push(t);
     const have = ch => (boardAvail[ch] ? boardAvail[ch].length : 0) + (rackAvail[ch] ? rackAvail[ch].length : 0);
-    const grid = new Array(NN).fill(null), occ = [];
     const take = (ch, sq) => {
       const bl = boardAvail[ch];
       if (bl && bl.length) { let bi = 0; for (let k = 0; k < bl.length; k++) if (bl[k].from !== sq) { bi = k; break; } reqLeft--; return bl.splice(bi, 1)[0]; }
@@ -411,14 +416,14 @@
     const commit = c => { for (const i of c.newIdx) { const t = take(c.w[(c.d === 0 ? col(i) : row(i)) - c.a], i); grid[i] = t; occ.push(i); } };
     /* seed through the centre */
     let seedBest = null;
-    for (let n = 0; n < o.sample; n++) {
+    for (let n = 0; n < (occ.length ? 0 : o.sample); n++) {
       const len = 4 + Math.floor(rnd() * 5), w = pick(L.byLen[len]), d = rnd() < .5 ? 0 : 1, mid = N >> 1;
       if (len > N) continue;
       const lo = Math.max(0, mid - (len - 1)), hi = Math.min(mid, N - len), a = lo + Math.floor(rnd() * (hi - lo + 1));
       const c = evalCand(d, mid, a, w, true); if (c && (!seedBest || c.score > seedBest.score)) seedBest = c;
     }
-    if (!seedBest) return null;
-    commit(seedBest);
+    if (!seedBest && !occ.length) return null;
+    if (seedBest) commit(seedBest);
     const lens = [2, 3, 3, 4, 4, 5, 5, 6, 7];
     for (let iter = 0; iter < o.iters; iter++) {
       let bc = null;
@@ -467,10 +472,40 @@
     return best ? { best: best.score, cells: best.cells, used: best.played, ok } : null;
   }
 
+  /* ---- locked words (optional mode) ----
+     A locked tile is a start tile with lock: true. It can never move, lift or be rewritten, so its bonus square stays off for every
+     solver and player. The first locked word is the longest run through the centre star; a second (Late Game) is a run of 3+ tiles
+     elsewhere, picked by a hash of the board, so the same board always locks the same words. Locking never changes the board or rack. */
+  function lockWords(cells, n) {
+    if (!n) return { cells, locked: [] };
+    const rs = runs(cells).filter(r => r.cells.length >= 2), chosen = [];
+    const thru = rs.filter(r => r.cells.includes(CENTER)).sort((x, y) => y.cells.length - x.cells.length || x.d - y.d)[0];
+    if (thru) chosen.push(thru);
+    if (n > 1) {
+      let h = 2166136261; for (const ch of keyOf(cells)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+      const used = new Set(thru ? thru.cells : []);
+      const pool = rs.filter(r => r !== thru && r.cells.length >= 3 && !r.cells.includes(CENTER) && !r.cells.some(i => used.has(i)));
+      const long = pool.filter(r => r.cells.length >= 4), from = long.length ? long : pool;
+      if (from.length) chosen.push(from[h % from.length]);
+    }
+    const locked = [...new Set(chosen.flatMap(r => r.cells))].sort((x, y) => x - y), out = cells.slice();
+    for (const i of locked) out[i] = Object.assign({}, cells[i], { lock: true });
+    return { cells: out, locked };
+  }
+  /* a copy of a puzzle with locked words (n words; the level's own count when n is omitted); drops a lock if the board would have no play left */
+  function withLocks(p, n) {
+    setBoard(p.n || 15);
+    for (let k = n == null ? LEVELS[p.lv].locks || 0 : n; k > 0; k--) {
+      const L2 = lockWords(p.cells, k);
+      const q = solve(L2.cells, p.rack, { depth: 1, beam: 1, keep: 1, lifts: 0 });
+      if (q && q.best >= 8) return Object.assign({}, p, { cells: L2.cells, locked: L2.locked, locks: k, par: null });
+    }
+    return Object.assign({}, p, { locked: [], locks: 0, par: null });
+  }
   /* both solvers: `best` is the beam-search score, `high` the best of that and the rebuild score; `steps` is the beam line used for hints */
   function analyze(start, rack) {
     const a = solve(start, rack) || { best: 1, steps: [], cells: null, used: 0 }, b = rebuild(start, rack);
     return { best: a.best, high: Math.max(a.best, b ? b.best : 0), steps: a.steps, cells: a.cells, rebuilt: b ? b.cells : null };
   }
-  return { get N() { return N; }, get NN() { return NN; }, get CENTER() { return CENTER; }, get MUL() { return MUL; }, get PREMIUM() { return PREMIUM; }, get NBR() { return NBR; }, setBoard, VAL, DIST, LEVELS, BANDS, MEDALS, TWO_LIST, init, isWord, at, row, col, runs, validate, changed, score, thresholds, medalFor, buildBoard, drawRack, metrics, classOf, makePuzzle, solve, rebuild, analyze, mkTile, LETTERS, VOWELS, HARD };
+  return { get N() { return N; }, get NN() { return NN; }, get CENTER() { return CENTER; }, get MUL() { return MUL; }, get PREMIUM() { return PREMIUM; }, get NBR() { return NBR; }, setBoard, VAL, DIST, LEVELS, BANDS, MEDALS, TWO_LIST, init, isWord, at, row, col, runs, validate, changed, score, thresholds, medalFor, buildBoard, drawRack, metrics, classOf, makePuzzle, lockWords, withLocks, solve, rebuild, analyze, mkTile, LETTERS, VOWELS, HARD };
 });

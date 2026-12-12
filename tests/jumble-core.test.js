@@ -40,7 +40,7 @@ const off = row7('hi', true); off[0] = T('a', 0); off[1] = T('a', 1);
 ok(J.validate(off).disc.length === 2, 'disconnected tiles found');
 const nocenter = new Array(225).fill(null); nocenter[0] = T('a', 0); nocenter[1] = T('h', 1);
 ok(J.validate(nocenter).centerEmpty, 'centre must be covered');
-ok(J.medalFor(54, 90) === 'Bronze' && J.medalFor(53, 90) === null && J.medalFor(90, 90) === 'Master' && J.medalFor(81, 90) === 'Gold' && J.medalFor(135, 90, 200) === 'Silver' && J.medalFor(180, 90, 200) === 'Gold', 'medals');
+ok(J.medalFor(54, 90) === 'Bronze' && J.medalFor(53, 90) === null && J.medalFor(90, 90) === 'Master' && J.medalFor(77, 90) === 'Gold' && J.medalFor(64, 90) === 'Silver' && J.medalFor(95, 90) === 'Master' && J.medalFor(135, 90, 200) === 'Silver' && J.medalFor(180, 90, 200) === 'Gold', 'medals');
 
 /* every board size: square, symmetric bonus layout, centre is a double word, 3 or 4 triple words per side group */
 for (const n of [9, 11, 15]) {
@@ -101,5 +101,21 @@ for (let lv = 0; lv < J.LEVELS.length; lv++) {
   ok(!J.isWord('zzz') && !J.isWord('qzx'), 'non-words rejected');
   const common = new Set(window.JG_DICT.split(' ')), extra = window.JG_DICT_X.split(' ');
   ok(extra.length > 30000 && extra.every(w => J.isWord(w) && !common.has(w)), 'extra tier is valid and disjoint from the common tier');
+}
+{ /* locked words */
+  for (const lv of [0, 1, 2]) for (let k = 0; k < (quick ? 3 : 8); k++) {
+    const p = J.makePuzzle(lv, rng(sd(k * 7 + lv + 900))), q = J.withLocks(p);
+    ok(q.locks <= J.LEVELS[lv].locks && q.locked.length === (q.locks ? q.locked.length : 0), 'lock count within the level setting');
+    ok(JSON.stringify(q.rack) === JSON.stringify(p.rack) && q.cells.every((t, i) => !t === !p.cells[i] && (!t || t.ch === p.cells[i].ch)), 'locking never changes the letters or rack');
+    ok(q.locked.every(i => q.cells[i].lock) && q.cells.every((t, i) => !t || !!t.lock === q.locked.includes(i)), 'only the locked squares carry lock');
+    if (lv > 0) ok(q.locks >= 1 && q.locked.includes(J.CENTER), 'Mid and Late lock the centre word');
+    if (lv === 0) ok(q.locks === 0, 'Early Game has no locks');
+    ok(JSON.stringify(J.withLocks(p).locked) === JSON.stringify(q.locked), 'locks are deterministic');
+    for (const res of [J.solve(q.cells, q.rack), J.rebuild(q.cells, q.rack)]) {
+      if (!res) continue;
+      ok(J.validate(res.cells).ok, 'locked solver result is a legal board');
+      ok(q.locked.every(i => res.cells[i] && res.cells[i].lock && res.cells[i].ch === q.cells[i].ch), 'solvers keep locked tiles on their squares');
+    }
+  }
 }
 console.log('jumble-core: ' + n + ' checks passed');

@@ -2,10 +2,16 @@
 
 ## [Unreleased]
 
+### Changed
+- Jumble Gym: Live score is on by default (button now Hide live score), the Hint button is gone, Check no longer counts toward the checks total, locked tiles show a single-colour padlock instead of the pin dot, and the weekly plan is Sun Late, Mon Mid, Tue Mid, Wed Mid, Thu Early, Fri Mid, Sat Early (Late Game moved off Thursday, one of the park's heaviest days). Shared `boot` gained `cfg.noHint` and `cfg.freeCheck`.
+- Jumble Gym medals: Master is the best score either solver found (players can beat it), Bronze is the line solver's own best capped at 60% of Master, and Silver and Gold sit between them at equal ratios, so each step up is the same factor on every board.
+
 ### Fixed
+- Jumble Gym: Silver is now the geometric mean of Bronze and Gold instead of 75% of the line solver's best, so the medal ladder no longer jumps from Silver to Gold (for example 144 then 306); each step is about the same ratio.
 - Jumble Gym: the board uses fixed equal grid rows and columns (`minmax(0,1fr)`, square board), so a row can no longer shrink on Android.
 
 ### Added
+- Jumble Gym: locked words on Mid and Late Game, always on (no toggle). One word is fixed in place on Mid and two on Late, the first through the centre star, chosen from the board so the same puzzle always locks the same words. Locked tiles cannot be moved, swapped or unpinned, keep their bonus squares off, and the medal targets are measured with them in place, which also narrows the gap between the line solver and the full-rebuild solver. Locked tiles show a padlock at the top-left and no bonus label.
 - Jumble Gym: optional Live score button (remembered in `jumble-gym-opts`). It puts a points badge on the last tile of each scoring word (a second one at the bottom-left when across and down words end on the same tile) and shows a tentative score in the panel; tiles cut off from the main group are not counted in the total (their words still get a lighter badge) and are listed separately with their letter values.
 - Jumble Gym: a tentative score (dimmed, with the scoring words so far) shows while the board is not yet legal; medals and Submit still need a legal board.
 - Jumble Gym: the lexicon is now ENABLE (public domain, 3-8 letters, about 80,000 words) plus the two-letter list, used by the validator and both solvers; starting boards are generated only from the ENABLE words that are also in SCOWL 60 (about 40,000), so they stay readable. Rating bands for Mid and Late Game re-measured; earlier Jumble Gym codes no longer match. Source list `data/ENABLE-enable1.txt`; `js/jumble-dict.js` now defines `JG_DICT` (common) and `JG_DICT_X` (rest), built by `data/build-jumble-dict.py`.
