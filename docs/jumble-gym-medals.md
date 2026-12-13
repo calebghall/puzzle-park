@@ -28,16 +28,16 @@ Evidence behind 2.5 (solver data, not player data):
 
 ## Temporary debug tools (remove when calibrated)
 In `jumble-gym.html`, controlled by `DEBUG_TOOLS` (set to `false` to hide everything):
-- **Copy debug details** button (top panel). Copies plain text to the clipboard: build, puzzle code and label, board size and difficulty (with the raw rating), timer, undo steps, M and 2.5 x M, line solver best, Master, the four medal targets, the current score, medal and points / M, whether the board is legal, scoring words, unplayed rack tiles, how many board tiles moved, start rack, start board and current board (grids: uppercase letter, lowercase = locked, `.` empty, `?` blank), device and viewport, and the last 15 finished puzzles on that device.
-- **Finished-puzzle log**: each Submit that wins appends one JSON line to `localStorage['jumble-gym-log']` (newest 40: time, puzzle, score, medal, M, line, high, targets, start tiles, locked tiles, rack). The key is in `legal.js` `KEYS`, so "Delete saved data" clears it.
-- Code to delete later: `DEBUG_TOOLS`, `BUILD`, `LOGKEY`, `readLog`, `logRun`, `gridText`, `rackText`, `debugText`, `copyDebug`, the `logRun(med)` call in the Submit handler, the `debug` button entry and its `onclick`, and the `jumble-gym-log` entry in `legal.js`. `BUILD` repeats `VERSION` from `sw.js`; keep them in step while the tools exist.
+- **Copy debug details** button (top panel). Copies one puzzle, no history, so nothing repeats across pastes: a header line plus one fenced JSON block (`schema` 1, raw values only; ratios such as points / M are worked out later). Keys: `build`, `at`; `puzzle` (label, boardSize, difficulty, rawRating, startTiles, lockedTiles, lockedWords); `M`, `lineSolverBest`, `master`, `bronzeRule`, `medalTargets`; `play` (timer, secs, moves, undoDepth, pinnedTiles, legalBoardsVisited, firstLegalAtSecs, peakLegalScore, peakAtSecs, peakMedal, finalLegal, finalScore, tentativeScore, finalMedal, submitted, boardTilesMoved, boardTilesPlaced, rackTilesLeft); `scoringWords`; `startRack`; `startBoard`, `currentBoard`, `peakBoard` (9 strings of 9 characters: uppercase tile, lowercase locked tile, `.` empty, `?` blank); `device`; `note` (empty; the tester may type in it). Peak values track the best legal score reached since the puzzle loaded, so they survive later experiments and giving up.
+- Nothing is stored: no log, no localStorage key. The session numbers live in the page variable `SESS`, reset on every puzzle load.
+- Code to delete later: `DEBUG_TOOLS`, `BUILD`, `SESS`, `track` (and its call in `render`), `secs`, `gridRows`, `rackText`, `debugObj`, `debugText`, `copyDebug`, the `SESS` updates in `load`, `push` and the Submit handler, the `debug` button entry and its `onclick`. `BUILD` repeats `VERSION` from `sw.js`; keep them in step while the tools exist.
 
 ## What to ask testers for
 After finishing, or after giving up, press **Copy debug details** and paste the text. Useful reading:
-- **points / M at the moment of giving up** against the Bronze target (2.5 x M): shows where real players stall. If many stall below 2.5, lower `BRONZE_K`; if nearly all clear Bronze, raise it.
-- **board tiles moved** against start tiles: tells whether a player really rebuilt or only added rack tiles.
-- **Medal and points / M of finished puzzles** by board size and difficulty: shows whether Walk and Jog boards need different multipliers.
-- Compare `line` and `high` with the player's score to see how often players pass the solvers.
+- **peakLegalScore / M** against the Bronze target (2.5 x M): shows where real players stall. If many stall below 2.5, lower `BRONZE_K`; if nearly all clear Bronze, raise it.
+- **boardTilesMoved** against startTiles: tells whether a player really rebuilt or only added rack tiles.
+- **finalScore / M and finalMedal** by board size and difficulty: shows whether Walk and Jog boards need different multipliers.
+- Compare `lineSolverBest` and `master` with the player's score to see how often players pass the solvers.
 
 ## Re-measuring (Node)
 `node tests/jumble-core.test.js` (about 4 s with `--quick`). The scripts used for the analysis (daily puzzles for two years, ratio of rebuild to line solver, medal ladders) are not kept in the repo; each calls `makePuzzle`, `withLocks`, `analyze` and `thresholds` per day with the seed `dayNumber * 13 + hash % 9973` used by `PZ.boot`.
