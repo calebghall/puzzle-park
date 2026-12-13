@@ -85,7 +85,10 @@ window.PZ=(()=>{
   /* difficulty picker for new random puzzles; the choice is kept per game in this browser */
   const diffPref=key=>{const v=load('pz-diff')[key];return v==null?-1:v};
   const setDiffPref=(key,v)=>{const o=load('pz-diff');o[key]=v;save('pz-diff',o)};
-  const diffPicker=key=>{const v=diffPref(key);return `<div class="diffpick" role="group" aria-label="Difficulty for new puzzles"><span>Difficulty</span>${['Any',...DIFF].map((n,i)=>`<button type="button" data-df="${i-1}" aria-pressed="${v===i-1}">${n}</button>`).join('')}</div>`};
+  /* optional "?" button that opens a short explanation under a picker (cfg.levelTip, cfg.diffTip) */
+  const tipBtn=(txt,what)=>txt?`<button type="button" class="tip" aria-expanded="false" aria-label="About ${esc(what)}" title="${esc(txt)}">?</button>`:'';
+  const tipText=txt=>txt?`<p class="tiptext" hidden>${esc(txt)}</p>`:'';
+  const diffPicker=(key,tip)=>{const v=diffPref(key);return `<div class="diffpick" role="group" aria-label="Difficulty for new puzzles"><span>Difficulty</span>${tipBtn(tip,'difficulty')}${['Any',...DIFF].map((n,i)=>`<button type="button" data-df="${i-1}" aria-pressed="${v===i-1}">${n}</button>`).join('')}${tipText(tip)}</div>`};
   /* build a puzzle of the wanted difficulty: attempt a uses its own seed from raw, and the first attempt that matches wins,
      so the same code always rebuilds the same puzzle. If none match within the cap, the first attempt of the closest
      difficulty is used (and the code then names that difficulty, which rebuilds it exactly). Yields between attempts. */
@@ -277,14 +280,14 @@ window.PZ=(()=>{
     };
     function sizes(){
       $('sizes').innerHTML=`<button data-d="1" aria-pressed="${daily}">${isPast()?'This day\'s puzzle':'Today\'s puzzle'}</button>`+(isPast()?`<button data-t="1">Back to today</button>`:'')+
-        cfg.levels.map((l,i)=>`<button data-i="${i}" aria-pressed="${!daily&&l===cur}">${l.name}</button>`).join('')+(cfg.rate?diffPicker(cfg.key):'')+dayPicker()+codeBox();
+        (()=>{const lb=cfg.levels.map((l,i)=>`<button data-i="${i}" aria-pressed="${!daily&&l===cur}">${l.name}</button>`).join('');return cfg.levelLabel?`<div class="diffpick lvpick" role="group" aria-label="${esc(cfg.levelLabel)}"><span>${esc(cfg.levelLabel)}</span>${tipBtn(cfg.levelTip,cfg.levelLabel.toLowerCase())}${lb}${tipText(cfg.levelTip)}</div>`:lb})()+(cfg.rate?diffPicker(cfg.key,cfg.diffTip):'')+dayPicker()+codeBox();
     }
     function stats(){
       const b=st.best||{};
       $('stats').innerHTML=`<div class="stat"><b>${st.solved||0}</b><span>Solved</span></div>`+
         cfg.levels.map(l=>`<div class="stat"><b>${b[l.name]!=null?fmt(b[l.name]):'–'}</b><span>Best ${l.name}</span></div>`).join('');
     }
-    $('sizes').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.df!=null){setDiffPref(cfg.key,+b.dataset.df);sizes();return}if(b.dataset.t){location.href=location.pathname.split('/').pop();return}if(b.dataset.d)api.go(dailyLvl(),true);else if(b.dataset.i!=null&&cfg.levels[+b.dataset.i])api.go(cfg.levels[+b.dataset.i],false)};
+    $('sizes').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.classList.contains('tip')){const t=b.parentElement.querySelector('.tiptext');if(t){t.hidden=!t.hidden;b.setAttribute('aria-expanded',String(!t.hidden))}return}if(b.dataset.df!=null){setDiffPref(cfg.key,+b.dataset.df);sizes();return}if(b.dataset.t){location.href=location.pathname.split('/').pop();return}if(b.dataset.d)api.go(dailyLvl(),true);else if(b.dataset.i!=null&&cfg.levels[+b.dataset.i])api.go(cfg.levels[+b.dataset.i],false)};
     $('sizes').onsubmit=e=>{e.preventDefault();const v=$('codeIn').value.trim();if(!v)return;
       const r=openCode(v,cfg.key,c=>{if(!cfg.levels[c.lv])return 'That code was not recognised. Check it for typos.';api.go(cfg.levels[c.lv],false,c.seed,c.d);return ''});if(r)api.say(r)};
     $('codeCopy').onclick=async()=>{if(!code)return;api.say(await copyText(code)?`Copied ${code}. Anyone can enter it under New puzzle to play this exact puzzle.`:`This puzzle's code is ${code}.`)};

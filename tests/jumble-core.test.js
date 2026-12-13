@@ -77,7 +77,7 @@ for (let lv = 0; lv < J.LEVELS.length; lv++) {
         ok(rb.cells.filter(Boolean).length === tiles + rb.used, 'rebuild keeps every board tile');
         ok(J.score(p.cells, rb.cells, 7, rb.used).total === rb.best, 'rebuild score equals the real scorer');
       }
-      const an = J.analyze(p.cells, p.rack), th = J.thresholds(an.best, an.high);
+      const an = J.analyze(p.cells, p.rack), th = J.thresholds(an.best, an.high, an.mat);
       ok(an.high >= an.best && th.every((x, i) => !i || x.at > th[i - 1].at), 'medal thresholds rise');
     }
     ok(fv.ok, 'solver result is a legal board');
@@ -101,6 +101,13 @@ for (let lv = 0; lv < J.LEVELS.length; lv++) {
   ok(!J.isWord('zzz') && !J.isWord('qzx'), 'non-words rejected');
   const common = new Set(window.JG_DICT.split(' ')), extra = window.JG_DICT_X.split(' ');
   ok(extra.length > 30000 && extra.every(w => J.isWord(w) && !common.has(w)), 'extra tier is valid and disjoint from the common tier');
+}
+{ /* material value and the Bronze rule */
+  ok(J.material([null, { ch: 'q' }, { ch: 'a', lock: true }, { ch: 'z', blank: true }], [{ ch: 'e' }, { ch: '?', blank: true }]) === 11, 'material counts unlocked tiles and the rack, blanks 0');
+  ok(J.thresholds(150, 200, 40).map(t => t.at).join() === '100,126,159,200', 'Bronze is 2.5 x M when that is the lowest cap');
+  ok(J.thresholds(150, 200, 1000).map(t => t.at).join() === J.thresholds(150, 200).map(t => t.at).join(), 'a large M falls back to the old cap');
+  ok(J.thresholds(60, 200, 40)[0].at === 60, 'Bronze never exceeds the line solver best');
+  ok(J.medalFor(99, 150, 200, 40) === null && J.medalFor(100, 150, 200, 40) === 'Bronze' && J.medalFor(200, 150, 200, 40) === 'Master', 'medalFor passes M through');
 }
 { /* locked words */
   for (const lv of [0, 1, 2]) for (let k = 0; k < (quick ? 3 : 8); k++) {

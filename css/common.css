@@ -89,6 +89,8 @@ button[aria-pressed=true]{background:var(--edge2);border-color:var(--accent)}
 .diffpick{display:flex;align-items:center;gap:6px;flex-wrap:wrap;width:100%;margin-top:10px;font-size:14px;color:var(--mute)}
 .diffpick span{margin-right:4px}
 .diffpick button{min-height:34px;padding:0 12px;font-size:14px}
+.diffpick button.tip{min-height:24px;width:24px;padding:0;border-radius:50%;font-size:13px;font-weight:700;line-height:1}
+.tiptext{flex-basis:100%;margin:4px 0 0;font-size:13px;line-height:1.5;color:var(--mute)}
 .startveil button:disabled{opacity:.55;cursor:progress}
 
 /* top-bar controls: undo, redo and clear sit beside pause as icon buttons */

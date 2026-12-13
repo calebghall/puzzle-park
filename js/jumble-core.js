@@ -135,15 +135,18 @@
   }
   const MEDALS = [['Bronze', .6], ['Silver', .75], ['Gold', .9], ['Master', 1]];
   /* Bronze and Silver follow the line-by-line solver (low); Gold and Master follow the best of that and the full-rebuild solver (high) */
-  const thresholds = (low, high) => {
+  /* M, the material value of a puzzle: face values of every unlocked board tile plus the rack (blanks 0). Bonus squares are left out on purpose: tiles move, so where they start predicts little. Solver scores run about 3 to 6 times M. */
+  const material = (cells, rack) => { let m = 0; for (const t of cells) if (t && !t.lock && !t.blank) m += VAL[t.ch]; for (const t of rack) if (!t.blank) m += VAL[t.ch]; return m; };
+  const BRONZE_K = 2.5;
+  const thresholds = (low, high, mat) => {
     high = Math.max(low, high || low);
-    /* Master is the best score either solver found (`high`); a player can beat it. Bronze is the line solver's own best (`low`) but never above 60% of Master, and Silver and Gold sit between them at equal ratios, so every step up is the same factor whatever the board */
-    const master = Math.max(4, Math.ceil(high - 1e-9)), bronze = Math.max(1, Math.min(Math.ceil(low - 1e-9), Math.ceil(master * .6 - 1e-9)));
+    /* Master is the best score either solver found (`high`); a player can beat it. Bronze is 2.5 x M (see `material`), never above the line solver's own best (`low`) or 60% of Master (without M it is `low` capped at 60%). Silver and Gold sit between Bronze and Master at equal ratios, so every step up is the same factor whatever the board */
+    const master = Math.max(4, Math.ceil(high - 1e-9)), bronze = Math.max(1, Math.min(Math.ceil(low - 1e-9), Math.ceil(master * .6 - 1e-9), mat == null ? Infinity : Math.ceil(BRONZE_K * mat - 1e-9)));
     const at = f => Math.round(bronze * Math.pow(master / bronze, f));
     const gold = Math.min(master - 1, Math.max(bronze + 2, at(2 / 3))), silver = Math.min(gold - 1, Math.max(bronze + 1, at(1 / 3)));
     return [bronze, silver, gold, master].map((v, k) => ({ name: MEDALS[k][0], at: v }));
   };
-  const medalFor = (pts, low, high) => { let m = null; for (const t of thresholds(low, high)) if (pts >= t.at) m = t.name; return m; };
+  const medalFor = (pts, low, high, mat) => { let m = null; for (const t of thresholds(low, high, mat)) if (pts >= t.at) m = t.name; return m; };
 
   /* ---- generation ---- */
   /* every level is the 9x9 board; the 11x11 and 15x15 layouts above stay available to setBoard() but no level uses them */
@@ -505,7 +508,7 @@
   /* both solvers: `best` is the beam-search score, `high` the best of that and the rebuild score; `steps` is the beam line used for hints */
   function analyze(start, rack) {
     const a = solve(start, rack) || { best: 1, steps: [], cells: null, used: 0 }, b = rebuild(start, rack);
-    return { best: a.best, high: Math.max(a.best, b ? b.best : 0), steps: a.steps, cells: a.cells, rebuilt: b ? b.cells : null };
+    return { best: a.best, high: Math.max(a.best, b ? b.best : 0), mat: material(start, rack), steps: a.steps, cells: a.cells, rebuilt: b ? b.cells : null };
   }
-  return { get N() { return N; }, get NN() { return NN; }, get CENTER() { return CENTER; }, get MUL() { return MUL; }, get PREMIUM() { return PREMIUM; }, get NBR() { return NBR; }, setBoard, VAL, DIST, LEVELS, BANDS, MEDALS, TWO_LIST, init, isWord, at, row, col, runs, validate, changed, score, thresholds, medalFor, buildBoard, drawRack, metrics, classOf, makePuzzle, lockWords, withLocks, solve, rebuild, analyze, mkTile, LETTERS, VOWELS, HARD };
+  return { get N() { return N; }, get NN() { return NN; }, get CENTER() { return CENTER; }, get MUL() { return MUL; }, get PREMIUM() { return PREMIUM; }, get NBR() { return NBR; }, setBoard, material, BRONZE_K, VAL, DIST, LEVELS, BANDS, MEDALS, TWO_LIST, init, isWord, at, row, col, runs, validate, changed, score, thresholds, medalFor, buildBoard, drawRack, metrics, classOf, makePuzzle, lockWords, withLocks, solve, rebuild, analyze, mkTile, LETTERS, VOWELS, HARD };
 });

@@ -82,6 +82,8 @@ J.init(window.JG_DICT, window.JG_DICT_X);
    from = square it started on, or -1 for a rack tile; pin = frozen by the player. */
 let LIVE=true,LV=null,BASE=null;
 try{const o=(localStorage.getItem('jumble-gym-opts')||'').split(',');LIVE=!o.includes('nolive')}catch(e){}
+/* TEMPORARY calibration aid: the Copy debug details button and the finished-puzzle log (key jumble-gym-log). Set DEBUG_TOOLS to false, or delete DEBUG_TOOLS, BUILD, LOGKEY, readLog, logRun, gridText and debugText, once the medal rule is settled. See docs/jumble-gym-medals.md. */
+const DEBUG_TOOLS=true,BUILD='pp-v1.4.57',LOGKEY='jumble-gym-log';
 const saveOpts=()=>{try{const o=[!LIVE&&'nolive'].filter(Boolean).join(',');o?localStorage.setItem('jumble-gym-opts',o):localStorage.removeItem('jumble-gym-opts')}catch(e){}};
 let P=null,T=[],sel=null,hist=[],redo=[],cur=0,pinMode=false,dg=null,ghost=null,V=null,S=null,TS=null;
 const WEEK=[2,1,1,1,0,1,0];/* Sun..Sat: Late, Mid, Mid, Mid, Early, Mid, Early. Sunday is the lightest day of the park (Pigeon Plotter Stroll, Pollinator Parade Walk, Squirrel Tricks 4x4); Thursday and Saturday carry the hardest other puzzles */
@@ -111,7 +113,10 @@ const C=PZ.boot({
     'Mid Game starts with one word locked in place and Late Game with two. A locked tile shows a padlock, cannot be moved, swapped or unpinned, and has no bonus square. The medal targets are measured with the locks in place.',
     'Live score (optional, remembered) shows a badge on the last tile of every word that scores, and a running tentative score. Tiles cut off from the main group are not counted; their letter values are listed separately (their words still get a lighter badge).'
   ],
-  buttons:[['clear','Reset'],['submit','Submit'],['pin','Pin tiles'],['live','Hide live score']],
+  buttons:[['clear','Reset'],['submit','Submit'],['pin','Pin tiles'],['live','Hide live score']].concat(DEBUG_TOOLS?[['debug','Copy debug details']]:[]),
+  levelLabel:'Board size',
+  levelTip:'Board size sets how many tiles start on the board: Early Game 8 to 12, Mid Game 14 to 20, Late Game 22 to 30. Mid Game also locks one word in place and Late Game locks two. Locked tiles cannot be moved, so a bigger board gives you more to rebuild but also more fixed words to work around.',
+  diffTip:'Difficulty rates how tangled this particular board is, whatever its size: how many tiles cross, how awkward your rack letters are, and how far the bonus squares sit from the tiles. Stroll is the easier third of boards for the size you picked and Jog the harder third. Any lets the daily rotation decide.',
   noHint:true,freeCheck:true,
   keys:'<kbd>←↑↓→</kbd> move · <kbd>Enter</kbd> pick up or put down · <kbd>1</kbd>–<kbd>7</kbd> pick a rack tile · <kbd>⌫</kbd> back to rack · <kbd>P</kbd> pin · <kbd>A</kbd>–<kbd>Z</kbd> set a blank',
   levels:J.LEVELS,
@@ -275,8 +280,45 @@ function render(){
   status(act);
   $('undo').disabled=!hist.length;$('redo').disabled=!redo.length;
 }
+const readLog=()=>{try{const a=JSON.parse(localStorage.getItem(LOGKEY)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}};
+const gridText=cells=>{let o='';for(let r=0;r<J.N;r++){let l='';for(let c=0;c<J.N;c++){const t=cells[r*J.N+c];l+=!t?'.':(t.blank||t.ch==='?')?'?':t.lock?t.ch.toLowerCase():t.ch.toUpperCase()}o+=l+'\n'}return o};
+const rackText=a=>a.map(t=>t.blank||t.ch==='?'?'?':t.ch.toUpperCase()).join('');
+function logRun(med){
+  if(!DEBUG_TOOLS||!S)return;
+  try{const th=J.thresholds(P.par.best,P.par.high,P.par.mat),a=readLog();
+    a.push({at:new Date().toISOString(),puzzle:$('label').textContent,pts:S.total,medal:med,time:$('timer').textContent,M:P.par.mat,line:P.par.best,high:P.par.high,targets:th.map(t=>t.at),tiles:P.metrics.tiles,locked:(P.locked||[]).length,rack:rackText(P.rack)});
+    localStorage.setItem(LOGKEY,JSON.stringify(a.slice(-40)))}catch(e){}
+}
+function debugText(){
+  const th=J.thresholds(P.par.best,P.par.high,P.par.mat),cells=cellsNow(),SW=S||TS,pts=S?S.total:null;
+  const placed=T.filter(t=>t.pos>=0),loose=T.filter(t=>t.pos<0);
+  const L=['Jumble Gym debug details (temporary calibration build)','build: '+BUILD+' · '+new Date().toISOString(),
+   'puzzle: '+$('label').textContent,'board size: '+P.level+' ('+P.metrics.tiles+' start tiles, '+(P.locked||[]).length+' locked in '+(P.locks||0)+' word'+((P.locks||0)===1?'':'s')+') · difficulty: '+['Stroll','Walk','Jog'][P.diff]+' (raw '+P.metrics.raw.toFixed(2)+')',
+   'timer: '+$('timer').textContent+' · undo steps: '+hist.length+' · pinned tiles: '+T.filter(t=>t.pin&&!t.lock).length,
+   '',
+   'M (face value of unlocked tiles + rack): '+P.par.mat+' · Bronze rule 2.5 x M = '+Math.ceil(J.BRONZE_K*P.par.mat),
+   'line solver best: '+P.par.best+' · best of both solvers (Master): '+P.par.high,
+   'medal targets (Bronze/Silver/Gold/Master): '+th.map(t=>t.at).join(' / '),
+   'current: '+(S?S.total+' points':TS?TS.total+' points (board not legal yet)':'no score yet')+(pts!=null?' · medal: '+(J.medalFor(pts,P.par.best,P.par.high,P.par.mat)||'none'):'')+(pts!=null?' · points / M: '+(pts/P.par.mat).toFixed(2):''),
+   'legal board: '+(V.ok?'yes':'no ('+[V.centerEmpty&&'centre empty',V.bad.length&&V.bad.length+' bad word(s)',V.disc.length&&'cut-off tiles',V.unassigned.length&&'unset blank'].filter(Boolean).join(', ')+')'),
+   'scoring words: '+(SW&&SW.words.length?SW.words.map(w=>w.word.toUpperCase()+' '+w.pts).join(', '):'none'),
+   'rack tiles still unplayed: '+(loose.length?rackText(loose):'none')+' · board tiles moved: '+placed.filter(t=>t.from>=0&&t.from!==t.pos).length+' of '+placed.filter(t=>t.from>=0).length,
+   '','start rack: '+rackText(P.rack),'start board (lowercase = locked, . empty, ? blank):',gridText(P.cells).trimEnd(),
+   '','current board:',gridText(cells).trimEnd(),
+   '','device: '+navigator.userAgent+' · viewport '+innerWidth+'x'+innerHeight,
+   '','finished puzzles on this device (latest last):'];
+  const log=readLog().slice(-15);
+  if(!log.length)L.push('none yet');else for(const e of log)L.push(JSON.stringify(e));
+  return L.join('\n');
+}
+async function copyDebug(){
+  const t=debugText();let ok=false;
+  try{await navigator.clipboard.writeText(t);ok=true}catch(e){}
+  if(!ok){try{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();ok=document.execCommand('copy');a.remove()}catch(e){}}
+  say(ok?'Debug details copied. Paste them into a message.':'Could not copy automatically.');
+}
 function status(act){
-  const th=J.thresholds(P.par.best,P.par.high),pts=S?S.total:null;
+  const th=J.thresholds(P.par.best,P.par.high,P.par.mat),pts=S?S.total:null;
   $('jscore').classList.toggle('tent',!S&&!!TS);
   $('jscore').innerHTML=S?pts+'<small>points</small>':TS?TS.total+'<small>tentative: board not legal yet</small>':'–<small>'+(act?'not a legal board yet':'no changes yet')+'</small>';
   $('jmed').innerHTML=th.map(t=>`<span class="${pts!=null&&pts>=t.at?'got':''}">${t.name} ${t.at}</span>`).join('');
@@ -301,6 +343,7 @@ $('redo').onclick=()=>{if(C.locked()||!redo.length)return;hist.push(snap());rest
 $('clear').onclick=()=>{if(C.locked())return;push();T.forEach(t=>{t.pos=t.from>=0?t.from:-1;if(t.from===-1){t.slot=t.home;if(t.blank)t.ch='?'}t.pin=t.lock?1:0});sel=null;render();say('Back to the starting board. Undo brings your work back.')};
 const liveLabel=()=>{$('live').textContent=LIVE?'Hide live score':'Show live score'};liveLabel();
 $('live').onclick=()=>{LIVE=!LIVE;liveLabel();saveOpts();render();say(LIVE?'Live score shown: badges mark scoring words.':'Live score hidden.')};
+if(DEBUG_TOOLS)$('debug').onclick=copyDebug;
 $('pin').onclick=()=>{if(C.locked())return;pinMode=!pinMode;$('pin').setAttribute('aria-pressed',pinMode);say(pinMode?'Tap a tile on the board to pin or unpin it.':'Pinning off.')};
 const geo=()=>({el:$('jg'),n:J.N,m:J.N});
 $('check').onclick=()=>{
@@ -315,9 +358,9 @@ $('check').onclick=()=>{
 $('submit').onclick=()=>{
   if(C.locked())return;
   if(!S){say(V.ok?'Play a tile or change a word first.':'The board is not legal yet. Check shows what is wrong.');return}
-  const med=J.medalFor(S.total,P.par.best,P.par.high);
-  if(!med){const b=J.thresholds(P.par.best,P.par.high)[0];say(`${S.total} points is below Bronze (${b.at}). Keep rebuilding.`);return}
-  sel=null;render();C.win(`${med} medal · ${S.total} points`);
+  const med=J.medalFor(S.total,P.par.best,P.par.high,P.par.mat);
+  if(!med){const b=J.thresholds(P.par.best,P.par.high,P.par.mat)[0];say(`${S.total} points is below Bronze (${b.at}). Keep rebuilding.`);return}
+  sel=null;render();logRun(med);C.win(`${med} medal · ${S.total} points`);
 };
 C.begin();
 }
