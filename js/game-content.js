@@ -1,20 +1,20 @@
 /* Player-facing instructions shared by game pages and printable cards. */
 window.PZ_GAME_CONTENT = {
   'acorn-stash': {
-    hubDescription: 'Merge matching neighbours until a single number is left.',
+    hubDescription: 'Group matching neighbors until a single number is left.',
     rules: [
-      'Drag a number onto a matching number beside it, up, down, left or right.',
-      'The two add together and land where you dropped. The square you moved from empties.',
-      'Finish with one number on the board. Order matters, so plan ahead.'
+      'Drag a number onto a matching number directly adjacent to it -- up, down, left or right.',
+      'The two numbers add together in the destination square. The square you moved from empties.',
+      'Combine until there is just one number on the board -- a single stash of acorns! Order matters, so plan ahead.'
     ],
     printRules: [
-      'Merge a number into an equal neighbour (up, down, left or right). It doubles there and its old square empties.',
+      'Merge a number into an equal neighbor (up, down, left or right). It doubles there, and its old square empties.',
       'Keep merging until only one number is left. Order matters.',
       'Tip: write each merge as an arrow and number your moves.'
     ]
   },
-  'campsite-control': {
-    hubDescription: 'Balance fires, trees and canteens in every row and column, guided by who beats whom.',
+  'campsite-control': { //TODO: review and revise wording
+    hubDescription: 'Balance fires, trees, and canteens in every row and column, guided by who beats whom.',
     levelLabel: 'Size',
     levelTip: 'Campsite is a 6×6 board with two of each icon in every row and column. Campground is 9×9 with three of each, and adds the rule that no three of the same icon may sit side by side.',
     diffTip: 'Stroll needs only counting and the clues beside filled squares. Walk and Jog also need you to weigh every way a row or column could be finished.',
@@ -31,7 +31,7 @@ window.PZ_GAME_CONTENT = {
       ...(three ? ['No more than two of the same icon side by side.'] : [])
     ]
   },
-  'flower-patch': {
+  'flower-patch': { //TODO: review and revise wording
     hubDescription: 'Plant the bed in rectangles sized by the number each one holds.',
     levelTip: '',
     diffTip: '',
@@ -47,7 +47,7 @@ window.PZ_GAME_CONTENT = {
       'The outline gives the shape: square, wide or tall. A circled number gives no shape.'
     ]
   },
-  'jumble-gym': {
+  'jumble-gym': { //TODO: review and revise wording
     hubDescription: 'Remake the Scrabble board with your rack, form words and score as high as you can.',
     levelLabel: 'Board size',
     levelTip: 'Board size sets how many tiles start on the board: Early Game 8 to 12, Mid Game 14 to 20, Late Game 22 to 30. Mid Game also locks one word in place and Late Game locks two. Locked tiles cannot be moved, so a bigger board gives you more to rebuild but also more fixed words to work around.',
@@ -64,7 +64,7 @@ window.PZ_GAME_CONTENT = {
       'Live score (optional, remembered) shows a badge on the last tile of every word that scores, and a running tentative score. Tiles cut off from the main group are not counted; their letter values are listed separately (their words still get a lighter badge).'
     ]
   },
-  'lanterns': {
+  'lanterns': { //TODO: review and revise wording
     hubDescription: 'One lantern per row, column and coloured plot. None may touch.',
     levelTip: '',
     diffTip: '',
@@ -79,7 +79,7 @@ window.PZ_GAME_CONTENT = {
       'Tip: mark squares that cannot hold a lantern with a dot.'
     ]
   },
-  'lilypad-landing': {
+  'lilypad-landing': { //TODO: review and revise wording
     hubDescription: 'Steer the tadpole across the pond using momentum and currents to reach the lilypad.',
     levelTip: '',
     diffTip: '',
@@ -112,12 +112,12 @@ window.PZ_GAME_CONTENT = {
       'Each outlined 2×3 box also holds 1 to 6.'
     ]
   },
-  'path': {
+  'path': { //TODO: review and revise wording
     hubDescription: 'Draw one line through every square, passing the numbers in order.',
     levelTip: '',
     diffTip: '',
     rules: [
-      'Start on 1 and draw through neighbouring squares, up, down, left or right.',
+      'Start on 1 and draw through neighboring squares, up, down, left or right.',
       'Pass through the numbers in order and finish on the last one.',
       'Fill every square exactly once. The line cannot cross a wall.',
       'Drag back over your line to undo part of it.'
@@ -128,15 +128,15 @@ window.PZ_GAME_CONTENT = {
       'The line never crosses itself or a thick wall.'
     ]
   },
-  'pigeon-plotter': {
-    hubDescription: 'Perch pigeons evenly by row, column and region, guided by neighbour counts.',
+  'pigeon-plotter': { //TODO: review and revise wording
+    hubDescription: 'Perch pigeons evenly by row, column and region, guided by neighbor counts.',
     levelTip: '',
     diffTip: '',
     rules: [
       'Every row, column and outlined region holds exactly three pigeons (two on the smaller grids).',
       'A number counts the pigeons in the eight squares around it, diagonals included. Numbered squares never hold a pigeon.',
       'Variants add regions: Diagonal adds both long diagonals, Shaded adds the four shaded windows, Centres adds one group made of the middle square of every box, and Pieces swaps the boxes for jigsaw pieces.',
-      'Tap a number whose pigeons are all placed to dot the rest of its neighbours (see Options).',
+      'Tap a number whose pigeons are all placed to dot the rest of its neighbors (see Options).',
       'Tap once for a dot meaning no pigeon, twice for a pigeon, three times to clear. Drag to dot many squares.'
     ],
     printRules: ({ k, diag, shaded, mid }) => {
@@ -152,20 +152,20 @@ window.PZ_GAME_CONTENT = {
     }
   },
   'pollinator-parade': {
-    hubDescription: 'Fill the hexagonal grid, and guide bees to every flower bed.',
+    hubDescription: 'Fill the hexagonal grid, and help the worker bees reach every flower bed.',
     levelTip: '',
     diffTip: '',
     rules: [
       'No line repeats: fill every open hex with a digit (1–5 in the Garden, 1–7 in the Meadow). Digits cannot repeat along any straight line in all three directions (—, \\, /).',
-      'Bee flight trails (±1): adjacent numbers that differ by 1 automatically link into a golden flight trail (e.g. 1–2–3). Single numbers do not make a trail.',
-      'Flower beds hold no numbers. Every flower bed must meet its nectar rule. A rule asks for either a flight trail touching the bed or something about the six hexes around it, and each puzzle gives its beds different rules, so read each card. No bed starts out pollinated.'
+      'Bee flight trails: adjacent numbers that differ by ±1 automatically link into a golden flight trail (e.g. 2–3-2-1).',
+      'Flower beds hold no numbers. Every flower bed must meet its pollination rule. A rule asks for either a specific kind of flight trail touching the bed or something about the six hexes around it. Every puzzle gives its beds different rules, so read each card.'
     ],
     printRules: ({ maxD }) => [
       `Fill open hexes with numbers 1 to ${maxD}. Numbers cannot repeat along any straight line in all three directions (—, \\, /).`,
-      'Adjacent numbers differing by 1 link into flight trails. Grey squares are givens; black squares are Flower Beds.'
+      'Adjacent numbers differing by ±1 link into flight trails. Grey squares are givens; black squares are Flower Beds.'
     ]
   },
-  'pond-boats': {
+  'pond-boats': { //TODO: review and revise wording
     hubDescription: 'Find the hidden boats from the counts along each row and column.',
     levelTip: '',
     diffTip: '',
@@ -182,7 +182,7 @@ window.PZ_GAME_CONTENT = {
       'Black pieces show their shape: circle = one-square boat, square = middle, flat side = the boat continues that way. A small square is a boat whose shape is unknown.'
     ]
   },
-  'squirrel-tricks': {
+  'squirrel-tricks': { //TODO: review and revise wording
     hubDescription: 'Rebuild a hand of trick-taking cards: follow suit, track voids, crown each winner.',
     levelTip: '',
     diffTip: '',
@@ -204,7 +204,7 @@ window.PZ_GAME_CONTENT = {
       ...(doe ? ['Doe has no suit and never wins. Play it at any time, even while holding the led suit, without proving a void; if led, the next player chooses suit and plays freely.'] : [])
     ]
   },
-  'water-works': {
+  'water-works': { //TODO: review and revise wording
     hubDescription: 'Run one pipe from inlet to drain, matching the count for every row and column.',
     levelTip: '',
     diffTip: '',
@@ -220,18 +220,18 @@ window.PZ_GAME_CONTENT = {
       'Each number counts the squares holding pipe in its row or column.'
     ]
   },
-  'word-garden': {
+  'word-garden': { //TODO: review and revise wording
     hubDescription: 'Trace the hidden words that wind through and fill the grid.',
     levelTip: '',
     diffTip: '',
     rules: [
-      'Drag through neighbouring letters, up, down, left or right, to spell a word.',
+      'Drag through neighboring letters, up, down, left or right, to spell a word.',
       'Each letter belongs to exactly one word, and the words fill the whole grid.',
       'Tap a found word to release its letters. Hint traces the word that is easiest to pin down and says why.'
     ],
     printRules: [
       'Every letter belongs to exactly one hidden word; black squares are not used.',
-      'Words wind through neighbouring squares, up, down, left or right.',
+      'Words wind through neighboring squares, up, down, left or right.',
       'The boxes give the length of each word.'
     ]
   }
