@@ -1,36 +1,53 @@
 # Changelog
 
-## [0.7.0] - 2026-12-14
-
-### Changed
-- Each game's display name and fixed win-banner heading now live in `js/game-content.js` (`name`, `winTitle`) instead of being repeated in `common.js`, `index.html`, `print.html` and every page. Names and banners are unchanged.
-- Lanterns now runs on the shared page like every other game (shared clock, start veil, win banner, saved daily results and Review). Auto-mark is stored under `lanterns-opts`, and existing best times are carried over.
-- Campsite Control: the canteen icon has a shorter lid, a taller body and a tether loop that returns to the cap.
-- Daily puzzles: the first solve of a day sets its time, hints and checks, and a later solve never replaces it (earlier days too, which used to keep the better result). Reopening a solved daily shows its saved result banner over the blurred board, with a new Review button beside Next: Review replays the same puzzle with no clock and no record.
-- Changes to Lanterns code means that daily puzzle differ from before. Other codes continue to match.
-- Jumble Gym: Bronze is now 2.5 times the material value (face value of the unlocked board tiles plus the rack), never above the line solver's best or 60% of Master, so it follows the rack instead of the solver and drops by about 15-25% on average (Mid Game most). The New puzzle panel labels the size picker "Board size" and both it and Difficulty have a "?" explanation (new opt-in `levelLabel`, `levelTip`, `diffTip` in `boot`). Temporary: a Copy debug details button for calibrating the medals; see `docs/jumble-gym-medals.md`. It copies one puzzle as a JSON block (peak legal score and medal, legal boards visited, time to first legal board, start, current and peak boards) and stores nothing.
-- Jumble Gym: Live score is on by default (button now Hide live score), the Hint button is gone, Check no longer counts toward the checks total, locked tiles show a single-colour padlock instead of the pin dot, and the weekly plan is Sun Late, Mon Mid, Tue Mid, Wed Mid, Thu Early, Fri Mid, Sat Early (Late Game moved off Thursday, one of the park's heaviest days). Shared `boot` gained `cfg.noHint` and `cfg.freeCheck`.
-- Jumble Gym medals: Master is the best score either solver found (players can beat it), Bronze is the line solver's own best capped at 60% of Master, and Silver and Gold sit between them at equal ratios, so each step up is the same factor on every board.
-
-### Fixed
-- Jumble Gym: Silver is now the geometric mean of Bronze and Gold instead of 75% of the line solver's best, so the medal ladder no longer jumps from Silver to Gold (for example 144 then 306); each step is about the same ratio.
-- Jumble Gym: the board uses fixed equal grid rows and columns (`minmax(0,1fr)`, square board), so a row can no longer shrink on Android.
+## [0.7.0] - 2026-12-15
 
 ### Added
-- Campsite Control (`campsite-control.html`, tag `CAMPSITE`): a balance puzzle with three icons, a fire, an evergreen tree and a water canteen. Every row and column holds the same number of each, `=` clues join matching neighbours, and arrows point from the winner to the loser (the canteen douses the fire, the fire burns the tree, the tree soaks up the water). Two sizes: Campsite (6×6, two of each) and Campground (9×9, three of each, where no three of the same icon may sit side by side; on 6×6 the counts already forbid it, so the rule is not shown there). Stroll, Walk and Jog come from the hint walk; hints name the counting, clue or whole-line reasoning behind each square. Daily plan Sun..Sat: Campground Walk, Campsite Walk, Campground Stroll, Campsite Jog, Campsite Stroll, Campground Walk, Campsite Stroll. New `js/campsite-control-core.js` and `tests/campsite-control-core.test.js`.
-- Jumble Gym: locked words on Mid and Late Game, always on (no toggle). One word is fixed in place on Mid and two on Late, the first through the centre star, chosen from the board so the same puzzle always locks the same words. Locked tiles cannot be moved, swapped or unpinned, keep their bonus squares off, and the medal targets are measured with them in place, which also narrows the gap between the line solver and the full-rebuild solver. Locked tiles show a padlock at the top-left and no bonus label.
-- Jumble Gym: optional Live score button (remembered in `jumble-gym-opts`). It puts a points badge on the last tile of each scoring word (a second one at the bottom-left when across and down words end on the same tile) and shows a tentative score in the panel; tiles cut off from the main group are not counted in the total (their words still get a lighter badge) and are listed separately with their letter values.
-- Jumble Gym: a tentative score (dimmed, with the scoring words so far) shows while the board is not yet legal; medals and Submit still need a legal board.
-- Jumble Gym: the lexicon is now ENABLE (public domain, 3-8 letters, about 80,000 words) plus the two-letter list, used by the validator and both solvers; starting boards are generated only from the ENABLE words that are also in SCOWL 60 (about 40,000), so they stay readable. Rating bands for Mid and Late Game re-measured; earlier Jumble Gym codes no longer match. Source list `data/ENABLE-enable1.txt`; `js/jumble-dict.js` now defines `JG_DICT` (common) and `JG_DICT_X` (rest), built by `data/build-jumble-dict.py`.
-- Jumble Gym (test puzzle, `jumble-gym.html`, tag `JUMBLE`): a solitaire Scrabble board with Rummikub-style remelding. Rebuild a valid
-  15×15 board with a 7-tile rack under the Scrabble multiplier rules (a bonus square counts only under a rack or moved tile), then
-  Submit for a Bronze, Silver, Gold or Master medal measured against a built-in solver. Early, Mid and Late Game boards, live
-  validation, tile pinning, undo/redo, hints and puzzle codes. New files `js/jumble-core.js` and `js/jumble-dict.js`.
-- Jumble Gym: two smaller boards, Quick 9×9 (10-16 starting tiles) and Travel 11×11 (16-26), with scaled bonus-square layouts, offered
-  under New puzzle (the daily stays full size).
-- Jumble Gym: the solver behind the medals now also lifts tiles off the board and re-places them (about 30-50% higher reference scores), so medal targets are harder than in the first version. Hints can ask for a tile to move from another word.
-- Jumble Gym: Gold and Master are now measured against a second solver that tears the whole board down and rebuilds it with every tile live; Bronze and Silver stay with the line-by-line solver. Puzzle codes for the three original levels are unchanged.
-- Jumble Gym: now a 9×9-only puzzle (Early / Mid / Late Game = 8-12 / 14-20 / 22-30 starting tiles) and the 50-point bingo bonus is removed. The 11×11 and 15×15 layouts stay in the code, unused. Puzzle codes from earlier test builds no longer match.
+- Campsite Control: a balance puzzle with three icons: a campfire, an evergreen tree and a canteen. Every row and column holds the
+  same number of each, an = between two squares means the same icon, and an arrow points from the winner to the loser (the canteen
+  douses the fire, the fire burns the tree, the tree soaks up the water). Two sizes: Campsite (6×6, two of each) and Campground
+  (9×9, three of each, where no more than two of the same icon may sit side by side). Hints explain the counting, clue or
+  whole-line reasoning behind each square, and notes let you pencil in what a square could be.
+- Review: a solved daily puzzle now has a Review button beside the Next button. It replays the same puzzle with no clock, so you can
+  try it again without changing your result.
+
+### Changed
+- Your first solve of a day's puzzle now sets that day's time, hints and checks, and replaying it never replaces them. This applies
+  to earlier days too, which used to keep your better result.
+- Opening a daily puzzle you have already solved shows your saved result right away, over the blurred board, with Review and Next.
+- Lanterns now has the same start screen, saved results and Review as the other games. Its Auto-mark setting and your best times
+  carry over.
+- Lanterns: today's daily puzzle is different from before, and so are earlier-day links. Lanterns puzzle codes you saved still open
+  the same puzzles.
+- Every game page now takes its names, rules and subtitles from one shared place, so wording and game names stay consistent across
+  the hub, print page and games. Nothing you see changes.
+
+## [0.6.1] - 2026-12-13
+
+### Added
+- Jumble Gym (a test puzzle, with its own page under Test puzzles): a solitaire Scrabble board with Rummikub-style remelding.
+  Rebuild a valid board using a 7-tile rack under Scrabble bonus-square rules (a bonus square counts only under a tile from your rack
+  or one you moved), then Submit for a Bronze, Silver, Gold or Master medal. Early, Mid and Late Game boards (8-12, 14-20 and 22-30
+  starting tiles on a 9×9 board), live word checking, tile pinning, undo and redo, hints and puzzle codes.
+- Jumble Gym: locked words on Mid and Late Game. One word is fixed in place on Mid and two on Late, and a locked tile shows a padlock.
+  The same puzzle always locks the same words.
+- Jumble Gym: a Live score option (on by default) that puts a points badge on each scoring word and shows your score so far, even
+  before the board is fully legal. Tiles cut off from the main group are listed separately.
+- Jumble Gym: board size (Early, Mid, Late Game) and Difficulty (Stroll, Walk, Jog) are now separate settings, each with a "?"
+  explanation.
+- Jumble Gym: the word list is now the public-domain ENABLE list (about 80,000 words of 3-8 letters plus the two-letter words),
+  while starting boards use only its more common words so they stay readable.
+
+### Changed
+- Jumble Gym: medal targets are now fairer across boards, with even steps between them. Master is the best score either of the two built-in
+  solvers found (you can beat it), Bronze scales with the tiles on the board and in your rack, and Silver and Gold sit between Bronze
+  and Master at equal steps.
+- Jumble Gym: there is no Hint button, Check no longer counts against you, and the 50-point bingo bonus is gone.
+- Jumble Gym's daily is Early Game on Thursday and Saturday, the park's heaviest days, and Late Game on Sunday.
+- Jumble Gym codes from earlier test builds no longer open the same puzzles.
+
+### Fixed
+- Jumble Gym: the board keeps equal rows and columns, so a row can no longer shrink on some Android phones.
 
 ## [0.6.0] - 2026-12-10
 
@@ -40,8 +57,8 @@
   (5×5 to 8×8) use only circled numbers. Flower Patch codes and dailies change.
 - A "This week" panel on every game page: the weekly level and difficulty plan for Pigeon Plotter, Squirrel Tricks, Pollinator
   Parade and Lilypad Landing, and the fixed daily setting for the other games.
-- Pollinator Parade tier 6 (deep forcing): tries a digit in a two-candidate hex and follows at most two forced moves, which may
-  include flower-bed eliminations, looking for a contradiction (including a bed that can no longer be pollinated). Jog only.
+- Pollinator Parade Jog puzzles can now need a deeper "what if" step: try a digit in a hex with two candidates and follow up to two
+  forced moves until something contradicts, including a flower bed that can no longer be pollinated.
 - Reworked printing: choose a daily date or puzzle code, select one or four cards per Letter page, two per landscape Letter page, or four 3 × 4.25 in mini cards. Rules are optional and default off; toner-saver styling is available.
 - Squirrel Tricks printouts now include a remaining-card bank, excluding starter cards and including Buck or Doe when used.
 
