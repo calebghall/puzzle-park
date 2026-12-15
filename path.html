@@ -20,6 +20,7 @@ html.day{--p-vis:#e8dcf5;--p-wall:#2b2447;--p-line:#e08a0c;--p-head:#fff6d6}
 </style></head>
 <body>
 <script src="js/common.js"></script>
+<script src="js/game-content.js"></script>
 <script>
 {
 /*GEN*/
@@ -115,7 +116,7 @@ const C=PZ.boot({
   key:'path',title:'Path',
   sub:'Draw one unbroken line through every square, passing the numbers in order.',
   stage:'<div class="board" id="tb" role="application" aria-label="Path board"><svg id="tsvg"></svg></div>',
-  rules:['Start on 1 and draw through neighbouring squares, up, down, left or right.','Pass through the numbers in order and finish on the last one.','Fill every square exactly once. The line cannot cross a wall.','Drag back over your line to undo part of it.'],
+  rules:PZ_GAME_CONTENT.path.rules,
   buttons:[['undo','Undo'],['clear','Clear'],['hint','Hint']],
   keys:'<kbd>←↑↓→</kbd> draw from the end of the line, or back along it to erase',
   levels:[{name:'5×5',n:5,k:6},{name:'6×6',n:6,k:8},{name:'7×7',n:7,k:10}],daily:1,
@@ -304,7 +305,7 @@ document.addEventListener('keydown',e=>{
 function printIt(){const {n,walls,cp}=T,S=PZ.S,ek=(a,b)=>a<b?a+'-'+b:b+'-'+a;
   let b=PZ.prGrid(n,n,(a,c)=>walls.has(ek(a,c)));
   cp.forEach((v,i)=>{const x=(i%n+.5)*S,y=(Math.floor(i/n)+.5)*S;b+=`<circle cx="${x}" cy="${y}" r="3.6" fill="#000"/>`+PZ.prText(x,y,v,{sz:4.6,fill:'#fff',w:800})});
-  return {svg:PZ.prSvg(n*S,n*S,b),rules:['Draw one line through every square, moving up, down, left or right.','Start at 1, pass the numbers in order, and finish on the highest.','The line never crosses itself or a thick wall.']}}
+  return {svg:PZ.prSvg(n*S,n*S,b),rules:PZ_GAME_CONTENT.path.printRules}}
 C.begin();
 }
 </script>

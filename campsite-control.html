@@ -49,6 +49,7 @@ html.day .legend span svg{background:#fffdf6}
 </style></head>
 <body>
 <script src="js/common.js"></script>
+<script src="js/game-content.js"></script>
 <script src="js/campsite-control-core.js"></script>
 <script>
 {
@@ -86,22 +87,13 @@ const C=PZ.boot({
   stage:'<div class="board cgrid" id="grid" role="grid" aria-label="Campsite grid"></div>',
   below:`<div class="pad" id="pad">${[0,1,2].map(s=>`<button data-s="${s}" aria-label="${NAME[s]}" title="${NAME[s]} (${'FTW'[s]})">${ic(s)}</button>`).join('')}</div>
     <div class="legend" aria-label="What beats what"><span>${ic(2)}<b>canteen</b> douses ${ic(0)}</span><span>${ic(0)}<b>fire</b> burns ${ic(1)}</span><span>${ic(1)}<b>tree</b> soaks up ${ic(2)}</span></div>`,
-  rules:[
-    'Fill every square with a fire, a tree or a canteen. Every row and every column holds the same number of each: two of each on a Campsite (6×6), three of each on a Campground (9×9).',
-    'A <b>=</b> between two squares means they hold the same icon.',
-    'An arrow points from the icon that wins to the icon that loses: the canteen douses the fire, the fire burns the tree, and the tree soaks up the water.',
-    'Campground only: no more than two of the same icon may sit side by side in a row or column.',
-    'Some squares are given. Tap a square, then pick an icon below the board; tap a selected square again to step through the icons. Turn Notes on to pencil in what a square could be.'
-  ],
+  rules:PZ_GAME_CONTENT['campsite-control'].rules,
   buttons:[['undo','Undo'],['clear','Clear'],['erase','Erase'],['notes','Notes off'],['hint','Hint']],
   keys:'<kbd>←↑↓→</kbd> move · <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> or <kbd>F</kbd> <kbd>T</kbd> <kbd>W</kbd> fire, tree, canteen · <kbd>Space</kbd> next icon · <kbd>⌫</kbd> erase · <kbd>N</kbd> notes',
   levels:Core.LEVELS,
   daily:()=>Core.levelForDay(PZ.dayNum(PZ.playDate())),
   week:d=>{const r=Core.WEEK[d.getDay()];return `${Core.LEVELS[r.lv].name} · ${PZ.DIFF[r.want]}`},
   weekNote:'Size and difficulty change through the week; hard and easy days take turns.',
-  levelLabel:'Size',
-  levelTip:'Campsite is a 6×6 board with two of each icon in every row and column. Campground is 9×9 with three of each, and adds the rule that no three of the same icon may sit side by side.',
-  diffTip:'Stroll needs only counting and the clues beside filled squares. Walk and Jog also need you to weigh every way a row or column could be finished.',
   intro:'Every puzzle has exactly one solution. The darker squares are given.',
   print:()=>printIt(),
   make,
@@ -204,9 +196,7 @@ function printIt(){
   }
   return {svg:PZ.prSvg(n*S,n*S,b),
     foot:'Canteen beats fire · fire beats tree · tree beats canteen',
-    rules:[`Fill every square with a fire, a tree or a canteen. Every row and column holds ${P.q} of each.`,
-      'A = between two squares means the same icon. An arrow points from the winning icon to the losing one.'
-      ,...(P.three?['No more than two of the same icon side by side.']:[])]};
+    rules:PZ_GAME_CONTENT['campsite-control'].printRules(P)};
 }
 C.begin();
 }

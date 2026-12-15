@@ -29,6 +29,7 @@ html.day{--sea:#dbe8f5;--wave:#487cb0;--ship:#332d52;--ship-g:#b85b00}
 </style></head>
 <body>
 <script src="js/common.js"></script>
+<script src="js/game-content.js"></script>
 <script>
 {
 /*GEN*/
@@ -263,7 +264,7 @@ const C=PZ.boot({
   sub:'Find the hidden boats from the counts along each row and column.',
   stage:'<div class="board" id="fb" role="application" aria-label="Pond board"><svg id="fsvg"></svg></div>',
   extra:'<div class="panel"><h2>The boats</h2><div class="boats" id="fl"></div></div>',
-  rules:['The boats listed below are hidden in the grid, each in a straight line.','Numbers give how many boat squares sit in each row and column. Once a number turns gold, tap it to fill the rest of its line with water.','Boats never touch, not even at a corner.','Given squares show their shape: a round one-square boat, a square middle piece, or an end that is flat on the side its boat continues. A small square is part of a boat, shape unknown.','Tap once for boat, twice for water, three times to clear; drag to paint water.'],
+  rules:PZ_GAME_CONTENT['pond-boats'].rules,
   buttons:[['undo','Undo'],['water','Fill water'],['clear','Clear'],['hint','Hint']],
   levels:[{name:'6×6',n:6,ships:[3,2,2,1,1,1]},{name:'8×8',n:8,ships:[4,3,3,2,2,1,1,1]},{name:'10×10',n:10,ships:[4,3,3,2,2,2,1,1,1,1]}],daily:1,
   intro:'Every puzzle has exactly one solution. Gold pieces and waves are given.',
@@ -442,7 +443,7 @@ function printIt(){const {n,ships,rowC,colC,reveal}=F,S=PZ.S,o=S;let b='';
   b+=PZ.prGrid(n,n,null,o,o);
   for(let i=0;i<n;i++){b+=PZ.prText(o+(i+.5)*S,S*.5,colC[i],{sz:4.8,w:800})+PZ.prText(S*.4,o+(i+.5)*S,rowC[i],{sz:4.8,w:800})}
   const foot='<b>Boats:</b> '+[...ships].sort((a,c)=>c-a).map(L=>`<span class="boat-key"><svg viewBox="0 0 ${L*10} 10" style="height:12px;width:${L*12}px"><rect class="pz-boat-shape" x="1" y="1" width="${L*10-2}" height="8" rx="4" fill="#000"/></svg><b>${L}</b></span>`).join(' ');
-  return {svg:PZ.prSvg(o+n*S,o+n*S,b),foot,rules:['Hide every boat in the grid, each boat in a straight line across or down. Numbers count boat squares per row and column.','Boats never touch, not even at a corner. Waves are water.','Black pieces show their shape: circle = one-square boat, square = middle, flat side = the boat continues that way. A small square is a boat whose shape is unknown.']}}
+  return {svg:PZ.prSvg(o+n*S,o+n*S,b),foot,rules:PZ_GAME_CONTENT['pond-boats'].printRules}}
 C.begin();
 }
 </script>

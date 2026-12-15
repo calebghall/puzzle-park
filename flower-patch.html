@@ -58,6 +58,7 @@ html.day .clue.rect.done span::before{background:#fffdf8;border-color:#2b2447}ht
 </style></head>
 <body>
 <script src="js/common.js"></script>
+<script src="js/game-content.js"></script>
 <script>
 {
 /*GEN*/
@@ -245,7 +246,7 @@ const C=PZ.boot({
   key:'flower-patch',title:'Flower Patch',
   sub:'Cut the grid into rectangles, each holding one number equal to its size.',
   stage:'<div class="board" id="qb" role="application" aria-label="Flower patch board"><div id="ql"></div><div id="qg"></div><div id="qc"></div></div>',
-  rules:['Drag from corner to corner to lay a rectangular patch.','Each patch covers exactly one clue. The number is how many squares it holds; a clue with no number can be any size.','A clue\u2019s outline gives the patch\u2019s shape: square, wide or tall. A circled number gives no shape: the patch can be a square or either kind of rectangle.','Cover every square with no overlaps; tap a patch to remove it. The Numbers levels have only circled numbers.'],
+  rules:PZ_GAME_CONTENT['flower-patch'].rules,
   buttons:[['undo','Undo'],['clear','Clear'],['hint','Hint']],
   keys:'<kbd>←↑↓→</kbd> move · <kbd>Space</kbd> start, then plant a patch · <kbd>Esc</kbd> cancel',
   levels:[{name:'5×5',n:5,maxA:6},{name:'6×6',n:6,maxA:8},{name:'7×7',n:7,maxA:9},{name:'8×8',n:8,maxA:10},
@@ -352,7 +353,7 @@ function printIt(){const {n,clues}=Q,S=PZ.S;let b=PZ.prGrid(n,n);
   for(const c of clues){const x=(c.i%n+.5)*S,y=(Math.floor(c.i/n)+.5)*S,box=(w,h,ex='')=>`<rect x="${x-w/2}" y="${y-h/2}" width="${w}" height="${h}" rx="1" fill="#fff" stroke="#000" stroke-width=".7"${ex}/>`;
     b+=c.sh==='any'?`<circle cx="${x}" cy="${y}" r="3.6" fill="#fff" stroke="#000" stroke-width=".7"/>`:c.sh==='square'?box(6.4,6.4):c.sh==='wide'?box(8.2,4.6):c.sh==='tall'?box(4.6,8.2):box(4.6,8.2,' stroke-dasharray="1.2 .9"')+box(8.2,4.6);
     if(c.a!=null)b+=PZ.prText(x,y,c.a,{sz:4.4,w:800})}
-  return {svg:PZ.prSvg(n*S,n*S,b),rules:['Cut the grid along the lines into rectangles, each holding exactly one clue.','A number is the rectangle’s area; a clue with no number can be any size.','The outline gives the shape: square, wide or tall. A circled number gives no shape.']}}
+  return {svg:PZ.prSvg(n*S,n*S,b),rules:PZ_GAME_CONTENT['flower-patch'].printRules}}
 C.begin();
 }
 </script>

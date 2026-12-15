@@ -71,6 +71,7 @@ html.day .cc{background:#fffbf0}html.day .cc.shade{background:#e6d9f3}html.day .
   </symbol>
 </defs></svg>
 <script src="js/common.js"></script>
+<script src="js/game-content.js"></script>
 <script src="js/pigeon-core.js"></script>
 <script src="js/pigeon-daily.js"></script>
 <script>
@@ -89,7 +90,7 @@ const C=PZ.boot({
   stage:'<div class="board" id="cg" role="grid" aria-label="Pigeon plot"></div><svg id="cdiag" viewBox="0 0 9 9" preserveAspectRatio="none"></svg>',
   below:'<div class="counts" id="tl"></div>',
   extra:'<div class="panel"><h2>Options</h2><label class="opt"><input type="checkbox" id="optDot"> Tap a met number to dot its empty neighbours</label><label class="opt"><input type="checkbox" id="optRed"> Show mistakes in red</label></div>',
-  rules:['Every row, column and outlined region holds exactly three pigeons (two on the smaller grids).','A number counts the pigeons in the eight squares around it, diagonals included. Numbered squares never hold a pigeon.','Variants add regions: Diagonal adds both long diagonals, Shaded adds the four shaded windows, Centres adds one group made of the middle square of every box, and Pieces swaps the boxes for jigsaw pieces.','Tap a number whose pigeons are all placed to dot the rest of its neighbours (see Options).','Tap once for a dot meaning no pigeon, twice for a pigeon, three times to clear. Drag to dot many squares.'],
+  rules:PZ_GAME_CONTENT['pigeon-plotter'].rules,
   buttons:[['undo','Undo'],['clear','Clear'],['hint','Hint']],
   keys:'<kbd>←↑↓→</kbd> move · <kbd>Space</kbd> cycle',
   levels:LEVELS,daily:()=>dayLevel(PZ.playDate()),dailyNames:true,
@@ -214,8 +215,7 @@ function printIt(){const {n,reg,shaded,diag,clue,k}=P,S=PZ.S;let b='';
   if(diag)b+=`<path d="M0 0L${n*S} ${n*S}M${n*S} 0L0 ${n*S}" stroke="#000" stroke-width=".45" stroke-dasharray="1.6 1.2"/>`;
   b+=PZ.prGrid(n,n,(a,c)=>reg[a]!==reg[c]);
   clue.forEach((v,i)=>{const x=(i%n+.5)*S,y=(Math.floor(i/n)+.5)*S;b+=`<circle cx="${x}" cy="${y}" r="3.4" fill="#fff" stroke="#000" stroke-width=".5"/>`+PZ.prText(x,y,v,{sz:4.8,w:800})});
-  const rules=[`Mark ${k} pigeons in every row, column and outlined region.`,'A circled number counts the pigeons in the eight squares around it. Numbered squares hold no pigeon.'];
-  if(diag)rules.push(`Both dashed diagonals also hold ${k} pigeons.`);if(shaded.size)rules.push(P.mid?`The nine grey middle squares also hold ${k} pigeons between them.`:`Each grey 3×3 window also holds ${k} pigeons.`);
+  const rules=PZ_GAME_CONTENT['pigeon-plotter'].printRules({k,diag,shaded:shaded.size>0,mid:P.mid});
   return {svg:PZ.prSvg(n*S,n*S,b),rules}}
 C.begin();
 /* build tomorrow's daily in the background, so it is ready when the day changes */

@@ -73,6 +73,7 @@ html.day .t u.bd{background:#3a2a8a}
 <body>
 <script src="js/common.js"></script>
 <script src="js/jumble-dict.js"></script>
+<script src="js/game-content.js"></script>
 <script src="js/jumble-core.js"></script>
 <script>
 {
@@ -102,21 +103,8 @@ const C=PZ.boot({
   key:'jumble-gym',title:'Jumble Gym',
   sub:'Scrabble scoring with Rummikub freedom: break up the board, rebuild it with your rack, and score as high as you can.',
   stage:STAGE,below:BELOW,
-  rules:[
-    'The board is a finished Scrabble position on a small 9×9 board, and the rack holds seven tiles. Drag tiles (or tap a tile, then a square) to rebuild the board however you like.',
-    'Any tile on the board can be picked up and moved. No tile that began on the board may leave it, but rack tiles can go back to the rack. Drop a tile on another to swap them.',
-    'When you finish, the centre star must be covered, every tile joined in one group, and every run of two or more letters (across and down) a word. Words use the dictionary of 2 to 8 letter words.',
-    'Only new or changed words score. A word with the same letters on the same squares as at the start scores nothing.',
-    'A bonus square counts only under a tile that came from the rack or moved from another square. A tile left where it began switches its bonus square off. Letter bonuses apply first, then word bonuses. A blank scores 0.',
-    'Master is the best score either of two solvers found; one improves the board line by line, the other tears the whole board down and rebuilds it, so Master asks for a bold full remeld. Master can be beaten. Bronze is the line solver\'s best, but never more than 60% of Master. Silver and Gold sit between them, each step the same factor. Press Submit once you reach a medal.',
-    'Pin freezes board tiles so you can experiment elsewhere. Blank tiles take any letter: select one and choose its letter.',
-    'Mid Game starts with one word locked in place and Late Game with two. A locked tile shows a padlock, cannot be moved, swapped or unpinned, and has no bonus square. The medal targets are measured with the locks in place.',
-    'Live score (optional, remembered) shows a badge on the last tile of every word that scores, and a running tentative score. Tiles cut off from the main group are not counted; their letter values are listed separately (their words still get a lighter badge).'
-  ],
+  rules:PZ_GAME_CONTENT['jumble-gym'].rules,
   buttons:[['clear','Reset'],['submit','Submit'],['pin','Pin tiles'],['live','Hide live score']].concat(DEBUG_TOOLS?[['debug','Copy debug details']]:[]),
-  levelLabel:'Board size',
-  levelTip:'Board size sets how many tiles start on the board: Early Game 8 to 12, Mid Game 14 to 20, Late Game 22 to 30. Mid Game also locks one word in place and Late Game locks two. Locked tiles cannot be moved, so a bigger board gives you more to rebuild but also more fixed words to work around.',
-  diffTip:'Difficulty rates how tangled this particular board is, whatever its size: how many tiles cross, how awkward your rack letters are, and how far the bonus squares sit from the tiles. Stroll is the easier third of boards for the size you picked and Jog the harder third. Any lets the daily rotation decide.',
   noHint:true,freeCheck:true,
   keys:'<kbd>←↑↓→</kbd> move · <kbd>Enter</kbd> pick up or put down · <kbd>1</kbd>–<kbd>7</kbd> pick a rack tile · <kbd>⌫</kbd> back to rack · <kbd>P</kbd> pin · <kbd>A</kbd>–<kbd>Z</kbd> set a blank',
   levels:J.LEVELS,

@@ -157,6 +157,7 @@ html.day {
 </head>
 <body>
 <script src="js/common.js"></script>
+<script src="js/game-content.js"></script>
 <script>
 {
 /*GEN*/
@@ -1104,11 +1105,7 @@ const C = PZ.boot({
     <div class="numgrid" id="numGrid"></div>
   </div>`,
   extra: '<div class="panel"><h2>Flower Beds</h2><div class="beds" id="bedsList"></div></div>',
-  rules: [
-    'No line repeats: fill every open hex with a digit (1–5 in the Garden, 1–7 in the Meadow). Digits cannot repeat along any straight line in all three directions (—, \\, /).',
-    'Bee flight trails (±1): adjacent numbers that differ by 1 automatically link into a golden flight trail (e.g. 1–2–3). Single numbers do not make a trail.',
-    'Flower beds hold no numbers. Every flower bed must meet its nectar rule. A rule asks for either a flight trail touching the bed or something about the six hexes around it, and each puzzle gives its beds different rules, so read each card. No bed starts out pollinated.'
-  ],
+  rules:PZ_GAME_CONTENT['pollinator-parade'].rules,
   buttons: [['undo', 'Undo'], ['clear', 'Clear'], ['hint', 'Hint']],
   keys: '<kbd>←↑↓→</kbd> move · <kbd>1–7</kbd> place · <kbd>N</kbd> notes · <kbd>⌫</kbd> clear',
   levels: [
@@ -1719,10 +1716,7 @@ function printIt() {
   return {
     svg: PZ.prSvg(width, height, art),
     foot: bedFoot,
-    rules: [
-      `Fill open hexes with numbers 1 to ${G.maxD}. Numbers cannot repeat along any straight line in all three directions (—, \\, /).`,
-      'Adjacent numbers differing by 1 link into flight trails. Grey squares are givens; black squares are Flower Beds.'
-    ]
+    rules: PZ_GAME_CONTENT['pollinator-parade'].printRules({ maxD: G.maxD })
   };
 }
 

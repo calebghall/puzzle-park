@@ -30,6 +30,7 @@
 </style></head>
 <body>
 <script src="js/common.js"></script>
+<script src="js/game-content.js"></script>
 <script>
 {
 /*GEN*/
@@ -89,7 +90,7 @@ const C=PZ.boot({
   key:'acorn-stash',title:'Acorn Stash',
   sub:'Merge matching neighbours until a single number is left.',
   stage:'<div class="board" id="tg" role="grid" aria-label="Acorn Stash board"></div>',
-  rules:['Drag a number onto a matching number beside it, up, down, left or right.','The two add together and land where you dropped. The square you moved from empties.','Finish with one number on the board. Order matters, so plan ahead.'],
+  rules:PZ_GAME_CONTENT['acorn-stash'].rules,
   buttons:[['undo','Undo'],['reset','Restart'],['hint','Hint']],
   levels:[{name:'4×4',n:4,t:6},{name:'5×5',n:5,t:9},{name:'6×6',n:6,t:13}],daily:1,
   intro:'Tap one tile, then a matching neighbour, or drag between them.',
@@ -170,7 +171,7 @@ $('hint').onclick=()=>{
 };
 function printIt(){const {n,start}=G,S=PZ.S;let b=PZ.prGrid(n,n);
   start.forEach((v,i)=>{if(v)b+=PZ.prText((i%n+.5)*S,(Math.floor(i/n)+.5)*S,v,{sz:v>99?3.8:4.8,w:800})});
-  return {svg:PZ.prSvg(n*S,n*S,b),rules:['Merge a number into an equal neighbour (up, down, left or right). It doubles there and its old square empties.','Keep merging until only one number is left. Order matters.','Tip: write each merge as an arrow and number your moves.']}}
+  return {svg:PZ.prSvg(n*S,n*S,b),rules:PZ_GAME_CONTENT['acorn-stash'].printRules}}
 C.begin();
 }
 </script>

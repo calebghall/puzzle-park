@@ -185,6 +185,7 @@ html.day #fireflies { visibility: hidden; }
 </head>
 <body>
 <script src="js/common.js"></script>
+<script src="js/game-content.js"></script>
 <script>
 {
 /*GEN*/
@@ -574,14 +575,7 @@ const C = PZ.boot({
         </div>
       </div>
     </div>`,
-  rules: [
-    'Start at rest (0, 0) and reach the goal lilypad within the move limit.',
-    'Velocity uses standard axes: +X points right and +Y points up.',
-    'Each turn, your previous velocity carries over—shifted by +1 in the arrow direction if you start on a current tile—and you adjust X and Y speed by −1, 0, or +1.',
-    'Rocks and ducks block their squares. Lily pads and cattails are passable; crossing or landing on one brakes each velocity component by 1 toward zero.',
-    'Ducks sometimes appear alone or in a neighboring pair. They eat the tadpole if a move ends in one of the 8 surrounding squares with both velocity components at most 1.',
-    'With Soft Landing enabled, you must end on the goal lilypad with |vx| ≤ 1 and |vy| ≤ 1.'
-  ],
+  rules:PZ_GAME_CONTENT['lilypad-landing'].rules,
   buttons: [['undo', 'Undo'], ['clear', 'Clear'], ['hint', 'Hint']],
   keys: '<kbd>Q W E</kbd> / <kbd>A S D</kbd> / <kbd>Z X C</kbd> steer · <kbd>Space</kbd> coast (0,0)',
   levels: [
@@ -1273,12 +1267,7 @@ function printIt() {
   return {
     svg: PZ.prSvg(bw, bh, b),
     foot: `<b>Par:</b> ${parNow} · <b>Max moves:</b> ${maxNow} · ${OPT.soft ? 'Soft Landing (|v|≤1)' : 'Beginner Pass'}`,
-    rules: [
-      'Start on the black dot with velocity (0, 0). Each turn, adjust vx and vy by −1, 0, or +1.',
-      'Arrows shift your starting velocity by +1 before you steer. Rocks and ducks block; lily pads and cattails slow both velocity components toward zero by 1.',
-      'A slow tadpole ending in one of the 8 squares around a duck is eaten. Red-ring moves are fatal.',
-      OPT.soft ? 'Land on the ringed lilypad with |vx| ≤ 1 and |vy| ≤ 1.' : 'Pass through or land on the ringed lilypad.'
-    ]
+    rules:PZ_GAME_CONTENT['lilypad-landing'].printRules({ soft:OPT.soft })
   };
 }
 

@@ -33,8 +33,8 @@ const ck=(a,b,k)=>k===1?a===b:k===2?beats(a,b):beats(b,a);
 const kindOf=(a,b)=>a===b?1:beats(a,b)?2:3;
 /* ncap: a line step is used only when at most this many ways to finish the line remain, so a hint can be checked by hand */
 const LEVELS=[
-  {name:'Campsite',n:6,q:2,three:false,ncap:12},
-  {name:'Campground',n:9,q:3,three:true,ncap:24}
+  {name:'6x6 Campsite',n:6,q:2,three:false,ncap:12},
+  {name:'9x9 Campground',n:9,q:3,three:true,ncap:24}
 ];
 /* score cut-offs [Walk, Jog] per level, measured by tests/campsite-control-core.test.js --bands (minimal puzzles, 200 seeds each) */
 const BANDS=[[45,47],[110,116]];

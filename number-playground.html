@@ -30,6 +30,7 @@ html.day .sc{background:#fffdf6;color:#3d3380}html.day .sc:hover{background:#fff
 </style></head>
 <body>
 <script src="js/common.js"></script>
+<script src="js/game-content.js"></script>
 <script>
 {
 const ok=(g,i,v)=>{const y=Math.floor(i/6),x=i%6;
@@ -149,7 +150,7 @@ const C=PZ.boot({
   sub:'A mini sudoku: fill the grid so every row, column and box holds 1 to 6.',
   stage:'<div class="board sgrid" id="grid" role="grid" aria-label="Number grid"></div>',
   below:'<div class="pad" id="pad">'+[1,2,3,4,5,6].map(v=>`<button data-v="${v}">${v}</button>`).join('')+'</div>',
-  rules:['Every row and every column holds 1 to 6 exactly once.','Every 2×3 box holds 1 to 6 exactly once.','Select a cell, then tap a number or type it. Arrow keys move, Backspace erases, N toggles notes.'],
+  rules:PZ_GAME_CONTENT['number-playground'].rules,
   buttons:[['undo','Undo'],['erase','Erase'],['notes','Notes off'],['hint','Hint']],
   keys:'<kbd>←↑↓→</kbd> move · <kbd>1</kbd>–<kbd>6</kbd> place · <kbd>⌫</kbd> erase · <kbd>N</kbd> notes',
   levels:[{name:'Stroll',keep:18,d:0},{name:'Walk',keep:14,d:1},{name:'Jog',keep:0,d:2}],daily:1,
@@ -205,7 +206,7 @@ $('hint').onclick=()=>{
 };
 function printIt(){const S=PZ.S;let b=PZ.prGrid(6,6,(a,c)=>Math.floor(a/6/2)!==Math.floor(c/6/2)||Math.floor(a%6/3)!==Math.floor(c%6/3));
   P.giv.forEach((v,i)=>{if(v)b+=PZ.prText((i%6+.5)*S,(Math.floor(i/6)+.5)*S,v,{sz:5.4,w:800})});
-  return {svg:PZ.prSvg(60,60,b),rules:['Fill every row and column with the numbers 1 to 6.','Each outlined 2×3 box also holds 1 to 6.']}}
+  return {svg:PZ.prSvg(60,60,b),rules:PZ_GAME_CONTENT['number-playground'].printRules}}
 C.begin();
 }
 </script>

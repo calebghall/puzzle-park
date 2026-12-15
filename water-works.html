@@ -23,6 +23,7 @@ html.day{--w-giv:#e4d9c0;--w-riv:#756b5c;--w-x:#574f73;--w-o:#3c3557}html.day #p
 </style></head>
 <body>
 <script src="js/common.js"></script>
+<script src="js/game-content.js"></script>
 <script>
 {
 /*GEN*/
@@ -123,7 +124,7 @@ const C=PZ.boot({
   key:'water-works',title:'Water Works',
   sub:'Run one pipe from the inlet on the left to the drain at the bottom. The numbers count pipe squares in each row and column.',
   stage:'<div class="board" id="pb" role="application" aria-label="Water Works board"><svg id="psvg"></svg></div>',
-  rules:['One pipe runs from the inlet on the left to the drain on the bottom, never branching or crossing itself. Shaded squares hold fixed pieces, and the pipe ends leading out of them are laid for you.','Each number says how many squares in that row or column hold pipe. Water fills every piece joined to the inlet. Once a number turns gold, tap it to cross out the rest of its line.','Drag across squares to lay pipe. Start a drag on an existing joint to lift pipe instead.','Tap near a square’s edge to lay a single pipe end there, handy for guesses. Tap the middle of a square to join it to pipe ends pointing at it, or to cycle × (no pipe), ● (pipe here) and blank. Tap the middle again to clear its pipe. An amber band marks an open end that still needs a partner.'],
+  rules:PZ_GAME_CONTENT['water-works'].rules,
   buttons:[['undo','Undo'],['clear','Clear'],['hint','Hint']],
   keys:'<kbd>←↑↓→</kbd> move · <kbd>⇧</kbd>+arrow lay or lift pipe · <kbd>Space</kbd> mark',
   levels:[{name:'6×6',n:6},{name:'7×7',n:7},{name:'8×8',n:8}],daily:1,
@@ -453,7 +454,7 @@ function printIt(){const {n,rowC,colC,given,start,exit}=R,S=PZ.S,o=S,ox=S*1.4;le
   for(let i=0;i<n;i++){b+=PZ.prText(ox+(i+.5)*S,S*.5,colC[i],{sz:4.8,w:800})+PZ.prText(S*.4,o+(i+.5)*S,rowC[i],{sz:4.8,w:800})}
   const sy=o+(Math.floor(start/n)+.5)*S,ex=ox+(exit%n+.5)*S,W=o+n*S;
   b+=`<path d="M${ox-3.4} ${sy-2.2}l2.6 2.2l-2.6 2.2z" fill="#000"/><path d="M${ex-2.2} ${W+.9}l2.2 2.6l2.2 -2.6z" fill="#000"/>`;
-  return {svg:PZ.prSvg(ox+n*S,W+4,b),rules:['Draw one pipe from the arrow on the left to the arrow at the bottom, joining square centres.','It never branches or crosses itself. Shaded pieces are already laid.','Each number counts the squares holding pipe in its row or column.']}}
+  return {svg:PZ.prSvg(ox+n*S,W+4,b),rules:PZ_GAME_CONTENT['water-works'].printRules}}
 C.begin();
 }
 </script>

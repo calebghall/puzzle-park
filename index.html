@@ -166,6 +166,7 @@ h1{font:800 clamp(40px,7vw,64px)/1.02 Fraunces,Georgia,serif;letter-spacing:-.02
   <p class="foot">Progress and best times are kept in this browser only. See Privacy below.</p>
 </div>
 
+<script src="js/game-content.js"></script>
 <script>
 {
 const COL=['#86acdf','#e8a0b8','#97cd9d','#c6a8ea','#f1c787','#7fd0c8','#ec8f7a','#c2cc72'];
@@ -225,18 +226,18 @@ const ART={
       badge(32,18,1,0)+badge(88,46,1,90)+badge(46,60,0)+badge(18,88,1,270))}
 };
 const GAMES=[
-  {key:'pollinator-parade',href:'pollinator-parade.html',name:'Pollinator Parade',rule:'Fill the hexagonal grid, and guide bees to every flower bed.'},
-  {key:'squirrel-tricks',href:'squirrel-tricks.html',name:'Squirrel Tricks',rule:'Rebuild a hand of trick-taking cards: follow suit, track voids, crown each winner.'},
-  {key:'campsite-control',href:'campsite-control.html',name:'Campsite Control',rule:'Balance fires, trees and canteens in every row and column, guided by who beats whom.'},
-  {key:'lanterns',href:'lanterns.html',name:'Lanterns',rule:'One lantern per row, column and coloured plot. None may touch.'},
-  {key:'path',href:'path.html',name:'Path',rule:'Draw one line through every square, passing the numbers in order.'},
-  {key:'flower-patch',href:'flower-patch.html',name:'Flower Patch',rule:'Plant the bed in rectangles sized by the number each one holds.'},
-  {key:'acorn-stash',href:'acorn-stash.html',name:'Acorn Stash',rule:'Merge matching neighbours until a single number is left.'},
-  {key:'word-garden',href:'word-garden.html',name:'Word Garden',rule:'Trace the hidden words that wind through and fill the grid.'},
-  {key:'number-playground',href:'number-playground.html',name:'Number Playground',rule:'A mini sudoku: place 1 to 6 in every row, column and box of a 6×6 grid.'},
-  {key:'water-works',href:'water-works.html',name:'Water Works',rule:'Run one pipe from inlet to drain, matching the count for every row and column.'},
-  {key:'pigeon-plotter',href:'pigeon-plotter.html',name:'Pigeon Plotter',rule:'Perch pigeons evenly by row, column and region, guided by neighbour counts.'},
-  {key:'pond-boats',href:'pond-boats.html',name:'Pond Boats',rule:'Find the hidden boats from the counts along each row and column.'}
+  {key:'pollinator-parade',href:'pollinator-parade.html',name:'Pollinator Parade'},
+  {key:'squirrel-tricks',href:'squirrel-tricks.html',name:'Squirrel Tricks'},
+  {key:'campsite-control',href:'campsite-control.html',name:'Campsite Control'},
+  {key:'lanterns',href:'lanterns.html',name:'Lanterns'},
+  {key:'path',href:'path.html',name:'Path'},
+  {key:'flower-patch',href:'flower-patch.html',name:'Flower Patch'},
+  {key:'acorn-stash',href:'acorn-stash.html',name:'Acorn Stash'},
+  {key:'word-garden',href:'word-garden.html',name:'Word Garden'},
+  {key:'number-playground',href:'number-playground.html',name:'Number Playground'},
+  {key:'water-works',href:'water-works.html',name:'Water Works'},
+  {key:'pigeon-plotter',href:'pigeon-plotter.html',name:'Pigeon Plotter'},
+  {key:'pond-boats',href:'pond-boats.html',name:'Pond Boats'}
 ];
 const now=new Date(),todayN=now.getFullYear()*10000+(now.getMonth()+1)*100+now.getDate();
 const query=new URLSearchParams(location.search),q=query.has('date')?query.get('date'):query.get('d');
@@ -259,7 +260,7 @@ document.getElementById('grid').innerHTML=GAMES.map(g=>{
   results.push({name:g.name,done,time:done?(past?fmt(pt):st.dailyTime!=null?fmt(st.dailyTime):''):'',hints:hn,checks:cn});
   return `<a class="card${done?' done':''}" href="${g.href}${dq}">
     <div class="pic">${ART[g.key]()}</div>
-    <div class="body"><h2>${g.name}</h2><p>${g.rule}</p>
+    <div class="body"><h2>${g.name}</h2><p>${PZ_GAME_CONTENT[g.key].hubDescription}</p>
       <div class="status"><span class="s">${done?(past?'Solved':'Solved today')+(hn?` · ${hn} hint${hn>1?'s':''}`:'')+(cn?` · ${cw(cn)}`:''):(past?'Puzzle is ready':'Today’s puzzle is ready')}</span><span class="b">${secs!=null?fmt(secs):(st.solved?st.solved+' solved':'')}</span></div>
     </div></a>`;
 }).join('');

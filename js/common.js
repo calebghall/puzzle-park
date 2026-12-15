@@ -85,10 +85,11 @@ window.PZ=(()=>{
   /* difficulty picker for new random puzzles; the choice is kept per game in this browser */
   const diffPref=key=>{const v=load('pz-diff')[key];return v==null?-1:v};
   const setDiffPref=(key,v)=>{const o=load('pz-diff');o[key]=v;save('pz-diff',o)};
-  /* optional "?" button that opens a short explanation under a picker (cfg.levelTip, cfg.diffTip) */
+  const gameContent=key=>window.PZ_GAME_CONTENT&&window.PZ_GAME_CONTENT[key]||{};
+  /* optional "?" button that opens a short explanation under a picker */
   const tipBtn=(txt,what)=>txt?`<button type="button" class="tip" aria-expanded="false" aria-label="About ${esc(what)}" title="${esc(txt)}">?</button>`:'';
   const tipText=txt=>txt?`<p class="tiptext" hidden>${esc(txt)}</p>`:'';
-  const diffPicker=(key,tip)=>{const v=diffPref(key);return `<div class="diffpick" role="group" aria-label="Difficulty for new puzzles"><span>Difficulty</span>${tipBtn(tip,'difficulty')}${['Any',...DIFF].map((n,i)=>`<button type="button" data-df="${i-1}" aria-pressed="${v===i-1}">${n}</button>`).join('')}${tipText(tip)}</div>`};
+  const diffPicker=(key,tip)=>{const v=diffPref(key),txt=tip===undefined?gameContent(key).diffTip:tip;return `<div class="diffpick" role="group" aria-label="Difficulty for new puzzles"><span>Difficulty</span>${tipBtn(txt,'difficulty')}${['Any',...DIFF].map((n,i)=>`<button type="button" data-df="${i-1}" aria-pressed="${v===i-1}">${n}</button>`).join('')}${tipText(txt)}</div>`};
   /* build a puzzle of the wanted difficulty: attempt a uses its own seed from raw, and the first attempt that matches wins,
      so the same code always rebuilds the same puzzle. If none match within the cap, the first attempt of the closest
      difficulty is used (and the code then names that difficulty, which rebuilds it exactly). Yields between attempts. */
@@ -192,6 +193,10 @@ window.PZ=(()=>{
   /* boot: builds the page, runs the clock, and starts puzzles. The page calls api.begin() once its own code is ready. */
   function boot(cfg){
     shell(cfg);
+    const content=gameContent(cfg.key);
+    const levelTip=cfg.levelTip===undefined?content.levelTip:cfg.levelTip;
+    const levelLabel=cfg.levelLabel===undefined?(content.levelLabel||(levelTip?'Level':'')):cfg.levelLabel;
+    const diffTip=cfg.diffTip===undefined?content.diffTip:cfg.diffTip;
     const st=load(cfg.key);
     const dailyLvl=()=>cfg.levels[typeof cfg.daily==='function'?cfg.daily():cfg.daily];
     const tracker=hintTracker();
@@ -294,7 +299,7 @@ window.PZ=(()=>{
     };
     function sizes(){
       $('sizes').innerHTML=`<button data-d="1" aria-pressed="${daily}">${isPast()?'This day\'s puzzle':'Today\'s puzzle'}</button>`+(isPast()?`<button data-t="1">Back to today</button>`:'')+
-        (()=>{const lb=cfg.levels.map((l,i)=>`<button data-i="${i}" aria-pressed="${!daily&&l===cur}">${l.name}</button>`).join('');return cfg.levelLabel?`<div class="diffpick lvpick" role="group" aria-label="${esc(cfg.levelLabel)}"><span>${esc(cfg.levelLabel)}</span>${tipBtn(cfg.levelTip,cfg.levelLabel.toLowerCase())}${lb}${tipText(cfg.levelTip)}</div>`:lb})()+(cfg.rate?diffPicker(cfg.key,cfg.diffTip):'')+dayPicker()+codeBox();
+        (()=>{const lb=cfg.levels.map((l,i)=>`<button data-i="${i}" aria-pressed="${!daily&&l===cur}">${l.name}</button>`).join('');return levelLabel?`<div class="diffpick lvpick" role="group" aria-label="${esc(levelLabel)}"><span>${esc(levelLabel)}</span>${tipBtn(levelTip,levelLabel.toLowerCase())}${lb}${tipText(levelTip)}</div>`:lb})()+(cfg.rate?diffPicker(cfg.key,diffTip):'')+dayPicker()+codeBox();
     }
     function stats(){
       const b=st.best||{};

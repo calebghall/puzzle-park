@@ -32,6 +32,7 @@ html.day{--wg-bg:#cfc3a8;--wg-w1:#b9ad92;--wg-w2:#ada187;--wg-line:#c46f00}html.
 <body>
 <script src="js/common.js"></script>
 <script src="js/wordgarden-dict.js"></script>
+<script src="js/game-content.js"></script>
 <script>
 {
 /*GEN*/
@@ -166,7 +167,7 @@ const C=PZ.boot({
   sub:'Find the hidden words that wind through the grid. Together they use every letter.',
   stage:'<div class="board" id="vb" role="application" aria-label="Word Garden board"></div><svg id="vsvg"></svg>',
   extra:'<div class="panel"><h2>Hidden words</h2><div class="words" id="wl"></div></div>',
-  rules:['Drag through neighbouring letters, up, down, left or right, to spell a word.','Each letter belongs to exactly one word, and the words fill the whole grid.','Tap a found word to release its letters. Hint traces the word that is easiest to pin down and says why.'],
+  rules:PZ_GAME_CONTENT['word-garden'].rules,
   buttons:[['undo','Undo'],['hint','Hint']],
   levels:[{name:'4×4',n:4,walls:0},{name:'5×5',n:5,walls:2},{name:'6×6',n:6,walls:3}],daily:1,
   intro:'The blanks show each word’s length.',
@@ -309,7 +310,7 @@ function printIt(){const {n,wall,letters,words}=V,S=PZ.S;let b='';
   wall.forEach(i=>{b+=`<rect x="${i%n*S}" y="${Math.floor(i/n)*S}" width="${S}" height="${S}" fill="#000"/>`});
   b+=PZ.prGrid(n,n);letters.forEach((ch,i)=>{if(ch)b+=PZ.prText((i%n+.5)*S,(Math.floor(i/n)+.5)*S,ch,{sz:5,w:700})});
   return {svg:PZ.prSvg(n*S,n*S,b),foot:'<b>Words:</b> '+byLength(words).map(k=>`<span class="slot">${'<i></i>'.repeat(words[k].length)}</span>`).join(''),
-    rules:['Every letter belongs to exactly one hidden word; black squares are not used.','Words wind through neighbouring squares, up, down, left or right.','The boxes give the length of each word.']}}
+    rules:PZ_GAME_CONTENT['word-garden'].printRules}}
 C.begin();
 }
 </script>
