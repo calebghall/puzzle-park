@@ -98,9 +98,10 @@
 </div>
 <div id="frames" aria-hidden="true"></div>
 <script src="js/common.js"></script>
+<script src="js/game-content.js"></script>
 <script>
 {
-const GAMES=[['pollinator-parade','Pollinator Parade'],['squirrel-tricks','Squirrel Tricks'],['lanterns','Lanterns'],['path','Path'],['flower-patch','Flower Patch'],['acorn-stash','Acorn Stash'],['word-garden','Word Garden'],['number-playground','Number Playground'],['water-works','Water Works'],['pigeon-plotter','Pigeon Plotter'],['pond-boats','Pond Boats'],['campsite-control','Campsite Control']];
+const GAMES=[['pollinator-parade'],['squirrel-tricks'],['lanterns'],['path'],['flower-patch'],['acorn-stash'],['word-garden'],['number-playground'],['water-works'],['pigeon-plotter'],['pond-boats'],['campsite-control']].map(([k])=>[k,PZ_GAME_CONTENT[k].name]);
 const $=PZ.$,cards={},on={},frames={},generation={},dailyErrors={},codeInput=$('code');
 let customCard=null,customKey='',customMessage='';
 const today=new Date(),dateInput=$('date');

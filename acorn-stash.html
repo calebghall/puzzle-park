@@ -87,7 +87,7 @@ function rateAcornStash(G){const p=winChance(G.start,G.n),[g,f]=ACORN_CUT[G.n]||
 let G,g,hist=[],redo=[],cur=-1,kbd=false,sel=-1,hintPair=null,popAt=-1,drag=null;
 const $=PZ.$;
 const C=PZ.boot({
-  key:'acorn-stash',title:'Acorn Stash',
+  key:'acorn-stash',
   stage:'<div class="board" id="tg" role="grid" aria-label="Acorn Stash board"></div>',
   rules:PZ_GAME_CONTENT['acorn-stash'].rules,
   buttons:[['undo','Undo'],['reset','Restart'],['hint','Hint']],

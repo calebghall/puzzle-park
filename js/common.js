@@ -22,9 +22,10 @@ window.PZ=(()=>{
   const dateLabel=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
   const dailyLabel=()=>(isPast()?'Earlier puzzle · ':'Daily puzzle · ')+dateLabel(playDate());
   /* hub order, so a finished daily can lead on to the next unsolved one */
-  const ORDER=[['pollinator-parade','pollinator-parade.html','Pollinator Parade'],['squirrel-tricks','squirrel-tricks.html','Squirrel Tricks'],['lanterns','lanterns.html','Lanterns'],['path','path.html','Path'],['flower-patch','flower-patch.html','Flower Patch'],['acorn-stash','acorn-stash.html','Acorn Stash'],['word-garden','word-garden.html','Word Garden'],['number-playground','number-playground.html','Number Playground'],['water-works','water-works.html','Water Works'],['pigeon-plotter','pigeon-plotter.html','Pigeon Plotter'],['pond-boats','pond-boats.html','Pond Boats'],['campsite-control','campsite-control.html','Campsite Control']];
+  /* hub and next-puzzle order; each game's display name is `name` in js/game-content.js */
+  const ORDER=[['pollinator-parade','pollinator-parade.html'],['squirrel-tricks','squirrel-tricks.html'],['lanterns','lanterns.html'],['path','path.html'],['flower-patch','flower-patch.html'],['acorn-stash','acorn-stash.html'],['word-garden','word-garden.html'],['number-playground','number-playground.html'],['water-works','water-works.html'],['pigeon-plotter','pigeon-plotter.html'],['pond-boats','pond-boats.html'],['campsite-control','campsite-control.html']];
   const doneOn=(k)=>{const st=load(k);return isPast()?!!(st.past&&st.past[dayNum(playDate())]!=null):st.daily===dayNum(new Date())};
-  const nextDaily=key=>{const i=ORDER.findIndex(g=>g[0]===key);for(let k=1;k<ORDER.length;k++){const g=ORDER[(i+k)%ORDER.length];if(!doneOn(g[0]))return {href:g[1]+dayQ(),name:g[2]}}return null};
+  const nextDaily=key=>{const i=ORDER.findIndex(g=>g[0]===key);for(let k=1;k<ORDER.length;k++){const g=ORDER[(i+k)%ORDER.length];if(!doneOn(g[0]))return {href:g[1]+dayQ(),name:gameContent(g[0]).name||g[0]}}return null};
   /* after a daily: go on to the next unsolved game of the same day, or back to the hub */
   const setNext=(btn,key)=>{const nx=nextDaily(key);btn.textContent=nx?`Next: ${nx.name}`:'All done · back to puzzles';btn.onclick=()=>{location.href=nx?nx.href:'index.html'+dayQ()}};
   /* the day picker shown under New puzzle */
@@ -196,7 +197,7 @@ window.PZ=(()=>{
   function boot(cfg){
     const content=gameContent(cfg.key);
     /* player-facing text lives in js/game-content.js; a page may still override any of it in cfg */
-    for(const k of ['sub','keys','weekNote','intro'])if(cfg[k]===undefined)cfg[k]=content[k]!==undefined?content[k]:k==='intro'?DEFAULT_INTRO:undefined;
+    for(const [k,from] of [['title','name'],['sub','sub'],['keys','keys'],['weekNote','weekNote'],['intro','intro']])if(cfg[k]===undefined)cfg[k]=content[from]!==undefined?content[from]:k==='intro'?DEFAULT_INTRO:undefined;
     shell(cfg);
     const levelTip=cfg.levelTip===undefined?content.levelTip:cfg.levelTip;
     const levelLabel=cfg.levelLabel===undefined?(content.levelLabel||(levelTip?'Level':'')):cfg.levelLabel;
@@ -232,6 +233,7 @@ window.PZ=(()=>{
       },
       win:title=>{
         if(solved)return;solved=true;
+        if(!title)title=content.winTitle;
         if(review){setTimeout(()=>{const sv=saved();if(sv)showSaved(sv,cur.name);else{$('winTitle').textContent=title||'Solved.';$('winText').textContent=`${cur.name} · review`;setNext($('winNew'),cfg.key);$('winReview').hidden=true;$('win').hidden=false}},0);return}
         /* record a moment later, so a hint that just finished the puzzle is counted first */
         setTimeout(()=>{

@@ -1094,7 +1094,6 @@ function pushHist() {
 
 const C = PZ.boot({
   key: 'pollinator-parade',
-  title: 'Pollinator Parade',
   stage: '<div class="board" id="hexWrap" role="application" aria-label="Pollinator Parade board"><div class="board-meta"><span id="cellInfo">Tap a hex to begin</span><span id="fillInfo">0 / 16 filled</span></div><svg id="hexSvg"></svg></div>',
   below: `<div class="pad">
     <div class="pad-top">
@@ -1446,7 +1445,7 @@ function renderBoard() {
   $('redo').disabled = !redo.length;
 
   if (analysis.won) {
-    C.win('All flower beds pollinated with zero line repeats!');
+    C.win();
   }
 }
 

@@ -100,7 +100,7 @@ const BELOW=`<div class="jrack" id="jr" aria-label="Your rack"></div>
   <div class="jkey"><span><i style="background:var(--jt-live)"></i>Live tile: from the rack or moved, so its bonus square counts</span><span><i style="background:var(--jt-dead)"></i>Unmoved tile: its bonus square is off</span><span id="jlk" hidden><i class="lk"></i>Padlock: locked in place</span></div>
 </div>`;
 const C=PZ.boot({
-  key:'jumble-gym',title:'Jumble Gym',
+  key:'jumble-gym',
   stage:STAGE,below:BELOW,
   rules:PZ_GAME_CONTENT['jumble-gym'].rules,
   buttons:[['clear','Reset'],['submit','Submit'],['pin','Pin tiles'],['live','Hide live score']].concat(DEBUG_TOOLS?[['debug','Copy debug details']]:[]),

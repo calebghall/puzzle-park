@@ -85,7 +85,7 @@ let P,st,hist=[],fut=[],drag=null,cur=0,kbd=false;
 const keep=()=>{hist.push(st.slice());fut=[]};
 const $=PZ.$;
 const C=PZ.boot({
-  key:'pigeon-plotter',title:'Pigeon Plotter',
+  key:'pigeon-plotter',
   stage:'<div class="board" id="cg" role="grid" aria-label="Pigeon plot"></div><svg id="cdiag" viewBox="0 0 9 9" preserveAspectRatio="none"></svg>',
   below:'<div class="counts" id="tl"></div>',
   extra:'<div class="panel"><h2>Options</h2><label class="opt"><input type="checkbox" id="optDot"> Tap a met number to dot its empty neighbours</label><label class="opt"><input type="checkbox" id="optRed"> Show mistakes in red</label></div>',
@@ -159,7 +159,7 @@ function render(pop){
   $('undo').disabled=!hist.length;$('redo').disabled=!fut.length;
   if(won&&!wasWon)scene();else if(!won&&wasWon)endScene();
   wasWon=won;
-  if(won)C.win('Every pigeon has its perch.');
+  if(won)C.win();
 }
 /* options, kept in this browser */
 const OPT=Object.assign({dot:true,red:true},PZ.load('pigeon-plotter-opts'));

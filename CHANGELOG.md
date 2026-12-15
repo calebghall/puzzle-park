@@ -3,6 +3,9 @@
 ## [0.7.0] - 2026-12-14
 
 ### Changed
+- Each game's display name and fixed win-banner heading now live in `js/game-content.js` (`name`, `winTitle`) instead of being repeated in `common.js`, `index.html`, `print.html` and every page. Names and banners are unchanged.
+- Lanterns now runs on the shared page like every other game (shared clock, start veil, win banner, saved daily results and Review). Auto-mark is stored under `lanterns-opts`, and existing best times are carried over.
+- Campsite Control: the canteen icon has a shorter lid, a taller body and a tether loop that returns to the cap.
 - Daily puzzles: the first solve of a day sets its time, hints and checks, and a later solve never replaces it (earlier days too, which used to keep the better result). Reopening a solved daily shows its saved result banner over the blurred board, with a new Review button beside Next: Review replays the same puzzle with no clock and no record.
 - Changes to Lanterns code means that daily puzzle differ from before. Other codes continue to match.
 - Jumble Gym: Bronze is now 2.5 times the material value (face value of the unlocked board tiles plus the rack), never above the line solver's best or 60% of Master, so it follows the rack instead of the solver and drops by about 15-25% on average (Mid Game most). The New puzzle panel labels the size picker "Board size" and both it and Difficulty have a "?" explanation (new opt-in `levelLabel`, `levelTip`, `diffTip` in `boot`). Temporary: a Copy debug details button for calibrating the medals; see `docs/jumble-gym-medals.md`. It copies one puzzle as a JSON block (peak legal score and medal, legal boards visited, time to first legal board, start, current and peak boards) and stores nothing.

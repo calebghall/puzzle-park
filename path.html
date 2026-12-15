@@ -113,7 +113,7 @@ let T,path=[],hist=[],redo=[],drag=false,before=null;
 const push=p=>{hist.push(p);redo=[]};
 const $=PZ.$;
 const C=PZ.boot({
-  key:'path',title:'Path',
+  key:'path',
   stage:'<div class="board" id="tb" role="application" aria-label="Path board"><svg id="tsvg"></svg></div>',
   rules:PZ_GAME_CONTENT.path.rules,
   buttons:[['undo','Undo'],['clear','Clear'],['hint','Hint']],
@@ -142,7 +142,7 @@ function render(){
     s+=`<circle cx="${x}" cy="${y}" r=".33" fill="${done?'var(--amber)':'var(--bg)'}" stroke="${done?'var(--amber)':'var(--accent)'}" stroke-width=".05"/><text x="${x}" y="${y+.12}" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800" font-size=".34" fill="${done?'#17132b':'var(--ink)'}">${v}</text>`});
   $('undo').disabled=!hist.length;$('redo').disabled=!redo.length;
   const sv=$('tsvg');sv.setAttribute('viewBox',`0 0 ${n} ${n}`);sv.innerHTML=s;
-  if(path.length===N&&path[N-1]===[...T.cp].find(([,v])=>v===K())[0])C.win('Path complete.');
+  if(path.length===N&&path[N-1]===[...T.cp].find(([,v])=>v===K())[0])C.win();
 }
 const adj=(a,b)=>PZ.nb(T.n,a).includes(b)&&!T.walls.has(ek(a,b));
 function stepTo(c){

@@ -243,7 +243,7 @@ let Q,patches=[],hist=[],redo=[],anchor=-1,hover=-1,moved=false,colorSeq=0,cur=0
 const push=p=>{hist.push(p);redo=[]};
 const $=PZ.$;
 const C=PZ.boot({
-  key:'flower-patch',title:'Flower Patch',
+  key:'flower-patch',
   stage:'<div class="board" id="qb" role="application" aria-label="Flower patch board"><div id="ql"></div><div id="qg"></div><div id="qc"></div></div>',
   rules:PZ_GAME_CONTENT['flower-patch'].rules,
   buttons:[['undo','Undo'],['clear','Clear'],['hint','Hint']],
@@ -270,7 +270,7 @@ function render(){
   $('undo').disabled=!hist.length;$('redo').disabled=!redo.length;
   if(fresh)garden();else if(!won){const w=$('qw');if(w)w.remove()}
   wasWon=won;
-  if(won)C.win('The patch is in bloom.');
+  if(won)C.win();
 }
 /* win scene: falling petals, two butterflies and a bee, drawn over the board */
 function garden(){

@@ -146,7 +146,7 @@ const keep=()=>{hist.push(snap());fut=[]};
 const restore=s=>{vals=s.vals;notes=s.notes;sel=s.sel};
 const $=PZ.$;
 const C=PZ.boot({
-  key:'number-playground',title:'Number Playground',
+  key:'number-playground',
   stage:'<div class="board sgrid" id="grid" role="grid" aria-label="Number grid"></div>',
   below:'<div class="pad" id="pad">'+[1,2,3,4,5,6].map(v=>`<button data-v="${v}">${v}</button>`).join('')+'</div>',
   rules:PZ_GAME_CONTENT['number-playground'].rules,
@@ -165,7 +165,7 @@ function render(pop){
     return `<button class="${cls}" data-i="${i}" style="border-left-width:${x===0?0:x===3?3:1}px;border-top-width:${y===0?0:y%2===0?3:1}px" aria-label="Row ${y+1} column ${x+1}, ${v||'empty'}">${v||nt}</button>`;
   }).join('');
   $('undo').disabled=!hist.length;$('redo').disabled=!fut.length;
-  if(!vals.includes(0)&&!bad.size)C.win('Solved.');
+  if(!vals.includes(0)&&!bad.size)C.win();
 }
 function setVal(v){
   if(sel<0||P.giv[sel]||C.locked())return;

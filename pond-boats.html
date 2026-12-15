@@ -260,7 +260,7 @@ function initialState(p){
 let F,st,hist=[],redo=[],drag=null,cur=-1,kbd=false;
 const $=PZ.$;
 const C=PZ.boot({
-  key:'pond-boats',title:'Pond Boats',
+  key:'pond-boats',
   stage:'<div class="board" id="fb" role="application" aria-label="Pond board"><svg id="fsvg"></svg></div>',
   extra:'<div class="panel"><h2>The boats</h2><div class="boats" id="fl"></div></div>',
   rules:PZ_GAME_CONTENT['pond-boats'].rules,
@@ -383,7 +383,7 @@ function render(){
     if(closed)done[run.length]=(done[run.length]||0)+1;}
   const used={},whole=!bad.size&&st.every((v,i)=>(v===1)===(F.sol[i]===1));
   $('fl').innerHTML=F.ships.map(L=>{used[L]=(used[L]||0)+1;const ok=whole||used[L]<=(done[L]||0);return `<span class="ship${ok?' done':''}">${'<i></i>'.repeat(L)}</span>`}).join('');
-  if(whole)C.win('Every boat found.');
+  if(whole)C.win();
 }
 const fb=$('fb');
 const cellAt=e=>{const b=fb.getBoundingClientRect(),bw=fb.clientLeft,W=F.n+1,fx=(e.clientX-b.left-bw)/(b.width-2*bw)*(W+PR)-1,fy=(e.clientY-b.top-bw)/(b.height-2*bw)*(W+PB)-1,x=Math.floor(fx),y=Math.floor(fy);return x<0||y<0||x>=F.n||y>=F.n?-1:y*F.n+x};

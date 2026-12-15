@@ -163,7 +163,7 @@ const COLORS=['#86acdf','#e8a0b8','#97cd9d','#c6a8ea','#7fd0c8','#ec8f7a','#c2cc
 let V,found=[],sel=[],drag=false,moved=false,reveal=[],hist=[],redo=[],cur=-1,kbd=false,ktrace=false;
 const $=PZ.$;
 const C=PZ.boot({
-  key:'word-garden',title:'Word Garden',
+  key:'word-garden',
   stage:'<div class="board" id="vb" role="application" aria-label="Word Garden board"></div><svg id="vsvg"></svg>',
   extra:'<div class="panel"><h2>Hidden words</h2><div class="words" id="wl"></div></div>',
   rules:PZ_GAME_CONTENT['word-garden'].rules,
@@ -233,7 +233,7 @@ function render(){
     }).join('')}</div>`;
   }).join('');
   $('undo').disabled=!hist.length;$('redo').disabled=!redo.length;
-  if(found.every(Boolean))C.win('Every word found.');
+  if(found.every(Boolean))C.win();
 }
 /* every move goes through rec(): it saves the words for Undo and forgets anything set aside for Redo */
 const rec=()=>{hist.push(found.slice());redo=[]};

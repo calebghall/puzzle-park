@@ -121,7 +121,7 @@ function makeWaterWorks(n,r,want){
 let R,H,FH,mark,hist=[],redo=[],drag=null,cur=0,kbd=false;/* FH: ends that are certain because a fixed piece points into the square */
 const $=PZ.$;
 const C=PZ.boot({
-  key:'water-works',title:'Water Works',
+  key:'water-works',
   stage:'<div class="board" id="pb" role="application" aria-label="Water Works board"><svg id="psvg"></svg></div>',
   rules:PZ_GAME_CONTENT['water-works'].rules,
   buttons:[['undo','Undo'],['clear','Clear'],['hint','Hint']],
@@ -191,7 +191,7 @@ function render(){
   $('undo').disabled=!hist.length;$('redo').disabled=!redo.length;
   const sv=$('psvg');sv.setAttribute('viewBox',`0 0 ${W+PR} ${W+PB}`);sv.innerHTML=s;
   $('pb').style.aspectRatio=`${W+PR}/${W+PB}`;
-  if(H.every((m,i)=>m===R.m[i]))C.win('The water is flowing.');
+  if(H.every((m,i)=>m===R.m[i]))C.win();
 }
 const pb=$('pb');
 /* square under the pointer, plus where inside it (0..1) */

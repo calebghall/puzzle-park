@@ -232,7 +232,7 @@ const OPT=PZ.load('lanterns-opts');
   if(o.best&&Object.keys(o.best).some(k=>/^\d+$/.test(k))){const b={};for(const k in o.best)b[/^\d+$/.test(k)?k+'×'+k:k]=o.best[k];o.best=b;PZ.save('lanterns',o)}}
 let autoX=OPT.auto!==false;
 const C=PZ.boot({
-  key:'lanterns',title:'Lanterns',
+  key:'lanterns',
   stage:'<div class="board" id="board" role="grid" aria-label="Puzzle board"></div>',
   extra:'<div class="panel"><label class="tog"><input type="checkbox" id="auto"> Auto-mark cells a lantern rules out</label></div>',
   rules:PZ_GAME_CONTENT.lanterns.rules,
@@ -284,7 +284,7 @@ function render(){
     const state=m===2?'lantern':m===1?'marked':'empty';
     return `<div class="cell${bad.has(i)?' bad':''}${kbd&&i===cur?' kcur':''}" role="gridcell" data-i="${i}" aria-label="Row ${y+1} column ${x+1}, ${state}" style="background:${COLORS[g%COLORS.length]};border-top-width:${bt}px;border-left-width:${bl}px">${inner}</div>`;
   }).join('');
-  if(!C.solved()&&count===n&&bad.size===0){boardEl.classList.add('won');C.win('All lit.')}
+  if(!C.solved()&&count===n&&bad.size===0){boardEl.classList.add('won');C.win()}
   $('undo').disabled=!hist.length;$('redo').disabled=!fut.length;
 }
 

@@ -226,19 +226,20 @@ const ART={
       badge(32,18,1,0)+badge(88,46,1,90)+badge(46,60,0)+badge(18,88,1,270))}
 };
 const GAMES=[
-  {key:'pollinator-parade',href:'pollinator-parade.html',name:'Pollinator Parade'},
-  {key:'squirrel-tricks',href:'squirrel-tricks.html',name:'Squirrel Tricks'},
-  {key:'campsite-control',href:'campsite-control.html',name:'Campsite Control'},
-  {key:'lanterns',href:'lanterns.html',name:'Lanterns'},
-  {key:'path',href:'path.html',name:'Path'},
-  {key:'flower-patch',href:'flower-patch.html',name:'Flower Patch'},
-  {key:'acorn-stash',href:'acorn-stash.html',name:'Acorn Stash'},
-  {key:'word-garden',href:'word-garden.html',name:'Word Garden'},
-  {key:'number-playground',href:'number-playground.html',name:'Number Playground'},
-  {key:'water-works',href:'water-works.html',name:'Water Works'},
-  {key:'pigeon-plotter',href:'pigeon-plotter.html',name:'Pigeon Plotter'},
-  {key:'pond-boats',href:'pond-boats.html',name:'Pond Boats'}
+  {key:'pollinator-parade',href:'pollinator-parade.html'},
+  {key:'squirrel-tricks',href:'squirrel-tricks.html'},
+  {key:'campsite-control',href:'campsite-control.html'},
+  {key:'lanterns',href:'lanterns.html'},
+  {key:'path',href:'path.html'},
+  {key:'flower-patch',href:'flower-patch.html'},
+  {key:'acorn-stash',href:'acorn-stash.html'},
+  {key:'word-garden',href:'word-garden.html'},
+  {key:'number-playground',href:'number-playground.html'},
+  {key:'water-works',href:'water-works.html'},
+  {key:'pigeon-plotter',href:'pigeon-plotter.html'},
+  {key:'pond-boats',href:'pond-boats.html'}
 ];
+GAMES.forEach(g=>g.name=PZ_GAME_CONTENT[g.key].name);
 const now=new Date(),todayN=now.getFullYear()*10000+(now.getMonth()+1)*100+now.getDate();
 const query=new URLSearchParams(location.search),q=query.has('date')?query.get('date'):query.get('d');
 const qv=q&&/^(?:\d{8}|\d{4}-\d{2}-\d{2})$/.test(q)?+q.replace(/-/g,''):0,qd=qv?new Date(Math.floor(qv/10000),Math.floor(qv/100)%100-1,qv%100):null;

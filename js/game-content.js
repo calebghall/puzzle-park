@@ -2,6 +2,12 @@
    Pages read it as PZ_GAME_CONTENT[id]. boot() fills sub, keys, weekNote and intro from here
    unless the page's cfg gives its own value. Add a new game's text here, not in the page.
 
+   name            Required. Display name: page title, hub card, print menu, "Next: ..." button and share text.
+                   The only place a game's name is written; ORDER in common.js, GAMES in index.html and print.html
+                   hold keys and files only.
+   winTitle        Optional. Fixed heading of the win banner ("All lit."); the page then calls C.win() with no
+                   argument. Omit it for the default "Solved.", or when the page builds the heading from the result
+                   (Acorn Stash, Jumble Gym, Lilypad Landing pass it to C.win(text)).
    hubDescription  Required. One sentence on the game's card in index.html.
    sub             Required. Subtitle under the game title on the game page.
    intro           Optional. Line under the Check and Hint buttons when the page opens.
@@ -26,6 +32,7 @@
 */
 window.PZ_GAME_CONTENT = {
   'acorn-stash': {
+    name: 'Acorn Stash',
     hubDescription: 'Group matching neighbors until a single number is left.',
     sub: 'Merge matching neighbours until a single number is left.',
     keys: '<kbd>←↑↓→</kbd> move · <kbd>Space</kbd> pick, then merge',
@@ -42,6 +49,8 @@ window.PZ_GAME_CONTENT = {
     ]
   },
   'campsite-control': { //TODO: review and revise wording
+    name: 'Campsite Control',
+    winTitle: 'Under control.',
     hubDescription: 'Balance fires, trees, and canteens in every row and column, guided by who beats whom.',
     sub: 'Keep the camp in balance: every row and column needs the same number of fires, trees and canteens, and the clues say who beats whom.',
     keys: '<kbd>←↑↓→</kbd> move · <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> or <kbd>F</kbd> <kbd>T</kbd> <kbd>W</kbd> fire, tree, canteen · <kbd>Space</kbd> next icon · <kbd>⌫</kbd> erase · <kbd>N</kbd> notes',
@@ -64,6 +73,8 @@ window.PZ_GAME_CONTENT = {
     ]
   },
   'flower-patch': { //TODO: review and revise wording
+    name: 'Flower Patch',
+    winTitle: 'The patch is in bloom.',
     hubDescription: 'Plant the bed in rectangles sized by the number each one holds.',
     sub: 'Cut the grid into rectangles, each holding one number equal to its size.',
     keys: '<kbd>←↑↓→</kbd> move · <kbd>Space</kbd> start, then plant a patch · <kbd>Esc</kbd> cancel',
@@ -82,6 +93,7 @@ window.PZ_GAME_CONTENT = {
     ]
   },
   'jumble-gym': { //TODO: review and revise wording
+    name: 'Jumble Gym',
     hubDescription: 'Remake the Scrabble board with your rack, form words and score as high as you can.',
     sub: 'Scrabble scoring with Rummikub freedom: break up the board, rebuild it with your rack, and score as high as you can.',
     keys: '<kbd>←↑↓→</kbd> move · <kbd>Enter</kbd> pick up or put down · <kbd>1</kbd>–<kbd>7</kbd> pick a rack tile · <kbd>⌫</kbd> back to rack · <kbd>P</kbd> pin · <kbd>A</kbd>–<kbd>Z</kbd> set a blank',
@@ -103,6 +115,8 @@ window.PZ_GAME_CONTENT = {
     ]
   },
   'lanterns': { //TODO: review and revise wording
+    name: 'Lanterns',
+    winTitle: 'All lit.',
     hubDescription: 'One lantern per row, column and coloured plot. None may touch.',
     sub: 'Hang one lantern in every row, every column and every garden plot.',
     keys: '<kbd>←↑↓→</kbd> move · <kbd>Space</kbd> cycle',
@@ -120,6 +134,7 @@ window.PZ_GAME_CONTENT = {
     ]
   },
   'lilypad-landing': { //TODO: review and revise wording
+    name: 'Lilypad Landing',
     hubDescription: 'Steer the tadpole across the pond using momentum and currents to reach the lilypad.',
     sub: 'Steer the tadpole across the pond using momentum and currents to reach the lilypad.',
     keys: '<kbd>Q W E</kbd> / <kbd>A S D</kbd> / <kbd>Z X C</kbd> steer · <kbd>Space</kbd> coast (0,0)',
@@ -142,6 +157,7 @@ window.PZ_GAME_CONTENT = {
     ]
   },
   'number-playground': {
+    name: 'Number Playground',
     hubDescription: 'A mini sudoku: place 1 to 6 in every row, column and box of a 6×6 grid.',
     sub: 'A mini sudoku: fill the grid so every row, column and box holds 1 to 6.',
     keys: '<kbd>←↑↓→</kbd> move · <kbd>1</kbd>–<kbd>6</kbd> place · <kbd>⌫</kbd> erase · <kbd>N</kbd> notes',
@@ -158,6 +174,8 @@ window.PZ_GAME_CONTENT = {
     ]
   },
   'path': { //TODO: review and revise wording
+    name: 'Path',
+    winTitle: 'Path complete.',
     hubDescription: 'Draw one line through every square, passing the numbers in order.',
     sub: 'Draw one unbroken line through every square, passing the numbers in order.',
     keys: '<kbd>←↑↓→</kbd> draw from the end of the line, or back along it to erase',
@@ -176,6 +194,8 @@ window.PZ_GAME_CONTENT = {
     ]
   },
   'pigeon-plotter': { //TODO: review and revise wording
+    name: 'Pigeon Plotter',
+    winTitle: 'Every pigeon has its perch.',
     hubDescription: 'Perch pigeons evenly by row, column and region, guided by neighbor counts.',
     sub: 'Place pigeons so every row, column and region holds three, guided by the counts around each clue.',
     keys: '<kbd>←↑↓→</kbd> move · <kbd>Space</kbd> cycle',
@@ -202,6 +222,8 @@ window.PZ_GAME_CONTENT = {
     }
   },
   'pollinator-parade': {
+    name: 'Pollinator Parade',
+    winTitle: 'All flower beds pollinated with zero line repeats!',
     hubDescription: 'Fill the hexagonal grid, and help the worker bees reach every flower bed.',
     sub: 'Fill the garden hexes without line repeats, guiding bee flight trails to each flower bed.',
     keys: '<kbd>←↑↓→</kbd> move · <kbd>1–7</kbd> place · <kbd>N</kbd> notes · <kbd>⌫</kbd> clear',
@@ -220,6 +242,8 @@ window.PZ_GAME_CONTENT = {
     ]
   },
   'pond-boats': { //TODO: review and revise wording
+    name: 'Pond Boats',
+    winTitle: 'Every boat found.',
     hubDescription: 'Find the hidden boats from the counts along each row and column.',
     sub: 'Find the hidden boats from the counts along each row and column.',
     keys: '<kbd>←↑↓→</kbd> move · <kbd>Space</kbd> cycle',
@@ -240,6 +264,8 @@ window.PZ_GAME_CONTENT = {
     ]
   },
   'squirrel-tricks': { //TODO: review and revise wording
+    name: 'Squirrel Tricks',
+    winTitle: 'Hand reconstructed.',
     hubDescription: 'Rebuild a hand of trick-taking cards: follow suit, track voids, crown each winner.',
     sub: 'Rebuild a whole card game by pure deduction: follow suit, track voids and crown each trick’s winner.',
     keys: '<kbd>←↑↓→</kbd> move · <kbd>1</kbd>–<kbd>4</kbd> suit (<span data-sq-all></span>) then <kbd>J Q K A</kbd> card (<kbd>9</kbd> <kbd>0</kbd> in 5×5, <kbd>*</kbd> <span data-sq-jn></span><span data-sq-doekey></span>) · <kbd>N</kbd> notes · <kbd>⌫</kbd> erase',
@@ -266,6 +292,8 @@ window.PZ_GAME_CONTENT = {
     ]
   },
   'water-works': { //TODO: review and revise wording
+    name: 'Water Works',
+    winTitle: 'The water is flowing.',
     hubDescription: 'Run one pipe from inlet to drain, matching the count for every row and column.',
     sub: 'Run one pipe from the inlet on the left to the drain at the bottom. The numbers count pipe squares in each row and column.',
     keys: '<kbd>←↑↓→</kbd> move · <kbd>⇧</kbd>+arrow lay or lift pipe · <kbd>Space</kbd> mark',
@@ -284,6 +312,8 @@ window.PZ_GAME_CONTENT = {
     ]
   },
   'word-garden': { //TODO: review and revise wording
+    name: 'Word Garden',
+    winTitle: 'Every word found.',
     hubDescription: 'Trace the hidden words that wind through and fill the grid.',
     sub: 'Find the hidden words that wind through the grid. Together they use every letter.',
     keys: '<kbd>←↑↓→</kbd> move · <kbd>Space</kbd> start or finish a word',

@@ -165,7 +165,7 @@ const squirrelMake=(lvl,r,want)=>{
   return p;
 };
 const C=PZ.boot({
-  key:'squirrel-tricks',title:'Squirrel Tricks',
+  key:'squirrel-tricks',
   stage:'<div class="board" id="sqWrap" role="application" aria-label="Squirrel Tricks grid"><div id="sq"></div></div>',
   below:`<div class="deckbox" id="deckBox"><div class="deckhead"><span id="deckStatus"></span><div class="btns"><button id="notesBtn" type="button" aria-pressed="false">Notes off</button><button id="eraseBtn" type="button">Erase</button></div></div><div class="deckgrid" id="deckGrid"></div></div>`,
   extra:'<div class="panel"><h2>Options</h2><label class="opt"><input type="checkbox" id="optStd"> Use standard suits (♠ ♥ ♦ ♣)</label></div><div class="panel"><h2>The deck</h2><p class="meta" id="meta"></p></div>',
@@ -310,7 +310,7 @@ function render(){
   $('deckStatus').textContent=`Selected: Trick ${sel[0]+1}, Player ${PLAYERS[sel[1]]}${starters.has(sel[0]*n+sel[1])?' (starter)':''}`;
   $('undo').disabled=!hist.length;$('redo').disabled=!redo.length;
 
-  if(board.every(row=>row.every(v=>v>=0))&&board.every((row,r)=>row.every((v,c)=>v===P.sol[r][c])))C.win('Hand reconstructed.');
+  if(board.every(row=>row.every(v=>v>=0))&&board.every((row,r)=>row.every((v,c)=>v===P.sol[r][c])))C.win();
 }
 
 function placeCard(id){
