@@ -8,7 +8,7 @@
   const REPO='calebghall/puzzle-park';
   const SRC=REPO?`<a href="https://github.com/${REPO}" target="_blank" rel="noopener noreferrer">github.com/${REPO}</a>`:'';
   /* every localStorage key the site writes: one per game, plus shared settings */
-  const KEYS=['lanterns','path','flower-patch','acorn-stash','word-garden','number-playground','water-works','pigeon-plotter','pigeon-plotter-opts','pigeon-plotter-daily','pond-boats','squirrel-tricks','squirrel-tricks-opts','squirrel-tricks-daily','pollinator-parade','pollinator-parade-guides','jumble-gym','jumble-gym-opts','pz-fold','pz-diff','pp-theme'];
+  const KEYS=['lanterns','path','flower-patch','acorn-stash','word-garden','number-playground','water-works','pigeon-plotter','pigeon-plotter-opts','pigeon-plotter-daily','pond-boats','campsite-control','squirrel-tricks','squirrel-tricks-opts','squirrel-tricks-daily','pollinator-parade','pollinator-parade-guides','jumble-gym','jumble-gym-opts','pz-fold','pz-diff','pp-theme'];
 
   const css=`
 .pz-legal{max-width:1040px;margin:0 auto;padding:8px max(5vw,16px) 40px;display:flex;flex-wrap:wrap;gap:4px 18px;font:14px/1.5 Figtree,system-ui,sans-serif}
@@ -120,6 +120,7 @@ html.day .pz-dlg footer button.pz-danger{border-color:#c92a2a;color:#a81c1c}
 <li><strong>Pollinator Parade</strong> — combines mechanics from Hexagonal Sudoku and Reiner Knizia’s <a href="https://boardgamegeek.com/boardgame/401216/cascadero" target="_blank" rel="noopener noreferrer">Cascadero</a>.</li>
 <li><strong>Lilypad Landing</strong> — a solitaire reimagining of the pen-and-paper game <a href="https://boardgamegeek.com/boardgame/18481/racetrack" target="_blank" rel="noopener noreferrer">Racetrack</a>, set on the Puzzle Park grounds.</li>
 <li><strong>Jumble Gym</strong> — a solitaire mix of the Scrabble board and scoring with the free-form table rearranging of Rummikub. Scrabble and Rummikub are trademarks of their owners; Jumble Gym is not affiliated with them.</li>
+<li><strong>Campsite Control</strong> — draws on the Binairo/Trinairo (Takuzu) genre and <a href="https://www.linkedin.com/games/tango/" target="_blank" rel="noopener noreferrer">Tango from LinkedIn</a>, but with rock-paper-scissors style dominance clues.</li>
 </ul>
 <p>These games draw on the following puzzle mechanics and visual traditions:</p>
 <ul>
@@ -148,7 +149,7 @@ html.day .pz-dlg footer button.pz-danger{border-color:#c92a2a;color:#a81c1c}
 <p>Word Garden checks each garden against a list of common English words, so that it avoids gardens hiding look-alike words. The list is SCOWL (Spell Checker Oriented Word Lists) by Kevin Atkinson and contributors, size 60, US spelling, used under its permissive license: <a href="http://wordlist.aspell.net/" target="_blank" rel="noopener noreferrer">wordlist.aspell.net</a>. The words in the games themselves were chosen for this project. Jumble Gym checks every word against ENABLE (Enhanced North American Benchmark Lexicon, public domain; 3 to 8 letters) plus the standard two-letter Scrabble words, and builds its starting boards only from the ENABLE words that are also in the SCOWL list.</p>
 
 <h3>Artwork</h3>
-<p>The lanterns, acorns, flowers, pigeons, boats, pipes and board drawings are inline graphics made for this project.</p>
+<p>The lanterns, acorns, flowers, pigeons, boats, pipes, campfires, trees, canteens and board drawings are inline graphics made for this project.</p>
 
 <h3>A special thank-you</h3>
 <p>Last but far from least, I thank my son and daily puzzle partner for his many ideas and feedback. He submitted the first feature request for this project:</p>
