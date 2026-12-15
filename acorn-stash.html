@@ -88,13 +88,10 @@ let G,g,hist=[],redo=[],cur=-1,kbd=false,sel=-1,hintPair=null,popAt=-1,drag=null
 const $=PZ.$;
 const C=PZ.boot({
   key:'acorn-stash',title:'Acorn Stash',
-  sub:'Merge matching neighbours until a single number is left.',
   stage:'<div class="board" id="tg" role="grid" aria-label="Acorn Stash board"></div>',
   rules:PZ_GAME_CONTENT['acorn-stash'].rules,
   buttons:[['undo','Undo'],['reset','Restart'],['hint','Hint']],
   levels:[{name:'4×4',n:4,t:6},{name:'5×5',n:5,t:9},{name:'6×6',n:6,t:13}],daily:1,
-  intro:'Tap one tile, then a matching neighbour, or drag between them.',
-  keys:'<kbd>←↑↓→</kbd> move · <kbd>Space</kbd> pick, then merge',
   print:()=>printIt(),
   make:(lvl,r)=>makeAcornStash(lvl.n,lvl.t,r),
   rate:p=>rateAcornStash(p),

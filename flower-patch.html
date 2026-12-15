@@ -244,14 +244,11 @@ const push=p=>{hist.push(p);redo=[]};
 const $=PZ.$;
 const C=PZ.boot({
   key:'flower-patch',title:'Flower Patch',
-  sub:'Cut the grid into rectangles, each holding one number equal to its size.',
   stage:'<div class="board" id="qb" role="application" aria-label="Flower patch board"><div id="ql"></div><div id="qg"></div><div id="qc"></div></div>',
   rules:PZ_GAME_CONTENT['flower-patch'].rules,
   buttons:[['undo','Undo'],['clear','Clear'],['hint','Hint']],
-  keys:'<kbd>←↑↓→</kbd> move · <kbd>Space</kbd> start, then plant a patch · <kbd>Esc</kbd> cancel',
   levels:[{name:'5×5',n:5,maxA:6},{name:'6×6',n:6,maxA:8},{name:'7×7',n:7,maxA:9},{name:'8×8',n:8,maxA:10},
     {name:'5×5 Numbers',n:5,maxA:6,nums:true},{name:'6×6 Numbers',n:6,maxA:8,nums:true},{name:'7×7 Numbers',n:7,maxA:9,nums:true},{name:'8×8 Numbers',n:8,maxA:10,nums:true}],daily:1,
-  intro:'Every puzzle has exactly one solution.',
   print:()=>printIt(),
   /* make builds a puzzle (want biases how many clues hide their size), rate grades it, use puts it on the board */
   make:(lvl,r,want)=>{const b=FLOWER_PATCH_BIAS[want==null||want<0?1:want],q=makeFlowerPatch(lvl.n,lvl.maxA,r,b[0],b[1],b[2],!!lvl.nums);if(q)q.maxA=lvl.maxA;return q},

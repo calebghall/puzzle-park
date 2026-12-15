@@ -83,18 +83,14 @@ const make=(lvl,r,want)=>{
 };
 const C=PZ.boot({
   key:'campsite-control',title:'Campsite Control',
-  sub:'Keep the camp in balance: every row and column needs the same number of fires, trees and canteens, and the clues say who beats whom.',
   stage:'<div class="board cgrid" id="grid" role="grid" aria-label="Campsite grid"></div>',
   below:`<div class="pad" id="pad">${[0,1,2].map(s=>`<button data-s="${s}" aria-label="${NAME[s]}" title="${NAME[s]} (${'FTW'[s]})">${ic(s)}</button>`).join('')}</div>
     <div class="legend" aria-label="What beats what"><span>${ic(2)}<b>canteen</b> douses ${ic(0)}</span><span>${ic(0)}<b>fire</b> burns ${ic(1)}</span><span>${ic(1)}<b>tree</b> soaks up ${ic(2)}</span></div>`,
   rules:PZ_GAME_CONTENT['campsite-control'].rules,
   buttons:[['undo','Undo'],['clear','Clear'],['erase','Erase'],['notes','Notes off'],['hint','Hint']],
-  keys:'<kbd>←↑↓→</kbd> move · <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> or <kbd>F</kbd> <kbd>T</kbd> <kbd>W</kbd> fire, tree, canteen · <kbd>Space</kbd> next icon · <kbd>⌫</kbd> erase · <kbd>N</kbd> notes',
   levels:Core.LEVELS,
   daily:()=>Core.levelForDay(PZ.dayNum(PZ.playDate())),
   week:d=>{const r=Core.WEEK[d.getDay()];return `${Core.LEVELS[r.lv].name} · ${PZ.DIFF[r.want]}`},
-  weekNote:'Size and difficulty change through the week; hard and easy days take turns.',
-  intro:'Every puzzle has exactly one solution. The darker squares are given.',
   print:()=>printIt(),
   make,
   rate:p=>p?p.diff:0,

@@ -233,14 +233,11 @@ const OPT=PZ.load('lanterns-opts');
 let autoX=OPT.auto!==false;
 const C=PZ.boot({
   key:'lanterns',title:'Lanterns',
-  sub:'Hang one lantern in every row, every column and every garden plot.',
   stage:'<div class="board" id="board" role="grid" aria-label="Puzzle board"></div>',
   extra:'<div class="panel"><label class="tog"><input type="checkbox" id="auto"> Auto-mark cells a lantern rules out</label></div>',
   rules:PZ_GAME_CONTENT.lanterns.rules,
   buttons:[['undo','Undo'],['clear','Clear'],['hint','Hint']],
-  keys:'<kbd>←↑↓→</kbd> move · <kbd>Space</kbd> cycle',
   levels:[6,7,8,9,10].map(n=>({name:n+'×'+n,n})),daily:2,
-  intro:'Every puzzle has exactly one solution.',
   print:()=>printIt(),
   make:(lvl,r,want)=>makeLanterns(lvl.n,r,want),
   rate:p=>rateLanterns(p),

@@ -1095,7 +1095,6 @@ function pushHist() {
 const C = PZ.boot({
   key: 'pollinator-parade',
   title: 'Pollinator Parade',
-  sub: 'Fill the garden hexes without line repeats, guiding bee flight trails to each flower bed.',
   stage: '<div class="board" id="hexWrap" role="application" aria-label="Pollinator Parade board"><div class="board-meta"><span id="cellInfo">Tap a hex to begin</span><span id="fillInfo">0 / 16 filled</span></div><svg id="hexSvg"></svg></div>',
   below: `<div class="pad">
     <div class="pad-top">
@@ -1107,15 +1106,12 @@ const C = PZ.boot({
   extra: '<div class="panel"><h2>Flower Beds</h2><div class="beds" id="bedsList"></div></div>',
   rules:PZ_GAME_CONTENT['pollinator-parade'].rules,
   buttons: [['undo', 'Undo'], ['clear', 'Clear'], ['hint', 'Hint']],
-  keys: '<kbd>←↑↓→</kbd> move · <kbd>1–7</kbd> place · <kbd>N</kbd> notes · <kbd>⌫</kbd> clear',
   levels: [
     { name: '19-Hex Garden', r: 2, maxD: 5 },
     { name: '37-Hex Meadow', r: 3, maxD: 7 }
   ],
   daily: () => ([0, 2, 4].includes(PZ.playDate().getDay()) ? 1 : 0), /* Meadow on Sun, Tue, Thu; Garden otherwise */
   week: (d) => `${[0, 2, 4].includes(d.getDay()) ? 'Meadow' : 'Garden'} · ${['Stroll', 'Walk', 'Jog'][DWANT[d.getDay()]]}`,
-  weekNote: 'The Meadow is the daily on Sunday, Tuesday and Thursday; the Garden on the other days. Its hard days are Pigeon Plotter’s easy days, and the reverse.',
-  intro: 'Every puzzle has exactly one solution. Tap a hex to begin.',
   print: () => printIt(),
   /* the daily is the only build asked for no difficulty (want == null): it takes its weekday's */
   make: (lvl, r, want) => makeParade(lvl, r, want == null ? DWANT[PZ.playDate().getDay()] : want),

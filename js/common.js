@@ -191,9 +191,13 @@ window.PZ=(()=>{
   }
 
   /* boot: builds the page, runs the clock, and starts puzzles. The page calls api.begin() once its own code is ready. */
+  /* the line under the Check and Hint buttons when a page gives none */
+  const DEFAULT_INTRO='Every puzzle has exactly one solution.';
   function boot(cfg){
-    shell(cfg);
     const content=gameContent(cfg.key);
+    /* player-facing text lives in js/game-content.js; a page may still override any of it in cfg */
+    for(const k of ['sub','keys','weekNote','intro'])if(cfg[k]===undefined)cfg[k]=content[k]!==undefined?content[k]:k==='intro'?DEFAULT_INTRO:undefined;
+    shell(cfg);
     const levelTip=cfg.levelTip===undefined?content.levelTip:cfg.levelTip;
     const levelLabel=cfg.levelLabel===undefined?(content.levelLabel||(levelTip?'Level':'')):cfg.levelLabel;
     const diffTip=cfg.diffTip===undefined?content.diffTip:cfg.diffTip;

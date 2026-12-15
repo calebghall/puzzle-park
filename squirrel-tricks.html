@@ -166,7 +166,6 @@ const squirrelMake=(lvl,r,want)=>{
 };
 const C=PZ.boot({
   key:'squirrel-tricks',title:'Squirrel Tricks',
-  sub:'Rebuild a whole card game by pure deduction: follow suit, track voids and crown each trick’s winner.',
   stage:'<div class="board" id="sqWrap" role="application" aria-label="Squirrel Tricks grid"><div id="sq"></div></div>',
   below:`<div class="deckbox" id="deckBox"><div class="deckhead"><span id="deckStatus"></span><div class="btns"><button id="notesBtn" type="button" aria-pressed="false">Notes off</button><button id="eraseBtn" type="button">Erase</button></div></div><div class="deckgrid" id="deckGrid"></div></div>`,
   extra:'<div class="panel"><h2>Options</h2><label class="opt"><input type="checkbox" id="optStd"> Use standard suits (♠ ♥ ♦ ♣)</label></div><div class="panel"><h2>The deck</h2><p class="meta" id="meta"></p></div>',
@@ -174,9 +173,7 @@ const C=PZ.boot({
   buttons:[['undo','Undo'],['clear','Clear'],['hint','Hint']],
   levels:Core.LEVELS,
   daily:()=>Core.levelForDay(PZ.dayNum(PZ.playDate())),
-  week:d=>{const r=Core.WEEK[d.getDay()],L=Core.LEVELS[r.lv];return `${L.name} · ${PZ.DIFF[Core.classOf(L,r.range[0])]}`},weekNote:'Hard and easy days take turns through the week.',
-  intro:'Every puzzle has exactly one solution. Outlined squares are given.',
-  keys:'<kbd>←↑↓→</kbd> move · <kbd>1</kbd>–<kbd>4</kbd> suit (<span data-sq-all></span>) then <kbd>J Q K A</kbd> card (<kbd>9</kbd> <kbd>0</kbd> in 5×5, <kbd>*</kbd> <span data-sq-jn></span><span data-sq-doekey></span>) · <kbd>N</kbd> notes · <kbd>⌫</kbd> erase',
+  week:d=>{const r=Core.WEEK[d.getDay()],L=Core.LEVELS[r.lv];return `${L.name} · ${PZ.DIFF[Core.classOf(L,r.range[0])]}`},
   print:()=>printIt(),
   make:squirrelMake,
   rate:p=>p?p.diff:0,

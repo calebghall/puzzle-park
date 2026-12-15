@@ -1,7 +1,35 @@
-/* Player-facing instructions shared by game pages and printable cards. */
+/* Player-facing text, one entry per game id (the same id as the page file and cfg.key).
+   Pages read it as PZ_GAME_CONTENT[id]. boot() fills sub, keys, weekNote and intro from here
+   unless the page's cfg gives its own value. Add a new game's text here, not in the page.
+
+   hubDescription  Required. One sentence on the game's card in index.html.
+   sub             Required. Subtitle under the game title on the game page.
+   intro           Optional. Line under the Check and Hint buttons when the page opens.
+                   Omit it to get the shared default, "Every puzzle has exactly one solution."
+                   Set it only when something else must be said (for example which squares are given).
+   keys            Required. Contents of the Keyboard fold: arrow, Space and letter shortcuts specific to
+                   this game. HTML string; use <kbd> for keys. Undo, redo, H (hint) and C (check) are
+                   added by the shared page, so they are not listed here. Hidden on touch devices.
+   weekNote        Optional. One line above the weekly table in the "This week" fold. Used only by games
+                   with a weekly plan (cfg.week); other games show a fixed "always <level>" sentence instead.
+   rules           Required. Array of strings, one per step, shown in the "How to play" fold. HTML allowed
+                   (<b>). The page passes it to boot as cfg.rules.
+   printRules      Required. Array of strings for the "Print rules" option on print cards. Shorter and
+                   plain text (a print card cannot show interactive wording such as "tap" or "drag").
+                   May be a function of the puzzle, e.g. ({q,three})=>[...], when the text depends on the level.
+   levelLabel      Optional. Heading of the level picker in the New puzzle fold (for example "Size").
+                   Defaults to "Level" when levelTip is set, and to no heading otherwise.
+   levelTip        Optional. Text of the "?" button beside the level heading, explaining what the levels
+                   change. An empty string means no button.
+   diffTip         Optional. Text of the "?" button beside Difficulty (Stroll / Walk / Jog), explaining what
+                   makes this game's puzzles easier or harder. An empty string means no button.
+*/
 window.PZ_GAME_CONTENT = {
   'acorn-stash': {
     hubDescription: 'Group matching neighbors until a single number is left.',
+    sub: 'Merge matching neighbours until a single number is left.',
+    keys: '<kbd>←↑↓→</kbd> move · <kbd>Space</kbd> pick, then merge',
+    intro: 'Tap one tile, then a matching neighbour, or drag between them.',
     rules: [
       'Drag a number onto a matching number directly adjacent to it -- up, down, left or right.',
       'The two numbers add together in the destination square. The square you moved from empties.',
@@ -15,6 +43,10 @@ window.PZ_GAME_CONTENT = {
   },
   'campsite-control': { //TODO: review and revise wording
     hubDescription: 'Balance fires, trees, and canteens in every row and column, guided by who beats whom.',
+    sub: 'Keep the camp in balance: every row and column needs the same number of fires, trees and canteens, and the clues say who beats whom.',
+    keys: '<kbd>←↑↓→</kbd> move · <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> or <kbd>F</kbd> <kbd>T</kbd> <kbd>W</kbd> fire, tree, canteen · <kbd>Space</kbd> next icon · <kbd>⌫</kbd> erase · <kbd>N</kbd> notes',
+    weekNote: 'Size and difficulty change through the week; hard and easy days take turns.',
+    intro: 'Every puzzle has exactly one solution. The darker squares are given.',
     levelLabel: 'Size',
     levelTip: 'Campsite is a 6×6 board with two of each icon in every row and column. Campground is 9×9 with three of each, and adds the rule that no three of the same icon may sit side by side.',
     diffTip: 'Stroll needs only counting and the clues beside filled squares. Walk and Jog also need you to weigh every way a row or column could be finished.',
@@ -33,6 +65,8 @@ window.PZ_GAME_CONTENT = {
   },
   'flower-patch': { //TODO: review and revise wording
     hubDescription: 'Plant the bed in rectangles sized by the number each one holds.',
+    sub: 'Cut the grid into rectangles, each holding one number equal to its size.',
+    keys: '<kbd>←↑↓→</kbd> move · <kbd>Space</kbd> start, then plant a patch · <kbd>Esc</kbd> cancel',
     levelTip: '',
     diffTip: '',
     rules: [
@@ -49,6 +83,10 @@ window.PZ_GAME_CONTENT = {
   },
   'jumble-gym': { //TODO: review and revise wording
     hubDescription: 'Remake the Scrabble board with your rack, form words and score as high as you can.',
+    sub: 'Scrabble scoring with Rummikub freedom: break up the board, rebuild it with your rack, and score as high as you can.',
+    keys: '<kbd>←↑↓→</kbd> move · <kbd>Enter</kbd> pick up or put down · <kbd>1</kbd>–<kbd>7</kbd> pick a rack tile · <kbd>⌫</kbd> back to rack · <kbd>P</kbd> pin · <kbd>A</kbd>–<kbd>Z</kbd> set a blank',
+    weekNote: 'The daily puzzle follows this plan. Its difficulty (Stroll, Walk or Jog) is measured from the board and the rack.',
+    intro: 'Drag a rack tile onto the board, or rebuild the words already there.',
     levelLabel: 'Board size',
     levelTip: 'Board size sets how many tiles start on the board: Early Game 8 to 12, Mid Game 14 to 20, Late Game 22 to 30. Mid Game also locks one word in place and Late Game locks two. Locked tiles cannot be moved, so a bigger board gives you more to rebuild but also more fixed words to work around.',
     diffTip: 'Difficulty rates how tangled this particular board is, whatever its size: how many tiles cross, how awkward your rack letters are, and how far the bonus squares sit from the tiles. Stroll is the easier third of boards for the size you picked and Jog the harder third. Any lets the daily rotation decide.',
@@ -66,6 +104,8 @@ window.PZ_GAME_CONTENT = {
   },
   'lanterns': { //TODO: review and revise wording
     hubDescription: 'One lantern per row, column and coloured plot. None may touch.',
+    sub: 'Hang one lantern in every row, every column and every garden plot.',
+    keys: '<kbd>←↑↓→</kbd> move · <kbd>Space</kbd> cycle',
     levelTip: '',
     diffTip: '',
     rules: [
@@ -81,6 +121,9 @@ window.PZ_GAME_CONTENT = {
   },
   'lilypad-landing': { //TODO: review and revise wording
     hubDescription: 'Steer the tadpole across the pond using momentum and currents to reach the lilypad.',
+    sub: 'Steer the tadpole across the pond using momentum and currents to reach the lilypad.',
+    keys: '<kbd>Q W E</kbd> / <kbd>A S D</kbd> / <kbd>Z X C</kbd> steer · <kbd>Space</kbd> coast (0,0)',
+    intro: 'Click a teal ring or use the 3×3 pad to steer.',
     levelTip: '',
     diffTip: '',
     rules: [
@@ -100,6 +143,8 @@ window.PZ_GAME_CONTENT = {
   },
   'number-playground': {
     hubDescription: 'A mini sudoku: place 1 to 6 in every row, column and box of a 6×6 grid.',
+    sub: 'A mini sudoku: fill the grid so every row, column and box holds 1 to 6.',
+    keys: '<kbd>←↑↓→</kbd> move · <kbd>1</kbd>–<kbd>6</kbd> place · <kbd>⌫</kbd> erase · <kbd>N</kbd> notes',
     levelTip: '',
     diffTip: '',
     rules: [
@@ -114,6 +159,8 @@ window.PZ_GAME_CONTENT = {
   },
   'path': { //TODO: review and revise wording
     hubDescription: 'Draw one line through every square, passing the numbers in order.',
+    sub: 'Draw one unbroken line through every square, passing the numbers in order.',
+    keys: '<kbd>←↑↓→</kbd> draw from the end of the line, or back along it to erase',
     levelTip: '',
     diffTip: '',
     rules: [
@@ -130,6 +177,9 @@ window.PZ_GAME_CONTENT = {
   },
   'pigeon-plotter': { //TODO: review and revise wording
     hubDescription: 'Perch pigeons evenly by row, column and region, guided by neighbor counts.',
+    sub: 'Place pigeons so every row, column and region holds three, guided by the counts around each clue.',
+    keys: '<kbd>←↑↓→</kbd> move · <kbd>Space</kbd> cycle',
+    weekNote: 'The daily plot is 9×9. Easy, medium and hard days take turns through the week.',
     levelTip: '',
     diffTip: '',
     rules: [
@@ -153,6 +203,10 @@ window.PZ_GAME_CONTENT = {
   },
   'pollinator-parade': {
     hubDescription: 'Fill the hexagonal grid, and help the worker bees reach every flower bed.',
+    sub: 'Fill the garden hexes without line repeats, guiding bee flight trails to each flower bed.',
+    keys: '<kbd>←↑↓→</kbd> move · <kbd>1–7</kbd> place · <kbd>N</kbd> notes · <kbd>⌫</kbd> clear',
+    weekNote: 'The Meadow is the daily on Sunday, Tuesday and Thursday; the Garden on the other days. Its hard days are Pigeon Plotter’s easy days, and the reverse.',
+    intro: 'Every puzzle has exactly one solution. Tap a hex to begin.',
     levelTip: '',
     diffTip: '',
     rules: [
@@ -167,6 +221,9 @@ window.PZ_GAME_CONTENT = {
   },
   'pond-boats': { //TODO: review and revise wording
     hubDescription: 'Find the hidden boats from the counts along each row and column.',
+    sub: 'Find the hidden boats from the counts along each row and column.',
+    keys: '<kbd>←↑↓→</kbd> move · <kbd>Space</kbd> cycle',
+    intro: 'Every puzzle has exactly one solution. Gold pieces and waves are given.',
     levelTip: '',
     diffTip: '',
     rules: [
@@ -184,6 +241,10 @@ window.PZ_GAME_CONTENT = {
   },
   'squirrel-tricks': { //TODO: review and revise wording
     hubDescription: 'Rebuild a hand of trick-taking cards: follow suit, track voids, crown each winner.',
+    sub: 'Rebuild a whole card game by pure deduction: follow suit, track voids and crown each trick’s winner.',
+    keys: '<kbd>←↑↓→</kbd> move · <kbd>1</kbd>–<kbd>4</kbd> suit (<span data-sq-all></span>) then <kbd>J Q K A</kbd> card (<kbd>9</kbd> <kbd>0</kbd> in 5×5, <kbd>*</kbd> <span data-sq-jn></span><span data-sq-doekey></span>) · <kbd>N</kbd> notes · <kbd>⌫</kbd> erase',
+    weekNote: 'Hard and easy days take turns through the week.',
+    intro: 'Every puzzle has exactly one solution. Outlined squares are given.',
     levelTip: '',
     diffTip: '',
     rules: [
@@ -206,6 +267,8 @@ window.PZ_GAME_CONTENT = {
   },
   'water-works': { //TODO: review and revise wording
     hubDescription: 'Run one pipe from inlet to drain, matching the count for every row and column.',
+    sub: 'Run one pipe from the inlet on the left to the drain at the bottom. The numbers count pipe squares in each row and column.',
+    keys: '<kbd>←↑↓→</kbd> move · <kbd>⇧</kbd>+arrow lay or lift pipe · <kbd>Space</kbd> mark',
     levelTip: '',
     diffTip: '',
     rules: [
@@ -222,6 +285,9 @@ window.PZ_GAME_CONTENT = {
   },
   'word-garden': { //TODO: review and revise wording
     hubDescription: 'Trace the hidden words that wind through and fill the grid.',
+    sub: 'Find the hidden words that wind through the grid. Together they use every letter.',
+    keys: '<kbd>←↑↓→</kbd> move · <kbd>Space</kbd> start or finish a word',
+    intro: 'The blanks show each word’s length.',
     levelTip: '',
     diffTip: '',
     rules: [

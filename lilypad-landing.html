@@ -534,7 +534,6 @@ let parNow = 7, maxNow = 10;
 const C = PZ.boot({
   key: 'lilypad-landing',
   title: 'Lilypad Landing',
-  sub: 'Steer the tadpole across the pond using momentum and currents to reach the lilypad.',
   stage: '<div class="board" id="lpWrap" role="application" aria-label="Lilypad Landing pond"><canvas id="pondCanvas" width="630" height="420"></canvas><div id="fireflies" aria-hidden="true"></div></div>',
   below: `
     <div class="lp-hud">
@@ -577,13 +576,11 @@ const C = PZ.boot({
     </div>`,
   rules:PZ_GAME_CONTENT['lilypad-landing'].rules,
   buttons: [['undo', 'Undo'], ['clear', 'Clear'], ['hint', 'Hint']],
-  keys: '<kbd>Q W E</kbd> / <kbd>A S D</kbd> / <kbd>Z X C</kbd> steer · <kbd>Space</kbd> coast (0,0)',
   levels: [
     { name: 'Calm Pond', swirl: false },
     { name: 'Swirling Currents', swirl: true }
   ],
   daily: () => ([0, 2, 5].includes(PZ.playDate().getDay()) ? 1 : 0), /* Swirling Currents on Sun, Tue, Fri; Calm Pond otherwise */
-  intro: 'Click a teal ring or use the 3×3 pad to steer.',
   print: () => printIt(),
   make: (lvl, r, want) => makePond(lvl.swirl, r, want),
   rate: p => p ? p.diff : 0,

@@ -101,17 +101,13 @@ const BELOW=`<div class="jrack" id="jr" aria-label="Your rack"></div>
 </div>`;
 const C=PZ.boot({
   key:'jumble-gym',title:'Jumble Gym',
-  sub:'Scrabble scoring with Rummikub freedom: break up the board, rebuild it with your rack, and score as high as you can.',
   stage:STAGE,below:BELOW,
   rules:PZ_GAME_CONTENT['jumble-gym'].rules,
   buttons:[['clear','Reset'],['submit','Submit'],['pin','Pin tiles'],['live','Hide live score']].concat(DEBUG_TOOLS?[['debug','Copy debug details']]:[]),
   noHint:true,freeCheck:true,
-  keys:'<kbd>←↑↓→</kbd> move · <kbd>Enter</kbd> pick up or put down · <kbd>1</kbd>–<kbd>7</kbd> pick a rack tile · <kbd>⌫</kbd> back to rack · <kbd>P</kbd> pin · <kbd>A</kbd>–<kbd>Z</kbd> set a blank',
   levels:J.LEVELS,
   daily:()=>WEEK[PZ.playDate().getDay()],
   week:d=>J.LEVELS[WEEK[d.getDay()]].name,
-  weekNote:'The daily puzzle follows this plan. Its difficulty (Stroll, Walk or Jog) is measured from the board and the rack.',
-  intro:'Drag a rack tile onto the board, or rebuild the words already there.',
   make:(lvl,r)=>{const lv=J.LEVELS.indexOf(lvl);for(let k=0;k<8;k++){const p=J.makePuzzle(lv,r);if(p)return p}return null},
   rate:p=>p?p.diff:0,
   use:p=>load(p),

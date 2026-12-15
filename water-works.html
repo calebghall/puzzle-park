@@ -122,13 +122,10 @@ let R,H,FH,mark,hist=[],redo=[],drag=null,cur=0,kbd=false;/* FH: ends that are c
 const $=PZ.$;
 const C=PZ.boot({
   key:'water-works',title:'Water Works',
-  sub:'Run one pipe from the inlet on the left to the drain at the bottom. The numbers count pipe squares in each row and column.',
   stage:'<div class="board" id="pb" role="application" aria-label="Water Works board"><svg id="psvg"></svg></div>',
   rules:PZ_GAME_CONTENT['water-works'].rules,
   buttons:[['undo','Undo'],['clear','Clear'],['hint','Hint']],
-  keys:'<kbd>←↑↓→</kbd> move · <kbd>⇧</kbd>+arrow lay or lift pipe · <kbd>Space</kbd> mark',
   levels:[{name:'6×6',n:6},{name:'7×7',n:7},{name:'8×8',n:8}],daily:1,
-  intro:'Every puzzle has exactly one solution.',
   print:()=>printIt(),
   make:(lvl,r,want)=>makeRated(lvl.n,r,want),
   rate:p=>rateWaterWorks(p),

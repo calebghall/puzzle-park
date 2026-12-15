@@ -261,14 +261,11 @@ let F,st,hist=[],redo=[],drag=null,cur=-1,kbd=false;
 const $=PZ.$;
 const C=PZ.boot({
   key:'pond-boats',title:'Pond Boats',
-  sub:'Find the hidden boats from the counts along each row and column.',
   stage:'<div class="board" id="fb" role="application" aria-label="Pond board"><svg id="fsvg"></svg></div>',
   extra:'<div class="panel"><h2>The boats</h2><div class="boats" id="fl"></div></div>',
   rules:PZ_GAME_CONTENT['pond-boats'].rules,
   buttons:[['undo','Undo'],['water','Fill water'],['clear','Clear'],['hint','Hint']],
   levels:[{name:'6×6',n:6,ships:[3,2,2,1,1,1]},{name:'8×8',n:8,ships:[4,3,3,2,2,1,1,1]},{name:'10×10',n:10,ships:[4,3,3,2,2,2,1,1,1,1]}],daily:1,
-  intro:'Every puzzle has exactly one solution. Gold pieces and waves are given.',
-  keys:'<kbd>←↑↓→</kbd> move · <kbd>Space</kbd> cycle',
   print:()=>printIt(),
   make:(lvl,r,want)=>pondBoatsMake(lvl,r,want),
   rate:p=>pondBoatsRate(p),

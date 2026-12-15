@@ -164,14 +164,11 @@ let V,found=[],sel=[],drag=false,moved=false,reveal=[],hist=[],redo=[],cur=-1,kb
 const $=PZ.$;
 const C=PZ.boot({
   key:'word-garden',title:'Word Garden',
-  sub:'Find the hidden words that wind through the grid. Together they use every letter.',
   stage:'<div class="board" id="vb" role="application" aria-label="Word Garden board"></div><svg id="vsvg"></svg>',
   extra:'<div class="panel"><h2>Hidden words</h2><div class="words" id="wl"></div></div>',
   rules:PZ_GAME_CONTENT['word-garden'].rules,
   buttons:[['undo','Undo'],['hint','Hint']],
   levels:[{name:'4×4',n:4,walls:0},{name:'5×5',n:5,walls:2},{name:'6×6',n:6,walls:3}],daily:1,
-  intro:'The blanks show each word’s length.',
-  keys:'<kbd>←↑↓→</kbd> move · <kbd>Space</kbd> start or finish a word',
   print:()=>printIt(),
   make:(lvl,r)=>makeWordGarden(lvl.n,lvl.walls,r),
   rate:p=>rateWordGarden(p),

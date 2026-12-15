@@ -147,14 +147,11 @@ const restore=s=>{vals=s.vals;notes=s.notes;sel=s.sel};
 const $=PZ.$;
 const C=PZ.boot({
   key:'number-playground',title:'Number Playground',
-  sub:'A mini sudoku: fill the grid so every row, column and box holds 1 to 6.',
   stage:'<div class="board sgrid" id="grid" role="grid" aria-label="Number grid"></div>',
   below:'<div class="pad" id="pad">'+[1,2,3,4,5,6].map(v=>`<button data-v="${v}">${v}</button>`).join('')+'</div>',
   rules:PZ_GAME_CONTENT['number-playground'].rules,
   buttons:[['undo','Undo'],['erase','Erase'],['notes','Notes off'],['hint','Hint']],
-  keys:'<kbd>←↑↓→</kbd> move · <kbd>1</kbd>–<kbd>6</kbd> place · <kbd>⌫</kbd> erase · <kbd>N</kbd> notes',
   levels:[{name:'Stroll',keep:18,d:0},{name:'Walk',keep:14,d:1},{name:'Jog',keep:0,d:2}],daily:1,
-  intro:'Every puzzle has exactly one solution.',
   print:()=>printIt(),
   start:(lvl,r)=>{P=makeFor(lvl,r,lvl.d);vals=P.giv.slice();notes=Array(36).fill(0);hist=[];fut=[];sel=vals.indexOf(0);render()}
 });

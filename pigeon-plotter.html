@@ -86,16 +86,13 @@ const keep=()=>{hist.push(st.slice());fut=[]};
 const $=PZ.$;
 const C=PZ.boot({
   key:'pigeon-plotter',title:'Pigeon Plotter',
-  sub:'Place pigeons so every row, column and region holds three, guided by the counts around each clue.',
   stage:'<div class="board" id="cg" role="grid" aria-label="Pigeon plot"></div><svg id="cdiag" viewBox="0 0 9 9" preserveAspectRatio="none"></svg>',
   below:'<div class="counts" id="tl"></div>',
   extra:'<div class="panel"><h2>Options</h2><label class="opt"><input type="checkbox" id="optDot"> Tap a met number to dot its empty neighbours</label><label class="opt"><input type="checkbox" id="optRed"> Show mistakes in red</label></div>',
   rules:PZ_GAME_CONTENT['pigeon-plotter'].rules,
   buttons:[['undo','Undo'],['clear','Clear'],['hint','Hint']],
-  keys:'<kbd>←↑↓→</kbd> move · <kbd>Space</kbd> cycle',
   levels:LEVELS,daily:()=>dayLevel(PZ.playDate()),dailyNames:true,
-  week:d=>`${SHORT[dayLevel(d)]} · ${PZ.DIFF[dayWant(d)]}`,weekNote:'The daily plot is 9×9. Easy, medium and hard days take turns through the week.',
-  intro:'Every puzzle has exactly one solution.',
+  week:d=>`${SHORT[dayLevel(d)]} · ${PZ.DIFF[dayWant(d)]}`,
   print:()=>printIt(),
   /* difficulty-aware building: make a puzzle (aiming at want), rate it, then put it on the board */
   make:(lvl,r,want)=>{const daily=want==null,p=pigeonMake(lvl,r,daily?dayWant(PZ.playDate()):want,daily);if(p)p.L=lvl;return p},
