@@ -120,7 +120,6 @@ html.day .pz-dlg footer button.pz-danger{border-color:#c92a2a;color:#a81c1c}
 <li><strong>Pollinator Parade</strong> — combines mechanics from Hexagonal Sudoku and Reiner Knizia’s <a href="https://boardgamegeek.com/boardgame/401216/cascadero" target="_blank" rel="noopener noreferrer">Cascadero</a>.</li>
 <li><strong>Lilypad Landing</strong> — a solitaire reimagining of the pen-and-paper game <a href="https://boardgamegeek.com/boardgame/18481/racetrack" target="_blank" rel="noopener noreferrer">Racetrack</a>, set on the Puzzle Park grounds.</li>
 <li><strong>Jumble Gym</strong> — a solitaire mix of the Scrabble board and scoring with the free-form table rearranging of Rummikub. Scrabble and Rummikub are trademarks of their owners; Jumble Gym is not affiliated with them.</li>
-<li><strong>Campsite Control</strong> — draws on the Binairo/Trinairo (Takuzu) genre and <a href="https://www.linkedin.com/games/tango/" target="_blank" rel="noopener noreferrer">Tango from LinkedIn</a>, but with rock-paper-scissors style dominance clues.</li>
 </ul>
 <p>These games draw on the following puzzle mechanics and visual traditions:</p>
 <ul>
@@ -133,6 +132,7 @@ html.day .pz-dlg footer button.pz-danger{border-color:#c92a2a;color:#a81c1c}
 <li><strong>Water Works</strong> — <a href="https://krazydad.com/tracks/" target="_blank" rel="noopener noreferrer">Train Tracks puzzles by Jim Bumgardner</a>, with visual inspiration from Pipe Mania games bundled with mobile phones in the 2000s.</li>
 <li><strong>Pigeon Plotter</strong> — Minesweeper Sudoku and <a href="https://krazydad.com/limesudoku/" target="_blank" rel="noopener noreferrer">Lime Sudoku puzzles by Jim Bumgardner</a>.</li>
 <li><strong>Pond Boats</strong> — a Solitaire Battleship puzzle inspired by <a href="https://krazydad.com/battleships/" target="_blank" rel="noopener noreferrer">Battleships puzzles by Jim Bumgardner</a>.</li>
+<li><strong>Campsite Control</strong> — the Binairo (Takuzu) genre and <a href="https://www.linkedin.com/games/tango/" target="_blank" rel="noopener noreferrer">Tango from LinkedIn</a>, with rock-paper-scissors style dominance clues.</li>
 </ul>
 
 <p>Puzzle Park is a project by Caleb G. Hall. Its implementations, puzzle content, clues, text, artwork and code are original; the mechanics and visual inspirations are credited above. Puzzle Park is an independent project and is not affiliated with, sponsored by, or endorsed by the creators or publishers of the games referenced above.</p>

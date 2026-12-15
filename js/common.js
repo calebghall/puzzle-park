@@ -174,7 +174,7 @@ window.PZ=(()=>{
             <div class="veil" id="veil" hidden><strong>Paused</strong><p>The board is hidden and the clock has stopped.</p><button class="primary" id="resume">Resume</button></div>
           </div>
           ${cfg.below||''}
-          <div class="win" id="win" hidden><div><strong id="winTitle">Solved.</strong><p id="winText"></p></div><button class="primary" id="winNew">Next puzzle</button></div>
+          <div class="win" id="win" hidden><div><strong id="winTitle">Solved.</strong><p id="winText"></p></div><span class="winbtns"><button id="winReview" hidden>Review</button><button class="primary" id="winNew">Next puzzle</button></span></div>
         </div>
         <div class="side">
           <div class="panel"><div class="btns">${[['check','Check'],...cfg.buttons.filter(b=>!['undo','redo','clear','reset','check'].includes(b[0]))].map(([id,l])=>`<button id="${id}">${l}</button>`).join('')}</div><p class="hint" id="msg"></p></div>
@@ -195,13 +195,20 @@ window.PZ=(()=>{
     const st=load(cfg.key);
     const dailyLvl=()=>cfg.levels[typeof cfg.daily==='function'?cfg.daily():cfg.daily];
     const tracker=hintTracker();
-    let elapsed=0,started=false,paused=false,solved=false,daily=true,cur=dailyLvl(),code=null,hints=0,checks=0,waiting=false,diff=null,build=0;
+    let elapsed=0,started=false,paused=false,solved=false,daily=true,cur=dailyLvl(),code=null,hints=0,checks=0,waiting=false,diff=null,build=0,review=false,wantReview=false;
     const checkWord=n=>`${n} check${n===1?'':'s'}`;
     /* the counter beside the clock: hints used, then checks that found mistakes */
-    const showHints=()=>{const e=$('hintCt');e.hidden=!hints&&!checks;e.textContent=[hints&&hintWord(hints),checks&&checkWord(checks)].filter(Boolean).join(' · ')};
+    const showHints=()=>{const e=$('hintCt');e.hidden=review||(!hints&&!checks);e.textContent=[hints&&hintWord(hints),checks&&checkWord(checks)].filter(Boolean).join(' · ')};
     const keyHash=[...cfg.key].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7);
-    const show=()=>{$('timer').textContent=fmt(elapsed)};
-    setInterval(()=>{if(started&&!paused&&!solved&&!document.hidden){elapsed++;show()}},1000);
+    const show=()=>{$('timer').textContent=review?'Review':fmt(elapsed)};
+    /* the saved result of the day being played: the first solve sets it and a retake never changes it */
+    const saved=()=>{if(isPast()){const k=dayNum(playDate());return st.past&&st.past[k]!=null?{t:st.past[k],h:(st.pastHints||{})[k]||0,c:(st.pastChecks||{})[k]||0,title:(st.pastTitle||{})[k]}:null}
+      return st.daily===todaySeed()&&st.dailyTime!=null?{t:st.dailyTime,h:st.dailyHints||0,c:st.dailyChecks||0,title:st.dailyTitle}:null};
+    const dailyText=(name,t,h,c)=>`${name} in ${fmt(t)}`+(h?` with ${hintWord(h)}`:' · no hints')+(c?` · ${checkWord(c)} that found mistakes`:'');
+    /* the banner for a finished daily: its saved result, Review (play again, unscored) and Next */
+    const showSaved=(sv,name)=>{$('winTitle').textContent=sv.title||'Solved.';$('winText').textContent=dailyText(name,sv.t,sv.h,sv.c);setNext($('winNew'),cfg.key);
+      const r=$('winReview');r.hidden=false;r.onclick=()=>{wantReview=true;api.go(dailyLvl(),true)};$('win').classList.add('saved');$('win').hidden=false};
+    setInterval(()=>{if(started&&!paused&&!solved&&!review&&!document.hidden){elapsed++;show()}},1000);
     const api={
       say:t=>{$('msg').textContent=t},
       touch:()=>{started=true},
@@ -216,6 +223,7 @@ window.PZ=(()=>{
       },
       win:title=>{
         if(solved)return;solved=true;
+        if(review){setTimeout(()=>{const sv=saved();if(sv)showSaved(sv,cur.name);else{$('winTitle').textContent=title||'Solved.';$('winText').textContent=`${cur.name} · review`;setNext($('winNew'),cfg.key);$('winReview').hidden=true;$('win').hidden=false}},0);return}
         /* record a moment later, so a hint that just finished the puzzle is counted first */
         setTimeout(()=>{
         st.solved=(st.solved||0)+1;st.best=st.best||{};
@@ -223,17 +231,19 @@ window.PZ=(()=>{
         /* daily puzzles change difficulty every day, so a best time means nothing there: they never record or show one */
         const prev=daily?null:st.best[cur.name],rec=!daily&&!hints&&(prev==null||elapsed<prev);
         if(rec)st.best[cur.name]=elapsed;
-        if(daily&&isPast()){st.past=st.past||{};st.pastHints=st.pastHints||{};st.pastChecks=st.pastChecks||{};const k=dayNum(playDate());
-          const ph=st.pastHints[k]||0;if(st.past[k]==null||hints<ph||(hints===ph&&elapsed<st.past[k])){st.past[k]=elapsed;st.pastHints[k]=hints;st.pastChecks[k]=checks}}
-        else if(daily){st.daily=todaySeed();st.dailyTime=elapsed;st.dailyHints=hints;st.dailyChecks=checks}
+        if(daily&&isPast()){st.past=st.past||{};st.pastHints=st.pastHints||{};st.pastChecks=st.pastChecks||{};st.pastTitle=st.pastTitle||{};const k=dayNum(playDate());
+          if(st.past[k]==null){st.past[k]=elapsed;st.pastHints[k]=hints;st.pastChecks[k]=checks;st.pastTitle[k]=title||'Solved.'}}
+        else if(daily&&!saved()){st.daily=todaySeed();st.dailyTime=elapsed;st.dailyHints=hints;st.dailyChecks=checks;st.dailyTitle=title||'Solved.'}
         save(cfg.key,st);
         $('winTitle').textContent=title||'Solved.';
         $('winText').textContent=`${cur.name} in ${fmt(elapsed)}`+(hints?` with ${hintWord(hints)}`+(!daily&&prev!=null?` · best without hints ${fmt(prev)}`:''):daily?' · no hints':rec?' · no hints · a new best':` · no hints · best ${fmt(prev)}`)+(checks?` · ${checkWord(checks)} that found mistakes`:'');
         if(daily)setNext($('winNew'),cfg.key);else{$('winNew').textContent='Next puzzle';$('winNew').onclick=()=>api.go(cur,false)}
+        {const r=$('winReview');r.hidden=!daily;if(daily)r.onclick=()=>{wantReview=true;api.go(dailyLvl(),true)}}
         $('win').hidden=false;stats();
         },0);
       },
       go:async(lvl,isDaily,given,want)=>{
+        const rv=wantReview&&isDaily;wantReview=false;review=false;$('win').classList.remove('saved');
         unflash();tracker.reset();cur=lvl;daily=isDaily;elapsed=0;started=false;solved=false;hints=0;checks=0;showHints();
         const raw=given!=null?given:Math.floor(Math.random()*SEEDS),my=++build,lv=cfg.levels.indexOf(lvl);
         const seed=isDaily?dayNum(playDate())*13+Math.abs(keyHash)%9973:raw+1;
@@ -266,6 +276,10 @@ window.PZ=(()=>{
         $('label').textContent=isDaily?dailyLabel()+` · ${lvl.name}${dn}`:`Puzzle ${code} · ${lvl.name}${dn}`;$('codeCopy').hidden=isDaily;$('linkCopy').hidden=isDaily;
         $('startTitle').textContent='Ready?';$('startBtn').disabled=false;
         $('startInfo').textContent=$('label').textContent+(!isDaily&&asked&&diff!==want?` (no ${DIFF[want]} puzzle turned up, so this is the closest)`:'');
+        /* a daily that is already solved opens on its saved result (board blurred behind it); Review replays it with no clock and no record */
+        const sv=isDaily?saved():null;
+        if(sv&&rv){review=true;waiting=false;started=true;$('stage').classList.remove('waiting');$('startVeil').hidden=true;$('label').textContent+=' · Review';show();showHints()}
+        else if(sv){$('startVeil').hidden=true;showSaved(sv,lvl.name)}
       },
       begin:()=>{const param=codeParam(),c=param&&readCode(param);if(c&&c.key===cfg.key&&cfg.levels[c.lv]){api.go(cfg.levels[c.lv],false,c.seed,c.d);return}
         if(c&&c.key!==cfg.key){location.href=codeHref(c);return}

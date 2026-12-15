@@ -1,8 +1,9 @@
 # Changelog
 
-## [Unreleased]
+## [0.7.0] - 2026-12-14
 
 ### Changed
+- Daily puzzles: the first solve of a day sets its time, hints and checks, and a later solve never replaces it (earlier days too, which used to keep the better result). Reopening a solved daily shows its saved result banner over the blurred board, with a new Review button beside Next: Review replays the same puzzle with no clock and no record.
 - Jumble Gym: Bronze is now 2.5 times the material value (face value of the unlocked board tiles plus the rack), never above the line solver's best or 60% of Master, so it follows the rack instead of the solver and drops by about 15-25% on average (Mid Game most). The New puzzle panel labels the size picker "Board size" and both it and Difficulty have a "?" explanation (new opt-in `levelLabel`, `levelTip`, `diffTip` in `boot`). Temporary: a Copy debug details button for calibrating the medals; see `docs/jumble-gym-medals.md`. It copies one puzzle as a JSON block (peak legal score and medal, legal boards visited, time to first legal board, start, current and peak boards) and stores nothing.
 - Jumble Gym: Live score is on by default (button now Hide live score), the Hint button is gone, Check no longer counts toward the checks total, locked tiles show a single-colour padlock instead of the pin dot, and the weekly plan is Sun Late, Mon Mid, Tue Mid, Wed Mid, Thu Early, Fri Mid, Sat Early (Late Game moved off Thursday, one of the park's heaviest days). Shared `boot` gained `cfg.noHint` and `cfg.freeCheck`.
 - Jumble Gym medals: Master is the best score either solver found (players can beat it), Bronze is the line solver's own best capped at 60% of Master, and Silver and Gold sit between them at equal ratios, so each step up is the same factor on every board.

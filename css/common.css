@@ -43,6 +43,8 @@ button[aria-pressed=true]{background:var(--edge2);border-color:var(--accent)}
 .stat b{display:block;font:700 22px/1.1 Figtree,sans-serif;font-variant-numeric:tabular-nums;color:var(--accent)}
 .stat span{font-size:13px;color:var(--mute)}
 .win{position:absolute;inset:auto 12px 12px 12px;background:var(--win-bg);border:1px solid var(--accent);border-radius:12px;padding:16px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;z-index:6}
+.win.saved{animation:none!important}
+.winbtns{display:flex;gap:8px;flex-wrap:wrap}
 .win strong{font:800 24px/1.1 Fraunces,Georgia,serif;color:var(--accent)}
 .win p{margin:2px 0 0;color:var(--mute);font-size:14px}
 .board{position:relative;width:100%;aspect-ratio:1;border:4px solid var(--line);border-radius:10px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:var(--board-shadow);background:var(--cell)}
