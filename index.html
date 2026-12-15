@@ -227,6 +227,7 @@ const ART={
 const GAMES=[
   {key:'pollinator-parade',href:'pollinator-parade.html',name:'Pollinator Parade',rule:'Fill the hexagonal grid, and guide bees to every flower bed.'},
   {key:'squirrel-tricks',href:'squirrel-tricks.html',name:'Squirrel Tricks',rule:'Rebuild a hand of trick-taking cards: follow suit, track voids, crown each winner.'},
+  {key:'campsite-control',href:'campsite-control.html',name:'Campsite Control',rule:'Balance fires, trees and canteens in every row and column, guided by who beats whom.'},
   {key:'lanterns',href:'lanterns.html',name:'Lanterns',rule:'One lantern per row, column and coloured plot. None may touch.'},
   {key:'path',href:'path.html',name:'Path',rule:'Draw one line through every square, passing the numbers in order.'},
   {key:'flower-patch',href:'flower-patch.html',name:'Flower Patch',rule:'Plant the bed in rectangles sized by the number each one holds.'},
@@ -235,8 +236,7 @@ const GAMES=[
   {key:'number-playground',href:'number-playground.html',name:'Number Playground',rule:'A mini sudoku: place 1 to 6 in every row, column and box of a 6×6 grid.'},
   {key:'water-works',href:'water-works.html',name:'Water Works',rule:'Run one pipe from inlet to drain, matching the count for every row and column.'},
   {key:'pigeon-plotter',href:'pigeon-plotter.html',name:'Pigeon Plotter',rule:'Perch pigeons evenly by row, column and region, guided by neighbour counts.'},
-  {key:'pond-boats',href:'pond-boats.html',name:'Pond Boats',rule:'Find the hidden boats from the counts along each row and column.'},
-  {key:'campsite-control',href:'campsite-control.html',name:'Campsite Control',rule:'Balance fires, trees and canteens in every row and column, guided by who beats whom.'}
+  {key:'pond-boats',href:'pond-boats.html',name:'Pond Boats',rule:'Find the hidden boats from the counts along each row and column.'}
 ];
 const now=new Date(),todayN=now.getFullYear()*10000+(now.getMonth()+1)*100+now.getDate();
 const query=new URLSearchParams(location.search),q=query.has('date')?query.get('date'):query.get('d');
