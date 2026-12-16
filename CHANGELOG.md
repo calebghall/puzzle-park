@@ -12,6 +12,11 @@
 - Spelling is now American throughout: the Pigeon Plotter level is Centers, and the center star, squares and rules text match. Your
   best time for that 9×9 level carries over.
 - Lilypad Landing's saved data is now included in Delete saved data.
+- Lilypad Landing has all-new artwork: shaded lilypads with veins and a pink water lily on the goal, lumpy mossy rocks, leafy cattail
+  clumps, side-view ducks with a stern brow, a glossy tadpole with bulging eyes that turns to face its heading, and a new win scene: the tadpole
+  tucks under the goal pad, then a splash throws a frog onto it. The win banner waits for the scene to finish (no scene or
+  delay with reduced motion). Sprites sit on the water with soft shadows and ripples in both day and night modes,
+  and the pond is drawn at twice the resolution so it stays sharp on every screen. Puzzles and codes are unchanged.
 
 ## [0.7.0] - 2026-12-15
 

@@ -177,6 +177,10 @@ html.day #fireflies { visibility: hidden; }
   align-items: center;
   gap: 5px;
 }
+/* hold the win banner back until the tadpole-to-frog scene has played */
+#win:not([hidden]):not(.saved) { animation: lp-winin .5s ease 2.2s both; }
+@keyframes lp-winin { from { opacity: 0; transform: translateY(10px); } }
+@media (prefers-reduced-motion: reduce) { #win:not([hidden]) { animation: none; } }
 @media (max-width: 520px) {
   .lp-hud { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -528,6 +532,7 @@ function makePond(swirl, r, want) {
 const $ = PZ.$;
 const OPT = Object.assign({ soft: true }, PZ.load('lilypad-landing-opts'));
 let P = null, hist = [], redo = [], state = 'playing'; // playing | won | lost
+let winAnim = null, winRaf = 0; // win animation: { t0 } while it plays
 let hoverOpt = null, hintMove = null;
 let parNow = 7, maxNow = 10;
 
@@ -670,6 +675,7 @@ function applyMove(opt) {
   updateUI();
   drawBoard();
   if (state === 'won') {
+    startWinAnim();
     const m = hist.length - 1;
     C.win(`Landed in ${m} move${m === 1 ? '' : 's'} (Par ${parNow}).`);
   }
@@ -741,30 +747,42 @@ const POND_COLORS = {
   day: {
     ground: '#f4efe4', water: '#e0edf1', waterStroke: '#b8cbd3',
     current: '#c1e3ee', currentStroke: '#6ca4ba', chevron: '#205669', pondStroke: '#3b7687',
-    rock: '#8b8882', rockStroke: '#3c3935',
-      pad: '#72b354', padStroke: '#274620', padVein: '#4c783c', padFlower: '#f1a4b6', flower: '#f39ab0',
-      cattailStem: '#627f4c', cattailHead: '#79543c',
-      duck: '#e5c565', duckStroke: '#68552c', duckBeak: '#c66a37', duckEye: '#211d18',
-      duckDanger: '#c84b4b', duckDangerFill: 'rgba(200, 75, 75, .2)',
     goalRing: '#d9931a', trail: '#1f4452', projection: '#4e7382',
     hintFill: 'rgba(255, 195, 90, 0.45)', hintStroke: '#b85b00',
     valid: '#1b7890', hover: '#13576b', invalid: '#c84b4b',
-    frog: '#35744a', frogWin: '#3b8c52', frogStroke: '#173321', tail: '#244d34',
-    eye: '#fff', pupil: '#111'
+    duckDanger: '#c84b4b', duckDangerFill: 'rgba(200, 75, 75, .2)',
+    // sprite art
+    splashRGB: '64, 160, 204',
+    shadow: 'rgba(24, 58, 72, .26)', ripple: 'rgba(255, 255, 255, .85)', rippleDeep: 'rgba(60, 120, 140, .28)',
+    padHi: '#a7dc78', padMid: '#6fb552', padLo: '#3f8c40', padEdge: '#25521f', padVein: 'rgba(235, 255, 215, .5)', padSpot: 'rgba(40, 90, 40, .22)',
+    petalLo: '#ee6f98', petalHi: '#ffd9e5', petalTip: '#fff7fa', petalEdge: 'rgba(170, 50, 90, .55)', stamenHi: '#ffe45e', stamenLo: '#e8902a',
+    rockHi: '#cbc7bd', rockMid: '#8e8b84', rockLo: '#58554f', rockEdge: '#3a3733', moss: '#76a255',
+    leafHi: '#9ccb74', leafLo: '#4d7c3b', leafEdge: '#2e5127',
+    cattailHi: '#b9784b', cattailLo: '#5a3720', spike: '#8a6742',
+    duckHi: '#fff0a0', duckMid: '#f7cb48', duckLo: '#d89a1f', duckEdge: '#775310',
+    wingHi: '#f2b93a', wingLo: '#c98616', beakHi: '#ffa653', beakLo: '#e3622a', duckEye: '#241a10',
+    tadHi: '#7fd493', tadMid: '#34945c', tadLo: '#1b5c3a', tadEdge: '#0f3a25', tadBelly: '#c9efb0',
+    eyeWhite: '#ffffff', pupil: '#141414', iris: '#f0b83a'
   },
   night: {
     ground: '#17132b', water: '#25213f', waterStroke: '#433d69',
     current: '#28485d', currentStroke: '#5aa0b8', chevron: '#b6e0e6', pondStroke: '#6ba6b7',
-    rock: '#73767e', rockStroke: '#343640',
-    pad: '#659650', padStroke: '#263e30', padVein: '#a4c88b', padFlower: '#f5a9c1', flower: '#ffb0ca',
-    cattailStem: '#82a66e', cattailHead: '#b78962',
-    duck: '#c7a84f', duckStroke: '#554623', duckBeak: '#e28d4e', duckEye: '#17132b',
-    duckDanger: '#ff7885', duckDangerFill: 'rgba(255, 120, 133, .2)',
     goalRing: '#ffc35a', trail: '#c7e7e8', projection: '#88b8c0',
     hintFill: 'rgba(255, 195, 90, 0.25)', hintStroke: '#ffc35a',
     valid: '#74d4e5', hover: '#b6edf2', invalid: '#ff7885',
-    frog: '#67aa74', frogWin: '#79c58a', frogStroke: '#203b2a', tail: '#a5d69f',
-    eye: '#fffdf8', pupil: '#17132b'
+    duckDanger: '#ff7885', duckDangerFill: 'rgba(255, 120, 133, .2)',
+    // sprite art
+    splashRGB: '190, 230, 255',
+    shadow: 'rgba(4, 2, 14, .38)', ripple: 'rgba(200, 220, 255, .5)', rippleDeep: 'rgba(120, 140, 220, .22)',
+    padHi: '#8fd16a', padMid: '#58a24a', padLo: '#2f7440', padEdge: '#163a24', padVein: 'rgba(210, 250, 190, .42)', padSpot: 'rgba(10, 40, 20, .3)',
+    petalLo: '#f07aa4', petalHi: '#ffd3e3', petalTip: '#fff4f8', petalEdge: 'rgba(120, 30, 70, .6)', stamenHi: '#ffe770', stamenLo: '#f0a030',
+    rockHi: '#a9a7ae', rockMid: '#74747d', rockLo: '#45454f', rockEdge: '#26262f', moss: '#5f9250',
+    leafHi: '#8cc272', leafLo: '#3f7040', leafEdge: '#1d3c26',
+    cattailHi: '#c98a58', cattailLo: '#6a4226', spike: '#a67e52',
+    duckHi: '#ffe98c', duckMid: '#efc040', duckLo: '#c28a1d', duckEdge: '#4f3708',
+    wingHi: '#e3a830', wingLo: '#a8741a', beakHi: '#ffa95a', beakLo: '#e8672e', duckEye: '#1a1210',
+    tadHi: '#86dc98', tadMid: '#3fa264', tadLo: '#1f6a40', tadEdge: '#0c2a1b', tadBelly: '#cdf2b4',
+    eyeWhite: '#fffdf8', pupil: '#120f20', iris: '#f4c448'
   }
 };
 
@@ -773,7 +791,14 @@ function drawBoard() {
   const canvas = $('pondCanvas');
   const ctx = canvas.getContext('2d');
   const colors = POND_COLORS[document.documentElement.classList.contains('day') ? 'day' : 'night'];
+  // Draw at 2x or more so sprites stay sharp on every screen; all coordinates stay in CW x CH units.
+  const dpr = Math.min(3, Math.max(2, Math.ceil(window.devicePixelRatio || 1)));
+  if (canvas.width !== CW * dpr) { canvas.width = CW * dpr; canvas.height = CH * dpr; }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, CW, CH);
+  if (state !== 'won') winAnim = null;
+  // ms since the winning move; Infinity once the scene has finished or when a win is reloaded
+  const wt = state === 'won' ? (winAnim ? performance.now() - winAnim.t0 : Infinity) : -1;
 
   // Flat ground lets the pond's tile mask define its silhouette.
   ctx.fillStyle = colors.ground;
@@ -819,54 +844,46 @@ function drawBoard() {
   ctx.lineJoin = 'round';
   ctx.stroke();
 
-  // Rocks, ducks, pads, and cattails stay distinct from open water.
-  for (const obs of P.obstacles) {
+  // Rocks, ducks, pads, and cattails stay distinct from open water. Flat pads go first,
+  // then the taller sprites from the back of the pond to the front.
+  const padKinds = new Set(['pad']);
+  const drawOrder = [...P.obstacles].sort((p, q) =>
+    (padKinds.has(p.kind) ? 0 : 1) - (padKinds.has(q.kind) ? 0 : 1) || p.y - q.y || p.x - q.x);
+  for (const obs of drawOrder) {
     const [ox, oy] = toPx(obs.x, obs.y);
+    const seed = spriteSeed(obs.x, obs.y);
     if (obs.kind === 'rock') {
-      ctx.fillStyle = colors.rock;
-      ctx.strokeStyle = colors.rockStroke;
-      ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.arc(ox, oy, 8.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      drawRock(ctx, ox, oy, colors, seed);
     } else if (obs.kind === 'duck') {
-      drawDuck(ctx, ox, oy, colors);
+      drawDuck(ctx, ox, oy, colors, seed);
     } else if (obs.kind === 'cattail') {
-      drawCattail(ctx, ox, oy, obs.variant, colors);
+      drawCattail(ctx, ox, oy, obs.variant, colors, seed);
     } else {
-      drawLilypad(ctx, ox, oy, 10.5, colors.pad, colors.padStroke, false, colors.padFlower, colors.padVein, padOrientation(obs.x, obs.y));
+      drawLilypad(ctx, ox, oy, 13, colors, { orientation: padOrientation(obs.x, obs.y), bud: seed % 3 === 0, seed });
     }
   }
 
-  // Goal
+  // Goal. After a win the trail and tadpole sit under the pad, so the pad can cover the tadpole.
   const [gx, gy] = toPx(P.goal.x, P.goal.y);
-  ctx.save();
-  ctx.setLineDash([4, 3]);
-  ctx.strokeStyle = colors.goalRing;
-  ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.arc(gx, gy, 15, 0, Math.PI * 2); ctx.stroke();
-  ctx.restore();
-  drawLilypad(ctx, gx, gy, 12.2, colors.pad, colors.padStroke, true, colors.flower, colors.padVein, padOrientation(P.goal.x, P.goal.y));
-
-  // Move trace
-  if (hist.length > 1) {
-    ctx.strokeStyle = colors.trail;
-    ctx.lineWidth = 2.2;
-    ctx.beginPath();
-    const [sx, sy] = toPx(hist[0].x, hist[0].y);
-    ctx.moveTo(sx, sy);
-    for (let i = 1; i < hist.length; i++) {
-      const [hx, hy] = toPx(hist[i].x, hist[i].y);
-      ctx.lineTo(hx, hy);
-    }
-    ctx.stroke();
-    for (let i = 0; i < hist.length - 1; i++) {
-      const [hx, hy] = toPx(hist[i].x, hist[i].y);
-      ctx.fillStyle = colors.trail;
-      ctx.beginPath(); ctx.arc(hx, hy, 3, 0, Math.PI * 2); ctx.fill();
-    }
+  const cur = hist[hist.length - 1];
+  const won = state === 'won';
+  const goalSeed = spriteSeed(P.goal.x, P.goal.y);
+  if (won) {
+    drawTrail(ctx, colors);
+    const [cx, cy] = toPx(cur.x, cur.y);
+    drawGoalWin(ctx, colors, gx, gy, cx, cy, cur, wt, goalSeed, padOrientation(P.goal.x, P.goal.y));
+  } else {
+    ctx.save();
+    ctx.setLineDash([4, 3]);
+    ctx.strokeStyle = colors.goalRing;
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(gx, gy, 16, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+    drawLilypad(ctx, gx, gy, 14, colors, { orientation: padOrientation(P.goal.x, P.goal.y), flower: true, seed: goalSeed });
+    drawTrail(ctx, colors);
   }
 
   // Reachable moves and projected momentum
-  const cur = hist[hist.length - 1];
   if (state === 'playing') {
     const opts = getNextOptions();
     const center = opts.find(o => o.isNeutral);
@@ -918,38 +935,42 @@ function drawBoard() {
     }
   }
 
-  // Player
-  const [ax, ay] = toPx(cur.x, cur.y);
-  if (state === 'won') {
-    ctx.fillStyle = colors.frogWin;
-    ctx.strokeStyle = colors.frogStroke;
-    ctx.lineWidth = 1.8;
-    ctx.beginPath(); ctx.arc(ax, ay, 8.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = colors.eye;
-    ctx.beginPath(); ctx.arc(ax - 3.5, ay - 6.5, 2.8, 0, Math.PI * 2); ctx.arc(ax + 3.5, ay - 6.5, 2.8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  } else {
-    const ang = cur.vx === 0 && cur.vy === 0 ? 0 : Math.atan2(cur.vy, cur.vx);
-    ctx.save();
-    ctx.translate(ax, ay);
-    ctx.rotate(ang);
-    // Tail
-    ctx.strokeStyle = colors.tail;
-    ctx.lineWidth = 2.6;
-    ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(-6, 0); ctx.quadraticCurveTo(-11, -3, -15, 0); ctx.stroke();
-    // Body
-    ctx.fillStyle = colors.frog;
-    ctx.strokeStyle = colors.frogStroke;
-    ctx.lineWidth = 1.6;
-    ctx.beginPath(); ctx.ellipse(0, 0, 8, 6.2, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    // Eyes
-    ctx.fillStyle = colors.eye;
-    ctx.beginPath(); ctx.arc(4, -2.5, 2.2, 0, Math.PI * 2); ctx.arc(4, 2.5, 2.2, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = colors.pupil;
-    ctx.beginPath(); ctx.arc(4.6, -2.5, 1.1, 0, Math.PI * 2); ctx.arc(4.6, 2.5, 1.1, 0, Math.PI * 2); ctx.fill();
-    ctx.restore();
+  // Player (after a win the tadpole belongs to the win scene)
+  if (!won) {
+    const [ax, ay] = toPx(cur.x, cur.y);
+    drawTadpole(ctx, ax, ay, cur.vx === 0 && cur.vy === 0 ? 0 : Math.atan2(cur.vy, cur.vx), colors);
   }
+}
 
+function drawTrail(ctx, colors) {
+  if (hist.length < 2) return;
+  ctx.strokeStyle = colors.trail;
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  const [sx, sy] = toPx(hist[0].x, hist[0].y);
+  ctx.moveTo(sx, sy);
+  for (let i = 1; i < hist.length; i++) {
+    const [hx, hy] = toPx(hist[i].x, hist[i].y);
+    ctx.lineTo(hx, hy);
+  }
+  ctx.stroke();
+  for (let i = 0; i < hist.length - 1; i++) {
+    const [hx, hy] = toPx(hist[i].x, hist[i].y);
+    ctx.fillStyle = colors.trail;
+    ctx.beginPath(); ctx.arc(hx, hy, 3, 0, Math.PI * 2); ctx.fill();
+  }
+}
+
+function startWinAnim() {
+  cancelAnimationFrame(winRaf);
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { winAnim = null; drawBoard(); return; }
+  winAnim = { t0: performance.now() };
+  const tick = () => {
+    drawBoard();
+    if (winAnim && state === 'won' && performance.now() - winAnim.t0 < WIN.end) winRaf = requestAnimationFrame(tick);
+    else { winAnim = null; drawBoard(); }
+  };
+  winRaf = requestAnimationFrame(tick);
 }
 
 function drawCurrentArrow(ctx, x, y, dx, dy, color) {
@@ -970,82 +991,695 @@ function drawCurrentArrow(ctx, x, y, dx, dy, color) {
   ctx.restore();
 }
 
+// ---- Sprite art -----------------------------------------------------------
+// Every sprite is drawn in cell-local pixels (one cell is CELL = 32 wide), lit from the
+// upper left, with a soft contact shadow and a ripple so it sits on the water.
+const TAU = Math.PI * 2;
 const padOrientation = (x, y) => ((x * 13 + y * 7) % 8) * Math.PI / 4;
+const spriteSeed = (x, y) => (x + 1) * 7919 + (y + 1) * 104729;
 
-function drawLilypad(ctx, x, y, r, fill, stroke, hasFlower, flowerColor, veinColor, orientation = 0) {
+function spriteRipple(ctx, colors, cx, cy, rx, ry, grow = 1) {
+  ctx.save();
+  ctx.lineWidth = 1.1;
+  ctx.strokeStyle = colors.ripple;
+  ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, TAU); ctx.stroke();
+  ctx.strokeStyle = colors.rippleDeep;
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.ellipse(cx, cy + 0.6, rx * (1 + 0.22 * grow), ry * (1 + 0.28 * grow), 0, 0, TAU); ctx.stroke();
+  ctx.restore();
+}
+
+function drawLilypad(ctx, x, y, r, colors, opt = {}) {
+  const { orientation = 0, flower = false, bud = false, seed = 1 } = opt;
+  const rnd = PZ.rng(seed);
+  const notch = 0.17 * Math.PI;
+  const N = 44, wob = rnd() * TAU;
   ctx.save();
   ctx.translate(x, y);
+
+  spriteRipple(ctx, colors, 0, 1, r * 1.2, r * 1.1);
+
   ctx.rotate(orientation);
-  ctx.fillStyle = fill;
-  ctx.strokeStyle = stroke;
-  ctx.lineWidth = 1.6;
-  ctx.beginPath();
-  ctx.moveTo(0, 0);
-  ctx.arc(0, 0, r, 0.22 * Math.PI, 1.88 * Math.PI);
-  ctx.closePath();
+  const outline = () => {
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    for (let i = 0; i <= N; i++) {
+      const a = notch + (TAU - 2 * notch) * i / N;
+      const k = 1 + 0.03 * Math.sin(a * 5 + wob) + 0.015 * Math.sin(a * 11 + wob * 2);
+      ctx.lineTo(Math.cos(a) * r * k, Math.sin(a) * r * k);
+    }
+    ctx.closePath();
+  };
+
+  // soft shadow on the water, offset down and right in screen space
+  ctx.save();
+  ctx.translate(1.3 * Math.cos(-orientation) - 2.3 * Math.sin(-orientation), 1.3 * Math.sin(-orientation) + 2.3 * Math.cos(-orientation));
+  outline();
+  ctx.fillStyle = colors.shadow;
   ctx.fill();
-  ctx.stroke();
-  ctx.strokeStyle = veinColor;
-  ctx.lineWidth = 0.8;
-  ctx.beginPath();
-  ctx.moveTo(0, 0);
-  ctx.lineTo(r * 0.54, -r * 0.32);
-  ctx.moveTo(0, 0);
-  ctx.lineTo(-r * 0.53, -r * 0.13);
-  ctx.moveTo(0, 0);
-  ctx.lineTo(-r * 0.3, r * 0.47);
-  ctx.stroke();
-  ctx.fillStyle = flowerColor;
-  ctx.beginPath();
-  ctx.arc(hasFlower ? 0 : -2.5, hasFlower ? 0 : -1.5, hasFlower ? 3.5 : 2.2, 0, Math.PI * 2);
+  ctx.restore();
+
+  // light comes from the upper left, whatever the pad's rotation
+  const hx = -r * 0.32, hy = -r * 0.38;
+  const lx = hx * Math.cos(-orientation) - hy * Math.sin(-orientation);
+  const ly = hx * Math.sin(-orientation) + hy * Math.cos(-orientation);
+  const g = ctx.createRadialGradient(lx, ly, r * 0.08, 0, 0, r * 1.12);
+  g.addColorStop(0, colors.padHi);
+  g.addColorStop(0.55, colors.padMid);
+  g.addColorStop(1, colors.padLo);
+  outline();
+  ctx.fillStyle = g;
   ctx.fill();
+
+  ctx.save();
+  outline();
+  ctx.clip();
+  // veins fanning out from the notch
+  ctx.strokeStyle = colors.padVein;
+  ctx.lineWidth = 0.75;
+  ctx.lineCap = 'round';
+  const veins = 9;
+  for (let i = 0; i < veins; i++) {
+    const a = notch + (TAU - 2 * notch) * (i + 0.5) / veins;
+    const bend = (rnd() - 0.5) * 0.18;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(a) * r * 0.1, Math.sin(a) * r * 0.1);
+    ctx.quadraticCurveTo(Math.cos(a + bend) * r * 0.5, Math.sin(a + bend) * r * 0.5, Math.cos(a) * r * 0.93, Math.sin(a) * r * 0.93);
+    ctx.stroke();
+  }
+  // mottling
+  ctx.fillStyle = colors.padSpot;
+  for (let i = 0; i < 4; i++) {
+    const a = rnd() * TAU, d = r * (0.3 + rnd() * 0.5);
+    ctx.beginPath(); ctx.ellipse(Math.cos(a) * d, Math.sin(a) * d, 0.9 + rnd() * 1.4, 0.7 + rnd(), rnd() * TAU, 0, TAU); ctx.fill();
+  }
+  // darker lower rim gives the pad a lip
+  ctx.strokeStyle = 'rgba(0, 30, 10, .22)';
+  ctx.lineWidth = r * 0.16;
+  outline();
+  ctx.stroke();
+  ctx.restore();
+
+  outline();
+  ctx.strokeStyle = colors.padEdge;
+  ctx.lineWidth = 1.25;
+  ctx.lineJoin = 'round';
+  ctx.stroke();
+  ctx.restore();
+
+  // un-rotated details: water bead and flower
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.fillStyle = 'rgba(255, 255, 255, .55)';
+  ctx.beginPath(); ctx.ellipse(-r * 0.42, -r * 0.34, r * 0.16, r * 0.1, -0.6, 0, TAU); ctx.fill();
+  if (flower) drawWaterLily(ctx, 0, -0.5, r * 0.78, colors);
+  else if (bud) drawLilyBud(ctx, -r * 0.18, -r * 0.1, r * 0.5, colors);
   ctx.restore();
 }
 
-function drawDuck(ctx, x, y, colors) {
-  ctx.fillStyle = colors.duck;
-  ctx.strokeStyle = colors.duckStroke;
-  ctx.lineWidth = 1.2;
-  ctx.beginPath();
-  ctx.ellipse(x - 1, y + 2, 8, 5.5, 0, 0, Math.PI * 2);
-  ctx.fill(); ctx.stroke();
-  ctx.beginPath();
-  ctx.arc(x + 5, y - 3, 4, 0, Math.PI * 2);
-  ctx.fill(); ctx.stroke();
-  ctx.fillStyle = colors.duckBeak;
-  ctx.beginPath();
-  ctx.moveTo(x + 8, y - 4);
-  ctx.lineTo(x + 12, y - 2.5);
-  ctx.lineTo(x + 8, y - 1);
-  ctx.closePath();
-  ctx.fill();
-  ctx.fillStyle = colors.duckEye;
-  ctx.beginPath(); ctx.arc(x + 6, y - 4.1, 0.9, 0, Math.PI * 2); ctx.fill();
-}
-
-function drawCattail(ctx, x, y, variant, colors) {
-  const stems = [
-    [{ offset: -3.5, height: 11, lean: -0.25 }, { offset: 3, height: 13, lean: 0.2 }],
-    [{ offset: -3, height: 13, lean: -0.2 }, { offset: 3.5, height: 10, lean: 0.3 }],
-    [{ offset: -2.5, height: 10, lean: -0.15 }, { offset: 3, height: 14, lean: 0.25 }],
-    [{ offset: -3.5, height: 12, lean: -0.3 }, { offset: 2.5, height: 11, lean: 0.15 }]
-  ][variant % 4];
+function drawWaterLily(ctx, x, y, size, colors) {
   ctx.save();
-  ctx.strokeStyle = colors.cattailStem;
-  ctx.lineWidth = 1.4;
-  ctx.lineCap = 'round';
-  for (const stem of stems) {
-    const baseX = x + stem.offset, tipX = baseX + stem.lean, tipY = y - stem.height;
-    ctx.beginPath();
-    ctx.moveTo(baseX, y + 8);
-    ctx.quadraticCurveTo(baseX + stem.lean * 0.35, y + 1, tipX, tipY);
-    ctx.stroke();
-    ctx.fillStyle = colors.cattailHead;
-    ctx.beginPath();
-    ctx.ellipse(tipX, tipY + 2.2, 2, 3.5, stem.lean * 0.12, 0, Math.PI * 2);
-    ctx.fill();
+  ctx.translate(x, y);
+  ctx.fillStyle = 'rgba(30, 60, 30, .3)';
+  ctx.beginPath(); ctx.ellipse(0.8, 1.4, size * 0.85, size * 0.75, 0, 0, TAU); ctx.fill();
+  const ring = (count, len, wid, rot) => {
+    for (let i = 0; i < count; i++) {
+      ctx.save();
+      ctx.rotate(rot + TAU * i / count);
+      const pg = ctx.createLinearGradient(0, 0, 0, -len);
+      pg.addColorStop(0, colors.petalLo);
+      pg.addColorStop(0.6, colors.petalHi);
+      pg.addColorStop(1, colors.petalTip);
+      ctx.beginPath();
+      ctx.moveTo(0, -len * 0.08);
+      ctx.bezierCurveTo(wid, -len * 0.3, wid * 0.8, -len * 0.82, 0, -len);
+      ctx.bezierCurveTo(-wid * 0.8, -len * 0.82, -wid, -len * 0.3, 0, -len * 0.08);
+      ctx.fillStyle = pg;
+      ctx.fill();
+      ctx.strokeStyle = colors.petalEdge;
+      ctx.lineWidth = 0.6;
+      ctx.stroke();
+      ctx.restore();
+    }
+  };
+  ring(9, size, size * 0.3, 0);
+  ring(7, size * 0.72, size * 0.27, TAU / 18);
+  ring(5, size * 0.46, size * 0.22, TAU / 10);
+  const cg = ctx.createRadialGradient(-0.5, -0.6, 0.2, 0, 0, size * 0.28);
+  cg.addColorStop(0, colors.stamenHi);
+  cg.addColorStop(1, colors.stamenLo);
+  ctx.fillStyle = cg;
+  ctx.beginPath(); ctx.arc(0, 0, size * 0.26, 0, TAU); ctx.fill();
+  ctx.fillStyle = 'rgba(120, 60, 10, .55)';
+  for (let i = 0; i < 6; i++) {
+    const a = TAU * i / 6 + 0.4;
+    ctx.beginPath(); ctx.arc(Math.cos(a) * size * 0.14, Math.sin(a) * size * 0.14, 0.55, 0, TAU); ctx.fill();
   }
   ctx.restore();
+}
+
+function drawLilyBud(ctx, x, y, size, colors) {
+  ctx.save();
+  ctx.translate(x, y);
+  for (const rot of [-0.5, 0.5, 0]) {
+    ctx.save();
+    ctx.rotate(rot);
+    const pg = ctx.createLinearGradient(0, 0, 0, -size);
+    pg.addColorStop(0, colors.petalLo);
+    pg.addColorStop(1, colors.petalHi);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.bezierCurveTo(size * 0.42, -size * 0.3, size * 0.3, -size * 0.8, 0, -size);
+    ctx.bezierCurveTo(-size * 0.3, -size * 0.8, -size * 0.42, -size * 0.3, 0, 0);
+    ctx.fillStyle = pg;
+    ctx.fill();
+    ctx.strokeStyle = colors.petalEdge;
+    ctx.lineWidth = 0.6;
+    ctx.stroke();
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+function drawRock(ctx, x, y, colors, seed) {
+  const rnd = PZ.rng(seed);
+  const n = 8, R = 13;
+  const pts = [];
+  const rot = rnd() * TAU;
+  for (let i = 0; i < n; i++) {
+    const a = rot + TAU * i / n + (rnd() - 0.5) * 0.35;
+    const rr = R * (0.8 + rnd() * 0.3);
+    pts.push([Math.cos(a) * rr * 1.06, Math.sin(a) * rr * 0.9]);
+  }
+  const mid = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+  const outline = () => {
+    ctx.beginPath();
+    const m0 = mid(pts[n - 1], pts[0]);
+    ctx.moveTo(m0[0], m0[1]);
+    for (let i = 0; i < n; i++) {
+      const m = mid(pts[i], pts[(i + 1) % n]);
+      ctx.quadraticCurveTo(pts[i][0], pts[i][1], m[0], m[1]);
+    }
+    ctx.closePath();
+  };
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.fillStyle = colors.shadow;
+  ctx.beginPath(); ctx.ellipse(1.6, 3.4, R * 0.98, R * 0.72, 0, 0, TAU); ctx.fill();
+  spriteRipple(ctx, colors, 0, 3.4, R * 1.16, R * 0.78);
+
+  const g = ctx.createRadialGradient(-R * 0.4, -R * 0.45, R * 0.1, 0, 0, R * 1.2);
+  g.addColorStop(0, colors.rockHi);
+  g.addColorStop(0.55, colors.rockMid);
+  g.addColorStop(1, colors.rockLo);
+  outline();
+  ctx.fillStyle = g;
+  ctx.fill();
+
+  ctx.save();
+  outline();
+  ctx.clip();
+  // lit top facet
+  ctx.fillStyle = 'rgba(255, 255, 255, .2)';
+  ctx.beginPath();
+  ctx.moveTo(-R, -R * 0.1); ctx.lineTo(-R * 0.35, -R * 0.95); ctx.lineTo(R * 0.55, -R * 0.7); ctx.lineTo(-R * 0.05, -R * 0.15);
+  ctx.closePath(); ctx.fill();
+  // shaded underside
+  ctx.fillStyle = 'rgba(10, 8, 20, .28)';
+  ctx.beginPath(); ctx.ellipse(R * 0.35, R * 0.75, R * 1.05, R * 0.5, -0.25, 0, TAU); ctx.fill();
+  // cracks
+  ctx.strokeStyle = 'rgba(20, 16, 24, .4)';
+  ctx.lineWidth = 0.8;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-R * 0.05, -R * 0.15); ctx.lineTo(R * 0.12, R * 0.2); ctx.lineTo(R * 0.04, R * 0.48);
+  ctx.moveTo(R * 0.12, R * 0.2); ctx.lineTo(R * 0.4, R * 0.28);
+  ctx.stroke();
+  // a little moss where it meets the water
+  ctx.fillStyle = colors.moss;
+  ctx.globalAlpha = 0.85;
+  ctx.beginPath(); ctx.ellipse(-R * 0.45, R * 0.58, R * 0.42, R * 0.22, 0.2, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(-R * 0.1, R * 0.74, R * 0.25, R * 0.14, 0, 0, TAU); ctx.fill();
+  ctx.globalAlpha = 1;
+  ctx.restore();
+
+  outline();
+  ctx.strokeStyle = colors.rockEdge;
+  ctx.lineWidth = 1.3;
+  ctx.lineJoin = 'round';
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawCattail(ctx, x, y, variant, colors, seed) {
+  const rnd = PZ.rng(seed + variant * 31);
+  const baseY = 12;
+  ctx.save();
+  ctx.translate(x, y);
+
+  ctx.fillStyle = colors.shadow;
+  ctx.beginPath(); ctx.ellipse(0.8, baseY, 10, 3, 0, 0, TAU); ctx.fill();
+  spriteRipple(ctx, colors, 0, baseY - 0.3, 11, 3.2, 1.2);
+
+  // long blade leaves behind the stems
+  const blades = [
+    [-1, -15, 17, 2.6], [1, 16, 18, 2.6], [-1, -6, 22, 2.8], [1, 7, 21, 2.8], [-1, -22, 14, 2.3]
+  ];
+  for (const [side, bx, len, w] of blades) {
+    const lean = side * (3 + rnd() * 3);
+    const tx = bx * 0.45 + lean, ty = baseY - len;
+    const bg = ctx.createLinearGradient(bx * 0.3, baseY, tx, ty);
+    bg.addColorStop(0, colors.leafLo);
+    bg.addColorStop(1, colors.leafHi);
+    ctx.beginPath();
+    ctx.moveTo(bx * 0.28 - w / 2, baseY);
+    ctx.quadraticCurveTo(bx * 0.55 - w * 0.2, baseY - len * 0.55, tx, ty);
+    ctx.quadraticCurveTo(bx * 0.55 + w * 0.9, baseY - len * 0.5, bx * 0.28 + w / 2, baseY);
+    ctx.closePath();
+    ctx.fillStyle = bg;
+    ctx.fill();
+    ctx.strokeStyle = colors.leafEdge;
+    ctx.lineWidth = 0.7;
+    ctx.stroke();
+  }
+
+  // tall, thin stalks, each topped by a slender brown spike on a bare neck
+  const stems = [
+    [-4.6, 25 + (variant % 3) * 1.5, -0.08],
+    [0.4, 29 - (variant % 2) * 3, 0.03],
+    [4.8, 22 + ((variant + 1) % 3) * 2, 0.09]
+  ];
+  stems.sort((a, b) => a[1] - b[1]);
+  for (const [sx, h, lean] of stems) {
+    const top = baseY - h;
+    const tipX = sx + lean * h * 0.5;
+    const headLen = 8.5, headW = 1.55;
+    const headBot = top + headLen + 1.5;           // bottom of the brown head
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = colors.leafEdge;
+    ctx.lineWidth = 1.7;
+    ctx.beginPath();
+    ctx.moveTo(sx, baseY);
+    ctx.quadraticCurveTo(sx + lean * h * 0.2, baseY - h * 0.5, tipX, headBot);
+    ctx.stroke();
+    ctx.strokeStyle = colors.leafLo;
+    ctx.lineWidth = 0.9;
+    ctx.stroke();
+
+    // cylindrical head: straight sides, rounded ends
+    const hg = ctx.createLinearGradient(tipX - headW, 0, tipX + headW, 0);
+    hg.addColorStop(0, colors.cattailHi);
+    hg.addColorStop(1, colors.cattailLo);
+    ctx.beginPath();
+    ctx.moveTo(tipX - headW, headBot - 1);
+    ctx.lineTo(tipX - headW, top + 2);
+    ctx.quadraticCurveTo(tipX - headW, top, tipX, top);
+    ctx.quadraticCurveTo(tipX + headW, top, tipX + headW, top + 2);
+    ctx.lineTo(tipX + headW, headBot - 1);
+    ctx.quadraticCurveTo(tipX + headW, headBot + 0.6, tipX, headBot + 0.6);
+    ctx.quadraticCurveTo(tipX - headW, headBot + 0.6, tipX - headW, headBot - 1);
+    ctx.closePath();
+    ctx.fillStyle = hg;
+    ctx.fill();
+    ctx.strokeStyle = colors.cattailLo;
+    ctx.lineWidth = 0.7;
+    ctx.stroke();
+    // velvety texture flecks
+    ctx.fillStyle = 'rgba(255, 220, 170, .4)';
+    for (let k = 0; k < 6; k++) {
+      ctx.fillRect(tipX - 0.75 + (k % 2) * 0.7, top + 1.6 + k * 1.3, 0.55, 0.45);
+    }
+    // thin spike above the head
+    ctx.strokeStyle = colors.spike;
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.moveTo(tipX, top + 0.2);
+    ctx.lineTo(tipX + lean * 6, top - 5.5);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+let duckLayer = null;
+function drawDuck(mainCtx, x, y, colors, seed) {
+  const flip = (seed >> 3) & 1 ? -1 : 1;
+  const dpr = mainCtx.getTransform().a;
+  mainCtx.save();
+  mainCtx.translate(x, y + 1);
+  mainCtx.scale(flip, 1);
+
+  // water contact
+  mainCtx.fillStyle = colors.shadow;
+  mainCtx.beginPath(); mainCtx.ellipse(0.5, 7.8, 14.5, 3.8, 0, 0, TAU); mainCtx.fill();
+
+  // The duck is painted on its own layer so its submerged underside can fade into the water.
+  const LW = 44, LH = 40, LX = 22, LY = 26;
+  if (!duckLayer) duckLayer = document.createElement('canvas');
+  if (duckLayer.width !== LW * dpr) { duckLayer.width = LW * dpr; duckLayer.height = LH * dpr; }
+  const ctx = duckLayer.getContext('2d');
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, duckLayer.width, duckLayer.height);
+  ctx.setTransform(dpr, 0, 0, dpr, LX * dpr, LY * dpr);
+  ctx.save();
+
+  const body = () => {
+    ctx.beginPath();
+    ctx.moveTo(-14, -7);
+    ctx.bezierCurveTo(-13.5, 1, -9, 8.4, -0.5, 8.4);
+    ctx.bezierCurveTo(8, 8.4, 12.2, 4.8, 11.6, -1);
+    ctx.bezierCurveTo(11.3, -3.8, 8.8, -5.4, 5.5, -5.4);
+    ctx.bezierCurveTo(-0.5, -5.2, -7.5, -4.4, -14, -7);
+    ctx.closePath();
+  };
+  const bg = ctx.createLinearGradient(0, -6, 0, 9);
+  bg.addColorStop(0, colors.duckHi);
+  bg.addColorStop(0.45, colors.duckMid);
+  bg.addColorStop(1, colors.duckLo);
+  body();
+  ctx.fillStyle = bg;
+  ctx.fill();
+
+  body();
+  ctx.strokeStyle = colors.duckEdge;
+  ctx.lineWidth = 1.2;
+  ctx.lineJoin = 'round';
+  ctx.stroke();
+
+  // wing
+  const wg = ctx.createLinearGradient(0, -3, 0, 6);
+  wg.addColorStop(0, colors.wingHi);
+  wg.addColorStop(1, colors.wingLo);
+  ctx.beginPath();
+  ctx.moveTo(-9.5, -0.5);
+  ctx.bezierCurveTo(-6, -4.6, 3, -4.2, 6.2, 0.4);
+  ctx.bezierCurveTo(3.5, 5.6, -5, 6.4, -9.5, -0.5);
+  ctx.closePath();
+  ctx.fillStyle = wg;
+  ctx.fill();
+  ctx.strokeStyle = colors.duckEdge;
+  ctx.lineWidth = 0.9;
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(80, 50, 5, .35)';
+  ctx.lineWidth = 0.7;
+  ctx.beginPath();
+  ctx.moveTo(-5, 0.6); ctx.quadraticCurveTo(0, 2.6, 3.2, 0.9);
+  ctx.moveTo(-6.5, 2.4); ctx.quadraticCurveTo(-1, 4.3, 2, 3);
+  ctx.stroke();
+
+  // head
+  const hg = ctx.createRadialGradient(4.4, -12.6, 0.6, 6.4, -9.4, 6.6);
+  hg.addColorStop(0, colors.duckHi);
+  hg.addColorStop(0.6, colors.duckMid);
+  hg.addColorStop(1, colors.duckLo);
+  ctx.beginPath(); ctx.arc(6.2, -9.4, 5.6, 0, TAU);
+  ctx.fillStyle = hg;
+  ctx.fill();
+  ctx.strokeStyle = colors.duckEdge;
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+
+  // bill
+  const kg = ctx.createLinearGradient(0, -12, 0, -6);
+  kg.addColorStop(0, colors.beakHi);
+  kg.addColorStop(1, colors.beakLo);
+  ctx.beginPath();
+  ctx.moveTo(10.6, -11.2);
+  ctx.bezierCurveTo(13.6, -12.2, 16.8, -10.6, 17, -9);
+  ctx.bezierCurveTo(17.2, -7.4, 14, -6.8, 10.8, -7.4);
+  ctx.closePath();
+  ctx.fillStyle = kg;
+  ctx.fill();
+  ctx.strokeStyle = colors.duckEdge;
+  ctx.lineWidth = 0.9;
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(90, 30, 5, .55)';
+  ctx.lineWidth = 0.7;
+  ctx.beginPath(); ctx.moveTo(11, -9.2); ctx.quadraticCurveTo(14, -8.8, 16.8, -9.1); ctx.stroke();
+
+  // eye with a stern brow
+  ctx.fillStyle = colors.duckEye;
+  ctx.beginPath(); ctx.arc(8, -10.6, 1.35, 0, TAU); ctx.fill();
+  ctx.fillStyle = 'rgba(255, 255, 255, .85)';
+  ctx.beginPath(); ctx.arc(8.4, -11, 0.45, 0, TAU); ctx.fill();
+  ctx.strokeStyle = colors.duckEye;
+  ctx.lineWidth = 1;
+  ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(5.7, -13.3); ctx.lineTo(9.6, -12.2); ctx.stroke();
+
+  ctx.restore();
+
+  mainCtx.drawImage(duckLayer, -LX, -LY, LW, LH);
+
+  // ripples in front of the waterline
+  mainCtx.strokeStyle = colors.ripple;
+  mainCtx.lineWidth = 1.2;
+  mainCtx.beginPath(); mainCtx.ellipse(-0.5, 7.4, 13.4, 3, 0, 0.12, Math.PI - 0.12); mainCtx.stroke();
+  mainCtx.strokeStyle = colors.rippleDeep;
+  mainCtx.lineWidth = 1;
+  mainCtx.beginPath(); mainCtx.ellipse(-0.5, 8.4, 17, 4.4, 0, 0, TAU); mainCtx.stroke();
+  mainCtx.restore();
+}
+
+// The tadpole faces +x; the caller rotates it to the velocity heading.
+function drawTadpole(ctx, x, y, angle, colors) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  ctx.fillStyle = colors.shadow;
+  ctx.beginPath(); ctx.ellipse(1, 2, 10, 7.6, 0, 0, TAU); ctx.fill();
+
+  // tail: a tapered, wavy ribbon
+  const steps = 14, x0 = -6.5, len = 16;
+  const mid = t => [x0 - t * len, Math.sin(t * Math.PI * 1.35 + 0.4) * (1.2 + t * 2.4)];
+  const half = t => 3.4 * Math.pow(1 - t, 0.85) + 0.25;
+  ctx.beginPath();
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps, [mx, my] = mid(t);
+    i ? ctx.lineTo(mx, my - half(t)) : ctx.moveTo(mx, my - half(t));
+  }
+  for (let i = steps; i >= 0; i--) {
+    const t = i / steps, [mx, my] = mid(t);
+    ctx.lineTo(mx, my + half(t));
+  }
+  ctx.closePath();
+  const tg = ctx.createLinearGradient(x0, 0, x0 - len, 0);
+  tg.addColorStop(0, colors.tadMid);
+  tg.addColorStop(1, colors.tadHi);
+  ctx.fillStyle = tg;
+  ctx.fill();
+  ctx.strokeStyle = colors.tadEdge;
+  ctx.lineWidth = 1.2;
+  ctx.lineJoin = 'round';
+  ctx.stroke();
+
+  // body
+  const bg = ctx.createRadialGradient(2.5, -3.2, 0.8, 0, 0, 10.5);
+  bg.addColorStop(0, colors.tadHi);
+  bg.addColorStop(0.55, colors.tadMid);
+  bg.addColorStop(1, colors.tadLo);
+  ctx.beginPath(); ctx.ellipse(0, 0, 9.6, 7.6, 0, 0, TAU);
+  ctx.fillStyle = bg;
+  ctx.fill();
+  ctx.save();
+  ctx.clip();
+  ctx.fillStyle = 'rgba(8, 40, 24, .28)';
+  for (const [sx, sy, rx, ry, rot] of [[-3, -2.6, 1.9, 1.2, 0.4], [-1, 2.8, 2.1, 1.3, -0.3], [-5.4, 0.4, 1.4, 1, 0], [1.4, -0.3, 1.3, 0.9, 0.8]]) {
+    ctx.beginPath(); ctx.ellipse(sx, sy, rx, ry, rot, 0, TAU); ctx.fill();
+  }
+  ctx.restore();
+  ctx.beginPath(); ctx.ellipse(0, 0, 9.6, 7.6, 0, 0, TAU);
+  ctx.strokeStyle = colors.tadEdge;
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  // glossy highlight
+  ctx.fillStyle = 'rgba(255, 255, 255, .32)';
+  ctx.beginPath(); ctx.ellipse(1.8, -4, 4.4, 1.6, -0.15, 0, TAU); ctx.fill();
+
+  // bulging eyes
+  for (const s of [-1, 1]) {
+    const ex = 5, ey = s * 4.7;
+    ctx.beginPath(); ctx.arc(ex, ey, 2.9, 0, TAU);
+    ctx.fillStyle = colors.eyeWhite;
+    ctx.fill();
+    ctx.strokeStyle = colors.tadEdge;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.fillStyle = colors.pupil;
+    ctx.beginPath(); ctx.arc(ex + 0.9, ey, 1.65, 0, TAU); ctx.fill();
+    ctx.fillStyle = 'rgba(255, 255, 255, .95)';
+    ctx.beginPath(); ctx.arc(ex + 1.4, ey - 0.7, 0.55, 0, TAU); ctx.fill();
+  }
+  ctx.restore();
+}
+
+// What the tadpole turns into once it reaches the goal lilypad: a squatting frog seen from above.
+// It faces +x before `angle` is applied.
+function drawFrog(ctx, x, y, colors, angle, withShadow = true) {
+  ctx.save();
+  ctx.translate(x, y + 0.5);
+  ctx.rotate(angle);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  if (withShadow) {
+    ctx.fillStyle = colors.shadow;
+    ctx.beginPath(); ctx.ellipse(1, 2, 12, 10.5, 0, 0, TAU); ctx.fill();
+  }
+
+  const bg = ctx.createRadialGradient(3, -3, 1, 0, 0, 13);
+  bg.addColorStop(0, colors.tadHi);
+  bg.addColorStop(0.55, colors.tadMid);
+  bg.addColorStop(1, colors.tadLo);
+  const stroke = (w = 1.3) => { ctx.strokeStyle = colors.tadEdge; ctx.lineWidth = w; ctx.stroke(); };
+  const limb = (pts, w) => {
+    ctx.strokeStyle = colors.tadEdge; ctx.lineWidth = w + 1.8;
+    ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (const p of pts.slice(1)) ctx.lineTo(p[0], p[1]); ctx.stroke();
+    ctx.strokeStyle = colors.tadMid; ctx.lineWidth = w; ctx.stroke();
+  };
+
+  for (const s of [-1, 1]) {
+    // hind leg folded in a Z: thigh forward, shin back, long foot forward and out
+    limb([[-5.5, s * 4.5], [-1, s * 10.2], [-9.5, s * 11.4]], 4.4);
+    limb([[-9.5, s * 11.4], [-4.5, s * 14.6]], 2);
+    limb([[-9.5, s * 11.4], [-7.2, s * 15.2]], 2);
+    limb([[-9.5, s * 11.4], [-10.8, s * 15]], 2);
+    // short front leg with a splayed hand
+    limb([[4, s * 4.6], [6.2, s * 8.6]], 2.6);
+    limb([[6.2, s * 8.6], [9, s * 10]], 1.4);
+    limb([[6.2, s * 8.6], [8.6, s * 7.6]], 1.4);
+    limb([[6.2, s * 8.6], [6.4, s * 11.4]], 1.4);
+  }
+
+  // pear-shaped body, then a broad head
+  ctx.beginPath(); ctx.ellipse(-1.5, 0, 9.4, 7.6, 0, 0, TAU);
+  ctx.fillStyle = bg; ctx.fill(); stroke(1.4);
+  ctx.beginPath(); ctx.ellipse(5.4, 0, 6.2, 6.4, 0, 0, TAU);
+  ctx.fillStyle = bg; ctx.fill(); stroke(1.4);
+  ctx.beginPath(); ctx.ellipse(-1.5, 0, 8.7, 6.9, 0, 0, TAU);   // hide the seam
+  ctx.fillStyle = bg; ctx.fill();
+
+  // pale back stripe and blotches
+  ctx.fillStyle = 'rgba(190, 240, 160, .35)';
+  ctx.beginPath(); ctx.ellipse(-1, 0, 6, 1.5, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = 'rgba(8, 40, 24, .3)';
+  for (const [sx, sy, rx, ry] of [[-4.5, -3.6, 1.8, 1.2], [-3.5, 3.8, 1.9, 1.2], [0.8, -3.9, 1.3, 0.9], [1.4, 3.7, 1.3, 0.9], [-7.4, 0.2, 1.3, 1]]) {
+    ctx.beginPath(); ctx.ellipse(sx, sy, rx, ry, 0.3, 0, TAU); ctx.fill();
+  }
+  ctx.fillStyle = 'rgba(255, 255, 255, .26)';
+  ctx.beginPath(); ctx.ellipse(1.5, -4.6, 4.4, 1.4, -0.1, 0, TAU); ctx.fill();
+  ctx.strokeStyle = colors.tadEdge; ctx.lineWidth = 0.9;
+  ctx.beginPath(); ctx.moveTo(9.4, -3.8); ctx.quadraticCurveTo(11.2, 0, 9.4, 3.8); ctx.stroke();
+
+  // bulging eyes on top of the head
+  for (const s of [-1, 1]) {
+    const ex = 6.6, ey = s * 4.1;
+    ctx.beginPath(); ctx.arc(ex, ey, 3, 0, TAU);
+    ctx.fillStyle = colors.tadHi; ctx.fill(); stroke(1.1);
+    ctx.beginPath(); ctx.arc(ex + 0.3, ey, 2.1, 0, TAU);
+    ctx.fillStyle = colors.iris; ctx.fill();
+    ctx.fillStyle = colors.pupil;
+    ctx.beginPath(); ctx.ellipse(ex + 0.5, ey, 1.6, 0.7, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = 'rgba(255, 255, 255, .9)';
+    ctx.beginPath(); ctx.arc(ex - 0.6, ey - 0.8, 0.5, 0, TAU); ctx.fill();
+  }
+  ctx.restore();
+}
+
+// ---- Win scene --------------------------------------------------------------
+// Timeline in ms from the winning move: the tadpole glides to the goal pad and tucks
+// underneath it (pad dips), a beat passes, then a splash throws up droplets and rings
+// and a frog leaps out of the water and lands on the pad. Draws at its end state when
+// wt is Infinity (reloaded win) or reduced motion is on.
+const WIN = { glide: 450, tuckEnd: 1100, splash: 1300, landing: 1800, end: 2200 };
+const clamp01 = v => Math.max(0, Math.min(1, v));
+const easeOut = v => 1 - Math.pow(1 - clamp01(v), 3);
+const bump = (t, a, b) => Math.sin(Math.PI * clamp01((t - a) / (b - a)));
+
+// Draws the goal ring, the tadpole tucking under the pad, the pad, then splash and frog.
+function drawGoalWin(ctx, colors, gx, gy, cx, cy, cur, wt, seed, padAngle) {
+  const heading = cur.vx === 0 && cur.vy === 0 ? -Math.PI / 2 : Math.atan2(cur.vy, cur.vx);
+  const rgb = colors.splashRGB;
+
+  ctx.save();
+  ctx.setLineDash([4, 3]);
+  ctx.strokeStyle = colors.goalRing;
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(gx, gy, 16, 0, TAU); ctx.stroke();
+  ctx.restore();
+
+  // The tadpole is drawn under the pad (so the pad covers it) and, while it first arrives,
+  // also on top, fading out as it slips under.
+  const tadAt = (alpha) => {
+    const e = easeOut(wt / WIN.glide);
+    const sc = 1 - 0.18 * clamp01((wt - WIN.glide * 0.5) / 500);
+    const tx = cx + (gx - cx) * e, ty = cy + (gy - cy) * e;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.translate(tx, ty); ctx.scale(sc, sc); ctx.translate(-tx, -ty);
+    const toGoal = Math.atan2(gy - cy, gx - cx);
+    drawTadpole(ctx, tx, ty, (gx === cx && gy === cy) ? (cur.vx === 0 && cur.vy === 0 ? 0 : Math.atan2(cur.vy, cur.vx)) : toGoal, colors);
+    ctx.restore();
+  };
+  const tadAlpha = 1 - clamp01((wt - WIN.glide * 0.55) / (WIN.tuckEnd - WIN.glide * 0.55));
+  const tadOver = wt < 450 ? 1 - clamp01((wt - 200) / 250) : 0;
+  if (wt < WIN.tuckEnd) tadAt(tadAlpha);
+
+  // pad, pressed down while the tadpole slips under and again when the frog lands
+  const dip = 0.07 * bump(wt, 350, 900) + 0.08 * bump(wt, WIN.landing - 40, WIN.landing + 300);
+  ctx.save();
+  ctx.translate(gx, gy); ctx.scale(1 - dip, 1 - dip); ctx.translate(-gx, -gy);
+  drawLilypad(ctx, gx, gy, 14, colors, { orientation: padAngle, flower: true, seed });
+  ctx.restore();
+  if (tadOver > 0) tadAt(tadOver);
+
+  // expanding rings: one as the tadpole dives, a pair for the splash, one on landing
+  const rings = [[480, 750, 11, 32, 0.5], [WIN.splash, 750, 12, 40, 0.8], [WIN.splash + 140, 750, 12, 34, 0.6], [WIN.landing, 650, 12, 32, 0.55]];
+  for (const [t0, dur, r0, r1, a0] of rings) {
+    const u = (wt - t0) / dur;
+    if (u <= 0 || u >= 1) continue;
+    ctx.strokeStyle = `rgba(${rgb}, ${(a0 * (1 - u)).toFixed(3)})`;
+    ctx.lineWidth = 2.2 - 1.3 * u;
+    ctx.beginPath(); ctx.ellipse(gx, gy + 1, r0 + (r1 - r0) * easeOut(u), (r0 + (r1 - r0) * easeOut(u)) * 0.9, 0, 0, TAU); ctx.stroke();
+  }
+
+  // splash droplets
+  const s = (wt - WIN.splash) / 1000;
+  if (s > 0 && s < 0.8) {
+    const rnd = PZ.rng(seed * 3 + 11);
+    for (let i = 0; i < 18; i++) {
+      const a = rnd() * TAU, vr = 12 + rnd() * 26, vz = 34 + rnd() * 38, size = 1.5 + rnd() * 1.6;
+      const life = 0.5 + rnd() * 0.3;
+      if (s > life) continue;
+      const lift = vz * s - 0.5 * 170 * s * s;
+      const px = gx + Math.cos(a) * vr * s, py = gy + Math.sin(a) * vr * s * 0.6 - Math.max(0, lift);
+      ctx.fillStyle = `rgba(${rgb}, ${(0.95 * (1 - s / life)).toFixed(3)})`;
+      ctx.beginPath(); ctx.arc(px, py, size * (1 - 0.4 * s / life), 0, TAU); ctx.fill();
+      ctx.fillStyle = `rgba(255, 255, 255, ${(0.7 * (1 - s / life)).toFixed(3)})`;
+      ctx.beginPath(); ctx.arc(px - size * 0.3, py - size * 0.3, size * 0.35, 0, TAU); ctx.fill();
+    }
+  }
+
+  // the frog leaps out of the splash and lands on the pad
+  if (wt >= WIN.splash) {
+    const u = clamp01((wt - WIN.splash) / (WIN.landing - WIN.splash));
+    const v = clamp01((wt - WIN.landing) / (WIN.end - WIN.landing));
+    const lift = 22 * Math.sin(Math.PI * u);
+    let sc = 0.5 + 0.62 * easeOut(u * 1.4);
+    let sx = 1, sy = 1;
+    if (u >= 1) {
+      sc = 1.12 - 0.12 * easeOut(v);
+      const q = 0.14 * (1 - v) * Math.cos(v * Math.PI * 2.5);
+      sx = 1 + q; sy = 1 - q;
+    }
+    // ground shadow stays on the pad while the frog is in the air
+    ctx.fillStyle = colors.shadow;
+    ctx.beginPath(); ctx.ellipse(gx + 1, gy + 2.5, 11 * (1 - lift / 50), 9 * (1 - lift / 50), 0, 0, TAU); ctx.fill();
+    ctx.save();
+    ctx.globalAlpha = clamp01(u * 6);
+    ctx.translate(gx, gy - lift);
+    ctx.scale(sc * sx * 0.86, sc * sy * 0.86);   // sized to sit on the pad
+    drawFrog(ctx, 0, 0, colors, heading, false);
+    ctx.restore();
+  }
 }
 
 function renderFireflies() {
