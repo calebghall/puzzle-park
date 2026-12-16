@@ -1233,21 +1233,21 @@ function drawRock(ctx, x, y, colors, seed) {
 
 function drawCattail(ctx, x, y, variant, colors, seed) {
   const rnd = PZ.rng(seed + variant * 31);
-  const baseY = 12;
+  const baseY = 8.2;
   ctx.save();
   ctx.translate(x, y);
 
   ctx.fillStyle = colors.shadow;
-  ctx.beginPath(); ctx.ellipse(0.8, baseY, 10, 3, 0, 0, TAU); ctx.fill();
-  spriteRipple(ctx, colors, 0, baseY - 0.3, 11, 3.2, 1.2);
+  ctx.beginPath(); ctx.ellipse(0.55, baseY, 8.6, 2.4, 0, 0, TAU); ctx.fill();
+  spriteRipple(ctx, colors, 0, baseY - 0.2, 9.4, 2.6, 1.0);
 
   // long blade leaves behind the stems
   const blades = [
-    [-1, -15, 17, 2.6], [1, 16, 18, 2.6], [-1, -6, 22, 2.8], [1, 7, 21, 2.8], [-1, -22, 14, 2.3]
+    [-1, -12.5, 13.0, 2.1], [1, 13.5, 13.8, 2.1], [-1, -5.5, 16.0, 2.2], [1, 6.0, 15.2, 2.2], [-1, -16.5, 11.0, 1.8]
   ];
   for (const [side, bx, len, w] of blades) {
-    const lean = side * (3 + rnd() * 3);
-    const tx = bx * 0.45 + lean, ty = baseY - len;
+    const lean = side * (2.2 + rnd() * 2.2);
+    const tx = bx * 0.44 + lean, ty = baseY - len;
     const bg = ctx.createLinearGradient(bx * 0.3, baseY, tx, ty);
     bg.addColorStop(0, colors.leafLo);
     bg.addColorStop(1, colors.leafHi);
@@ -1259,31 +1259,31 @@ function drawCattail(ctx, x, y, variant, colors, seed) {
     ctx.fillStyle = bg;
     ctx.fill();
     ctx.strokeStyle = colors.leafEdge;
-    ctx.lineWidth = 0.7;
+    ctx.lineWidth = 0.65;
     ctx.stroke();
   }
 
   // tall, thin stalks, each topped by a slender brown spike on a bare neck
   const stems = [
-    [-4.6, 25 + (variant % 3) * 1.5, -0.08],
-    [0.4, 29 - (variant % 2) * 3, 0.03],
-    [4.8, 22 + ((variant + 1) % 3) * 2, 0.09]
+    [-3.8, 17.5 + (variant % 3) * 1.0, -0.075],
+    [0.35, 19.8 - (variant % 2) * 2.0, 0.03],
+    [4.0, 15.8 + ((variant + 1) % 3) * 1.3, 0.085]
   ];
   stems.sort((a, b) => a[1] - b[1]);
   for (const [sx, h, lean] of stems) {
     const top = baseY - h;
     const tipX = sx + lean * h * 0.5;
-    const headLen = 8.5, headW = 1.55;
-    const headBot = top + headLen + 1.5;           // bottom of the brown head
+    const headLen = 6.2, headW = 1.25;
+    const headBot = top + headLen + 1.05;
     ctx.lineCap = 'round';
     ctx.strokeStyle = colors.leafEdge;
-    ctx.lineWidth = 1.7;
+    ctx.lineWidth = 1.35;
     ctx.beginPath();
     ctx.moveTo(sx, baseY);
     ctx.quadraticCurveTo(sx + lean * h * 0.2, baseY - h * 0.5, tipX, headBot);
     ctx.stroke();
     ctx.strokeStyle = colors.leafLo;
-    ctx.lineWidth = 0.9;
+    ctx.lineWidth = 0.75;
     ctx.stroke();
 
     // cylindrical head: straight sides, rounded ends
@@ -1291,30 +1291,32 @@ function drawCattail(ctx, x, y, variant, colors, seed) {
     hg.addColorStop(0, colors.cattailHi);
     hg.addColorStop(1, colors.cattailLo);
     ctx.beginPath();
-    ctx.moveTo(tipX - headW, headBot - 1);
-    ctx.lineTo(tipX - headW, top + 2);
+    ctx.moveTo(tipX - headW, headBot - 0.75);
+    ctx.lineTo(tipX - headW, top + 1.5);
     ctx.quadraticCurveTo(tipX - headW, top, tipX, top);
-    ctx.quadraticCurveTo(tipX + headW, top, tipX + headW, top + 2);
-    ctx.lineTo(tipX + headW, headBot - 1);
-    ctx.quadraticCurveTo(tipX + headW, headBot + 0.6, tipX, headBot + 0.6);
-    ctx.quadraticCurveTo(tipX - headW, headBot + 0.6, tipX - headW, headBot - 1);
+    ctx.quadraticCurveTo(tipX + headW, top, tipX + headW, top + 1.5);
+    ctx.lineTo(tipX + headW, headBot - 0.75);
+    ctx.quadraticCurveTo(tipX + headW, headBot + 0.45, tipX, headBot + 0.45);
+    ctx.quadraticCurveTo(tipX - headW, headBot + 0.45, tipX - headW, headBot - 0.75);
     ctx.closePath();
     ctx.fillStyle = hg;
     ctx.fill();
     ctx.strokeStyle = colors.cattailLo;
-    ctx.lineWidth = 0.7;
+    ctx.lineWidth = 0.65;
     ctx.stroke();
+
     // velvety texture flecks
     ctx.fillStyle = 'rgba(255, 220, 170, .4)';
-    for (let k = 0; k < 6; k++) {
-      ctx.fillRect(tipX - 0.75 + (k % 2) * 0.7, top + 1.6 + k * 1.3, 0.55, 0.45);
+    for (let k = 0; k < 5; k++) {
+      ctx.fillRect(tipX - 0.55 + (k % 2) * 0.5, top + 1.2 + k * 1.0, 0.45, 0.38);
     }
+
     // thin spike above the head
     ctx.strokeStyle = colors.spike;
-    ctx.lineWidth = 0.9;
+    ctx.lineWidth = 0.75;
     ctx.beginPath();
-    ctx.moveTo(tipX, top + 0.2);
-    ctx.lineTo(tipX + lean * 6, top - 5.5);
+    ctx.moveTo(tipX, top + 0.15);
+    ctx.lineTo(tipX + lean * 4.2, top - 3.4);
     ctx.stroke();
   }
   ctx.restore();
@@ -1627,7 +1629,7 @@ function drawGoalWin(ctx, colors, gx, gy, cx, cy, cur, wt, seed, padAngle) {
   const dip = 0.07 * bump(wt, 350, 900) + 0.08 * bump(wt, WIN.landing - 40, WIN.landing + 300);
   ctx.save();
   ctx.translate(gx, gy); ctx.scale(1 - dip, 1 - dip); ctx.translate(-gx, -gy);
-  drawLilypad(ctx, gx, gy, 14, colors, { orientation: padAngle, flower: true, seed });
+  drawLilypad(ctx, gx, gy, 10, colors, { orientation: padAngle, flower: true, seed });
   ctx.restore();
   if (tadOver > 0) tadAt(tadOver);
 
