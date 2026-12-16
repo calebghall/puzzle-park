@@ -166,6 +166,13 @@ const squirrelMake=(lvl,r,want)=>{
 };
 const C=PZ.boot({
   key:'squirrel-tricks',
+  snapshot:()=>({b:board,n:notes.map(r=>r.map(x=>[...x]))}),
+  restore:s=>{const n=P.n;if(!s||!Array.isArray(s.b)||s.b.length!==n||!s.b.every(r=>PZ.fit(r,n,-1,999))||!Array.isArray(s.n)||s.n.length!==n||
+      !s.n.every(r=>Array.isArray(r)&&r.length===n&&r.every(x=>Array.isArray(x)&&x.length<=999&&x.every(Number.isInteger))))return false;
+    let ok=true;P.clues.starters.forEach((v,i)=>{if(s.b[Math.floor(i/n)][i%n]!==v)ok=false});if(!ok)return false;
+    board=s.b.map(r=>r.slice());notes=s.n.map(r=>r.map(x=>new Set(x)));hist=[];redo=[];pendingSuit=-1;clearMarks();
+    sel=[0,0];outer:for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(board[r][c]<0){sel=[r,c];break outer}
+    render()},
   stage:'<div class="board" id="sqWrap" role="application" aria-label="Squirrel Tricks grid"><div id="sq"></div></div>',
   below:`<div class="deckbox" id="deckBox"><div class="deckhead"><span id="deckStatus"></span><div class="btns"><button id="notesBtn" type="button" aria-pressed="false">Notes off</button><button id="eraseBtn" type="button">Erase</button></div></div><div class="deckgrid" id="deckGrid"></div></div>`,
   extra:'<div class="panel"><h2>Options</h2><label class="opt"><input type="checkbox" id="optStd"> Use standard suits (♠ ♥ ♦ ♣)</label></div><div class="panel"><h2>The deck</h2><p class="meta" id="meta"></p></div>',

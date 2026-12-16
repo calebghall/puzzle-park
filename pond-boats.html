@@ -261,6 +261,9 @@ let F,st,hist=[],redo=[],drag=null,cur=-1,kbd=false;
 const $=PZ.$;
 const C=PZ.boot({
   key:'pond-boats',
+  snapshot:()=>({s:st}),
+  restore:s=>{if(!s||!PZ.fit(s.s,F.n*F.n,0,3))return false;let ok=true;F.reveal.forEach((v,i)=>{if(s.s[i]!==(v>=1?1:2))ok=false});if(!ok)return false;
+    st=s.s.slice();hist=[];redo=[];cur=-1;kbd=false;render()},
   stage:'<div class="board" id="fb" role="application" aria-label="Pond board"><svg id="fsvg"></svg></div>',
   extra:'<div class="panel"><h2>The boats</h2><div class="boats" id="fl"></div></div>',
   rules:PZ_GAME_CONTENT['pond-boats'].rules,

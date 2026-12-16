@@ -114,6 +114,9 @@ const push=p=>{hist.push(p);redo=[]};
 const $=PZ.$;
 const C=PZ.boot({
   key:'path',
+  snapshot:()=>({p:path}),
+  restore:s=>{const N=T.n*T.n;if(!s||!Array.isArray(s.p)||s.p.length>N||!s.p.every(c=>Number.isInteger(c)&&c>=0&&c<N)||new Set(s.p).size!==s.p.length)return false;
+    path=s.p.slice();hist=[];redo=[];drag=false;before=null;render()},
   stage:'<div class="board" id="tb" role="application" aria-label="Path board"><svg id="tsvg"></svg></div>',
   rules:PZ_GAME_CONTENT.path.rules,
   buttons:[['undo','Undo'],['clear','Clear'],['hint','Hint']],

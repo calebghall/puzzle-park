@@ -10,8 +10,8 @@ const core=require('../js/pigeon-core.js');
 /* the generator's private copies of the shared helpers must match common.js, or every daily changes */
 {const a=PZ.rng(987654),b=core.rng(987654);for(let i=0;i<2000;i++)assert.strictEqual(a(),b())}
 
-/* levels and requested ratings for known days: Mon 7 Dec 2026 Centres (Walk), Wed 9 Dec Pieces + Shaded (Jog), Sat 12 Dec Shaded (Walk), Sun 13 Dec Stroll */
-assert.strictEqual(core.LEVELS[core.levelForDay(20261207)].name,'9×9 Centres');
+/* levels and requested ratings for known days: Mon 7 Dec 2026 Centers (Walk), Wed 9 Dec Pieces + Shaded (Jog), Sat 12 Dec Shaded (Walk), Sun 13 Dec Stroll */
+assert.strictEqual(core.LEVELS[core.levelForDay(20261207)].name,'9×9 Centers');
 assert.strictEqual(core.LEVELS[core.levelForDay(20261209)].name,'9×9 Pieces + Shaded');
 assert.strictEqual(core.LEVELS[core.levelForDay(20261212)].name,'9×9 Shaded');
 assert.strictEqual(core.LEVELS[core.levelForDay(20261213)].name,'9×9 Stroll');

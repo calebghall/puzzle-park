@@ -123,7 +123,7 @@ const RULES=new WeakMap();
 function baseRules(P){
   const {n,k,units,near,clue}=P,hit=RULES.get(P);if(hit&&hit.size===clue.size)return hit.K;
   const rc=i=>`row ${Math.floor(i/n)+1}, column ${i%n+1}`;
-  const uname=q=>q<n?`row ${q+1}`:q<2*n?`column ${q-n+1}`:q<3*n?'the outlined region':P.diag&&q<3*n+2?(q===3*n?'the diagonal from top left':'the diagonal from top right'):P.mid?'the group of shaded centre squares':'the shaded window';
+  const uname=q=>q<n?`row ${q+1}`:q<2*n?`column ${q-n+1}`:q<3*n?'the outlined region':P.diag&&q<3*n+2?(q===3*n?'the diagonal from top left':'the diagonal from top right'):P.mid?'the group of shaded center squares':'the shaded window';
   /* every rule is a count: these squares must hold exactly `want` pigeons */
   const K=[];
   units.forEach((u,q)=>K.push(rule({cells:u.filter(i=>!clue.has(i)),want:k,name:uname(q),show:u,unit:1,q})));
@@ -282,11 +282,11 @@ const LEVELS=[
   {name:'9×9 Pieces',n:9,bh:3,bw:3,k:3,extra:0,pieces:true,note:'Pieces: the outlined jigsaw pieces replace the 3×3 boxes.'},
   {name:'9×9 Pieces + Shaded',n:9,bh:3,bw:3,k:3,extra:0,pieces:true,shaded:true,note:'Pieces and shaded windows together.'},
   {name:'9×9 Pieces + Diagonal',n:9,bh:3,bw:3,k:3,extra:0,pieces:true,diag:true,note:'Pieces and diagonals together.'},
-  {name:'9×9 Centres',n:9,bh:3,bw:3,k:3,extra:1,mid:true,note:'Centres: the nine shaded middle squares of the boxes also hold three pigeons between them.'}
+  {name:'9×9 Centers',n:9,bh:3,bw:3,k:3,extra:1,mid:true,note:'Centers: the nine shaded middle squares of the boxes also hold three pigeons between them.'}
 ];
 /* The weekly plan alternates easy, medium and hard days instead of climbing, so no day of the week is heavier than the rest.
    WEEK gives the level and DWANT the rating each daily is built to (0 Stroll, 1 Walk, 2 Jog), both indexed by getDay(): Sun..Sat.
-   Sun Stroll, Mon Centres (Walk), Tue Classic, Wed Pieces + Shaded (Jog), Thu Stroll, Fri Pieces (Jog), Sat Shaded (Walk).
+   Sun Stroll, Mon Centers (Walk), Tue Classic, Wed Pieces + Shaded (Jog), Thu Stroll, Fri Pieces (Jog), Sat Shaded (Walk).
    The two Diagonal levels stay in LEVELS for the new-puzzle picker but are not in the week. */
 const WEEK=[2,9,3,7,2,6,5],DWANT=[0,1,0,2,0,2,1];
 const dayLevel=d=>WEEK[d.getDay()];

@@ -88,6 +88,8 @@ let G,g,hist=[],redo=[],cur=-1,kbd=false,sel=-1,hintPair=null,popAt=-1,drag=null
 const $=PZ.$;
 const C=PZ.boot({
   key:'acorn-stash',
+  snapshot:()=>({g:g}),
+  restore:s=>{if(!s||!PZ.fit(s.g,G.n*G.n,0,1<<20))return false;g=s.g.slice();hist=[];redo=[];cur=-1;kbd=false;sel=-1;hintPair=null;render()},
   stage:'<div class="board" id="tg" role="grid" aria-label="Acorn Stash board"></div>',
   rules:PZ_GAME_CONTENT['acorn-stash'].rules,
   buttons:[['undo','Undo'],['reset','Restart'],['hint','Hint']],

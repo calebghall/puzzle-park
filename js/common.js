@@ -172,7 +172,7 @@ window.PZ=(()=>{
               <button class="pausebtn" id="pause" aria-label="Pause" title="Pause" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path id="pauseIcon" d="${PAUSE}"/></svg></button>${iconBtn('undo','Undo',MOD+'Z')}${iconBtn('redo','Redo',MOD+'⇧Z')}${cfg.buttons.some(b=>b[0]==='clear'||b[0]==='reset')?iconBtn(cfg.buttons.some(b=>b[0]==='reset')?'reset':'clear',cfg.buttons.some(b=>b[0]==='reset')?'Restart':'Clear','','clear'):''}</span>
           </div>
           <div class="bw"><div id="stage">${cfg.stage}</div>
-            <div class="startveil" id="startVeil" hidden><strong id="startTitle">Ready?</strong><p id="startInfo"></p><button class="primary" id="startBtn">Begin</button></div>
+            <div class="startveil" id="startVeil" hidden><strong id="startTitle">Ready?</strong><p id="startInfo"></p><button class="primary" id="startBtn">Begin</button><button id="startOver" hidden>Start over</button></div>
             <div class="veil" id="veil" hidden><strong>Paused</strong><p>The board is hidden and the clock has stopped.</p><button class="primary" id="resume">Resume</button></div>
           </div>
           ${cfg.below||''}
@@ -204,11 +204,33 @@ window.PZ=(()=>{
     const diffTip=cfg.diffTip===undefined?content.diffTip:cfg.diffTip;
     const st=load(cfg.key);
     const dailyLvl=()=>cfg.levels[typeof cfg.daily==='function'?cfg.daily():cfg.daily];
+    /* a level that was renamed keeps its best time: cfg.renamedLevels is {oldName:newName} */
+    if(cfg.renamedLevels&&st.best){let ch=false;for(const o in cfg.renamedLevels){const n=cfg.renamedLevels[o];if(st.best[o]!=null){if(st.best[n]==null)st.best[n]=st.best[o];delete st.best[o];ch=true}}if(ch)save(cfg.key,st)}
     const tracker=hintTracker();
     let elapsed=0,started=false,paused=false,solved=false,daily=true,cur=dailyLvl(),code=null,hints=0,checks=0,waiting=false,diff=null,build=0,review=false,wantReview=false;
     const checkWord=n=>`${n} check${n===1?'':'s'}`;
     /* the counter beside the clock: hints used, then checks that found mistakes */
     const showHints=()=>{const e=$('hintCt');e.hidden=review||(!hints&&!checks);e.textContent=[hints&&hintWord(hints),checks&&checkWord(checks)].filter(Boolean).join(' · ')};
+    /* In-progress daily: when a page gives cfg.snapshot() and cfg.restore(s), the daily's board, clock, hints and checks are kept in
+       <key>-progress as {day:{v,lv,d,e,h,c,s}} and offered again on return. cfg.snapshot() returns plain JSON data (or null);
+       cfg.restore(s) returns false, changing nothing, when s does not fit the puzzle that was just built. Undo history is not kept. */
+    const PKEY=cfg.key+'-progress',canSave=typeof cfg.snapshot==='function'&&typeof cfg.restore==='function',KEEP_DAYS=14;
+    let ready=false,baseSnap='',lastSaved='',onDisk=false,persistTimer=0;
+    const dayKey=()=>String(dayNum(playDate()));
+    const readProg=()=>{const o=load(PKEY);return o&&typeof o==='object'&&!Array.isArray(o)?o:{}};
+    const writeProg=o=>{if(Object.keys(o).length)save(PKEY,o);else{try{localStorage.removeItem(PKEY)}catch(e){}}};
+    const takeSnap=()=>{try{const v=cfg.snapshot();return v==null?null:JSON.stringify(v)}catch(e){return null}};
+    const dropProg=()=>{if(!canSave)return;const o=readProg(),k=dayKey();onDisk=false;lastSaved='';if(o[k]!==undefined){delete o[k];writeProg(o)}};
+    const persist=()=>{
+      if(!canSave||!ready||!daily||!started||solved||waiting||review)return;
+      const sn=takeSnap();if(sn==null)return;
+      if(sn===baseSnap&&!hints&&!checks){if(onDisk)dropProg();return}/* nothing done yet, or cleared back to the start */
+      const rec={v:1,lv:cfg.levels.indexOf(cur),d:diff,e:elapsed,h:hints,c:checks,s:JSON.parse(sn)},j=JSON.stringify(rec);
+      if(j===lastSaved)return;lastSaved=j;onDisk=true;
+      const o=readProg(),t=new Date();t.setDate(t.getDate()-KEEP_DAYS);const cut=dayNum(t);
+      for(const k in o)if(!(+k>=cut))delete o[k];/* old days (and anything unreadable) are dropped */
+      o[dayKey()]=rec;writeProg(o)};
+    const schedulePersist=()=>{if(!canSave||persistTimer)return;persistTimer=setTimeout(()=>{persistTimer=0;persist()},400)};
     const keyHash=[...cfg.key].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7);
     const show=()=>{$('timer').textContent=review?'Review':fmt(elapsed)};
     /* the saved result of the day being played: the first solve sets it and a retake never changes it */
@@ -218,13 +240,13 @@ window.PZ=(()=>{
     /* the banner for a finished daily: its saved result, Review (play again, unscored) and Next */
     const showSaved=(sv,name)=>{$('winTitle').textContent=sv.title||'Solved.';$('winText').textContent=dailyText(name,sv.t,sv.h,sv.c);setNext($('winNew'),cfg.key);
       const r=$('winReview');r.hidden=false;r.onclick=()=>{wantReview=true;api.go(dailyLvl(),true)};$('win').classList.add('saved');$('win').hidden=false};
-    setInterval(()=>{if(started&&!paused&&!solved&&!review&&!document.hidden){elapsed++;show()}},1000);
+    setInterval(()=>{if(started&&!paused&&!solved&&!review&&!document.hidden){elapsed++;show();if(elapsed%5===0)persist()}},1000);
     const api={
       say:t=>{$('msg').textContent=t},
-      touch:()=>{started=true},
+      touch:()=>{started=true;schedulePersist()},
       locked:()=>paused||solved||waiting,
       solved:()=>solved,
-      penalty:s=>{elapsed+=s;started=true;show()},
+      penalty:s=>{elapsed+=s;started=true;show();schedulePersist()},
       setPaused:v=>{
         paused=!!v&&!solved;$('veil').hidden=!paused;$('stage').style.visibility=paused?'hidden':'';
         $('pauseIcon').setAttribute('d',paused?PLAY:PAUSE);
@@ -232,7 +254,7 @@ window.PZ=(()=>{
         $('timer').style.opacity=paused?.5:'';
       },
       win:title=>{
-        if(solved)return;solved=true;
+        if(solved)return;solved=true;if(daily&&!review)dropProg();
         if(!title)title=content.winTitle;
         if(review){setTimeout(()=>{const sv=saved();if(sv)showSaved(sv,cur.name);else{$('winTitle').textContent=title||'Solved.';$('winText').textContent=`${cur.name} · review`;setNext($('winNew'),cfg.key);$('winReview').hidden=true;$('win').hidden=false}},0);return}
         /* record a moment later, so a hint that just finished the puzzle is counted first */
@@ -253,8 +275,9 @@ window.PZ=(()=>{
         $('win').hidden=false;stats();
         },0);
       },
-      go:async(lvl,isDaily,given,want)=>{
-        const rv=wantReview&&isDaily;wantReview=false;review=false;$('win').classList.remove('saved');
+      go:async(lvl,isDaily,given,want,fresh)=>{
+        if(!fresh)persist();/* leaving a daily in progress for another puzzle keeps its latest state */
+        ready=false;const rv=wantReview&&isDaily;wantReview=false;review=false;$('win').classList.remove('saved');
         unflash();tracker.reset();cur=lvl;daily=isDaily;elapsed=0;started=false;solved=false;hints=0;checks=0;showHints();
         const raw=given!=null?given:Math.floor(Math.random()*SEEDS),my=++build,lv=cfg.levels.indexOf(lvl);
         const seed=isDaily?dayNum(playDate())*13+Math.abs(keyHash)%9973:raw+1;
@@ -264,7 +287,7 @@ window.PZ=(()=>{
         api.setPaused(false);$('win').hidden=true;$('codeCopy').hidden=true;$('linkCopy').hidden=true;
         show();sizes();stats();api.say(cfg.intro||'');
         /* the board stays blurred behind Begin; the clock starts when the player does */
-        waiting=true;$('stage').classList.add('waiting');$('startVeil').hidden=false;
+        waiting=true;$('stage').classList.add('waiting');$('startVeil').hidden=false;$('startOver').hidden=true;$('startBtn').textContent='Begin';
         if(cfg.make&&cfg.rate){
           /* cfg.savedDaily (optional): get(day,lv,seed) returns a daily saved earlier, or null; build(day,lv,seed) builds and saves one
              off the main thread, or resolves null (then the page builds it here). A saved daily opens with no wait. */
@@ -280,6 +303,7 @@ window.PZ=(()=>{
           if(my!==build)return;/* a newer puzzle was asked for meanwhile */
           diff=got.d;cfg.use(got.p);
         }else{diff=null;cfg.start(lvl,PZ.rng(seed))}
+        baseSnap=canSave?takeSnap()||'':'';lastSaved='';onDisk=false;
         code=isDaily?null:makeCode(cfg.key,lv,diff==null?null:want,raw);/* the asked-for difficulty rebuilds the same puzzle */
         /* the print page waits for this, so it only appears once a puzzle exists */
         if(cfg.print)window.PZ_SHEET=api.sheet;
@@ -290,7 +314,19 @@ window.PZ=(()=>{
         /* a daily that is already solved opens on its saved result (board blurred behind it); Review replays it with no clock and no record */
         const sv=isDaily?saved():null;
         if(sv&&rv){review=true;waiting=false;started=true;$('stage').classList.remove('waiting');$('startVeil').hidden=true;$('label').textContent+=' · Review';show();showHints()}
-        else if(sv){$('startVeil').hidden=true;showSaved(sv,lvl.name)}
+        else if(sv){$('startVeil').hidden=true;showSaved(sv,lvl.name);dropProg()}
+        else if(isDaily&&canSave&&!rv&&!fresh){
+          /* a daily left unfinished comes back as it was, paused behind Resume; Start over discards it */
+          const r=readProg()[dayKey()];
+          if(r&&r.v===1&&r.lv===lv&&r.d===diff&&r.e>=0&&r.s!==undefined){
+            let ok=false,bad=false;try{ok=cfg.restore(r.s)!==false}catch(e){bad=true}
+            if(bad){dropProg();return api.go(lvl,isDaily,given,want,true)}/* a half-restored board is not trusted: rebuild it clean */
+            if(ok){elapsed=r.e|0;hints=r.h|0;checks=r.c|0;showHints();show();onDisk=true;lastSaved=JSON.stringify(r);
+              $('startTitle').textContent='Welcome back';$('startBtn').textContent='Resume';$('startOver').hidden=false;
+              $('startInfo').textContent+=` · ${fmt(elapsed)} so far`}
+            else dropProg()}
+          else if(r)dropProg()}
+        ready=true;
       },
       begin:()=>{const param=codeParam(),c=param&&readCode(param);if(c&&c.key===cfg.key&&cfg.levels[c.lv]){api.go(cfg.levels[c.lv],false,c.seed,c.d);return}
         if(c&&c.key!==cfg.key){location.href=codeHref(c);return}
@@ -298,10 +334,10 @@ window.PZ=(()=>{
       code:()=>code,
       /* show a logical hint: h={msg, reason:[cells], target:[cells], key?}; g = board geometry for flash().
          A hint repeated on the same puzzle (same key, or same text and target) is shown again but does not add to the count. */
-      hint:(h,g)=>{const fresh=tracker.fresh(h);if(fresh)hints++;started=true;showHints();api.say(fresh?h.msg:h.msg+REPEAT);if(g)flash(g,h.reason,h.target)},
+      hint:(h,g)=>{const fresh=tracker.fresh(h);if(fresh)hints++;started=true;showHints();schedulePersist();api.say(fresh?h.msg:h.msg+REPEAT);if(g)flash(g,h.reason,h.target)},
       hints:()=>hints,
       /* Check: points out squares that disagree with the answer. It is free: it does not add to the hint count. */
-      checked:(wrong,g,msg)=>{if(wrong.length){if(!cfg.freeCheck)checks++;started=true;showHints()}api.say(msg||(wrong.length?`${wrong.length} square${wrong.length>1?'s':''} ${wrong.length>1?'do':'does'} not match the answer.`:'No mistakes so far.'));if(g&&wrong.length)flash(g,[],[],wrong);else unflash()}
+      checked:(wrong,g,msg)=>{if(wrong.length){if(!cfg.freeCheck)checks++;started=true;showHints();schedulePersist()}api.say(msg||(wrong.length?`${wrong.length} square${wrong.length>1?'s':''} ${wrong.length>1?'do':'does'} not match the answer.`:'No mistakes so far.'));if(g&&wrong.length)flash(g,[],[],wrong);else unflash()}
     };
     function sizes(){
       $('sizes').innerHTML=`<button data-d="1" aria-pressed="${daily}">${isPast()?'This day\'s puzzle':'Today\'s puzzle'}</button>`+(isPast()?`<button data-t="1">Back to today</button>`:'')+
@@ -321,13 +357,17 @@ window.PZ=(()=>{
     /* the current puzzle as a printable card (blank, no progress) */
     api.sheet=()=>{const p=cfg.print();return sheet({key:cfg.key,title:cfg.title,label:$('label').textContent,...p})};
     $('resume').onclick=()=>api.setPaused(false);
-    $('startBtn').onclick=()=>{waiting=false;started=true;$('stage').classList.remove('waiting');$('startVeil').hidden=true};
-    document.addEventListener('visibilitychange',()=>{if(document.hidden&&started&&!solved&&!waiting)api.setPaused(true)});
+    $('startBtn').onclick=()=>{waiting=false;started=true;$('stage').classList.remove('waiting');$('startVeil').hidden=true;$('startOver').hidden=true;$('startBtn').textContent='Begin'};
+    $('startOver').onclick=()=>{dropProg();api.go(dailyLvl(),true,null,null,true)};
+    document.addEventListener('visibilitychange',()=>{if(document.hidden){persist();if(started&&!solved&&!waiting)api.setPaused(true)}});
+    window.addEventListener('pagehide',persist);
     return api;
   }
 
   /* map a pointer position to a cell index on a square board element */
+  /* true when a is an array of len whole numbers in lo..hi: the check a restore() hook runs on saved progress before using it */
+  const fit=(a,len,lo,hi)=>Array.isArray(a)&&a.length===len&&a.every(v=>Number.isInteger(v)&&v>=lo&&v<=hi);
   const cellFrom=(el,e,n,m)=>{const r=el.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)/r.width*n),y=Math.floor((e.clientY-r.top)/r.height*(m||n));return x<0||y<0||x>=n||y>=(m||n)?-1:y*n+x};
 
-  return {ICON,hintTracker,hintKey,REPEAT,weekRows,weekBody,shortcuts,fold,DIFF,diffPref,setDiffPref,diffPicker,buildPuzzle,hintWord,makeCode,readCode,codeParam,codeHref,puzzleUrl,codeBox,openCode,copyText,TAG,dayNum,playDate,isPast,dayQ,nextDaily,setNext,dayPicker,$,rng,shuffle,pick,nb,todaySeed,fmt,load,save,esc,boot,cellFrom,S,prGrid,prText,prSvg,sheet,printCards,flash,unflash};
+  return {ICON,hintTracker,hintKey,REPEAT,weekRows,weekBody,shortcuts,fold,DIFF,diffPref,setDiffPref,diffPicker,buildPuzzle,hintWord,makeCode,readCode,codeParam,codeHref,puzzleUrl,codeBox,openCode,copyText,TAG,dayNum,playDate,isPast,dayQ,nextDaily,setNext,dayPicker,$,rng,shuffle,pick,nb,todaySeed,fmt,load,save,esc,boot,fit,cellFrom,S,prGrid,prText,prSvg,sheet,printCards,flash,unflash};
 })();

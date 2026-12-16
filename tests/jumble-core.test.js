@@ -24,10 +24,10 @@ const row7 = (w, from0) => { const c = new Array(225).fill(null); for (let k = 0
 const start = row7('hi', true);
 ok(J.validate(start).ok, 'start valid');
 const fin = start.slice(); fin[7 * 15 + 9] = T('t', -1);
-/* HIT: centre (7,7) holds an unmoved H, so its DW is off: 4+1+1 = 6 */
-ok(J.score(start, fin, 7, 1).total === 6, 'stationary centre DW is inactive: ' + J.score(start, fin, 7, 1).total);
+/* HIT: center (7,7) holds an unmoved H, so its DW is off: 4+1+1 = 6 */
+ok(J.score(start, fin, 7, 1).total === 6, 'stationary center DW is inactive: ' + J.score(start, fin, 7, 1).total);
 const fresh = new Array(225).fill(null); for (const [k, ch] of [...'cat'].entries()) fresh[7 * 15 + 6 + k] = T(ch, -1);
-ok(J.score(new Array(225).fill(null), fresh, 7, 3).total === 10, 'CAT with live centre DW');
+ok(J.score(new Array(225).fill(null), fresh, 7, 3).total === 10, 'CAT with live center DW');
 /* blank scores 0 */
 const bl = new Array(225).fill(null); bl[7 * 15 + 6] = T('c', -1); bl[7 * 15 + 7] = T('a', -1, true); bl[7 * 15 + 8] = T('t', -1);
 ok(J.score(new Array(225).fill(null), bl, 7, 3).total === (3 + 0 + 1) * 2, 'blank is 0 points');
@@ -39,13 +39,13 @@ const bad = row7('hix', true); ok(!J.validate(bad).ok && J.validate(bad).bad.len
 const off = row7('hi', true); off[0] = T('a', 0); off[1] = T('a', 1);
 ok(J.validate(off).disc.length === 2, 'disconnected tiles found');
 const nocenter = new Array(225).fill(null); nocenter[0] = T('a', 0); nocenter[1] = T('h', 1);
-ok(J.validate(nocenter).centerEmpty, 'centre must be covered');
+ok(J.validate(nocenter).centerEmpty, 'center must be covered');
 ok(J.medalFor(54, 90) === 'Bronze' && J.medalFor(53, 90) === null && J.medalFor(90, 90) === 'Master' && J.medalFor(77, 90) === 'Gold' && J.medalFor(64, 90) === 'Silver' && J.medalFor(95, 90) === 'Master' && J.medalFor(135, 90, 200) === 'Silver' && J.medalFor(180, 90, 200) === 'Gold', 'medals');
 
-/* every board size: square, symmetric bonus layout, centre is a double word, 3 or 4 triple words per side group */
+/* every board size: square, symmetric bonus layout, center is a double word, 3 or 4 triple words per side group */
 for (const n of [9, 11, 15]) {
   J.setBoard(n);
-  ok(J.NN === n * n && J.CENTER === (n >> 1) * n + (n >> 1) && J.MUL[J.CENTER][1] === 2, n + ': centre DW');
+  ok(J.NN === n * n && J.CENTER === (n >> 1) * n + (n >> 1) && J.MUL[J.CENTER][1] === 2, n + ': center DW');
   let sym = true;
   for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
     const m = J.MUL[r * n + c]; for (const j of [c * n + r, r * n + (n - 1 - c), (n - 1 - r) * n + c]) if (J.MUL[j][0] !== m[0] || J.MUL[j][1] !== m[1]) sym = false;
@@ -115,7 +115,7 @@ for (let lv = 0; lv < J.LEVELS.length; lv++) {
     ok(q.locks <= J.LEVELS[lv].locks && q.locked.length === (q.locks ? q.locked.length : 0), 'lock count within the level setting');
     ok(JSON.stringify(q.rack) === JSON.stringify(p.rack) && q.cells.every((t, i) => !t === !p.cells[i] && (!t || t.ch === p.cells[i].ch)), 'locking never changes the letters or rack');
     ok(q.locked.every(i => q.cells[i].lock) && q.cells.every((t, i) => !t || !!t.lock === q.locked.includes(i)), 'only the locked squares carry lock');
-    if (lv > 0) ok(q.locks >= 1 && q.locked.includes(J.CENTER), 'Mid and Late lock the centre word');
+    if (lv > 0) ok(q.locks >= 1 && q.locked.includes(J.CENTER), 'Mid and Late lock the center word');
     if (lv === 0) ok(q.locks === 0, 'Early Game has no locks');
     ok(JSON.stringify(J.withLocks(p).locked) === JSON.stringify(q.locked), 'locks are deterministic');
     for (const res of [J.solve(q.cells, q.rack), J.rebuild(q.cells, q.rack)]) {

@@ -1,5 +1,5 @@
 /* Pigeon Plotter daily build times, in Node.
-   node tests/bench-pigeon.js              28 days from 6 Dec 2026 (every level appears, Centres included), prints a table
+   node tests/bench-pigeon.js              28 days from 6 Dec 2026 (every level appears, Centers included), prints a table
    node tests/bench-pigeon.js 60           60 days
    node tests/bench-pigeon.js --check      also exit 1 if the median or the slowest build is over budget
    node tests/bench-pigeon.js --check --median-ms=300 --max-ms=1200   own budgets

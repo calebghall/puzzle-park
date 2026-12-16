@@ -164,6 +164,11 @@ let V,found=[],sel=[],drag=false,moved=false,reveal=[],hist=[],redo=[],cur=-1,kb
 const $=PZ.$;
 const C=PZ.boot({
   key:'word-garden',
+  snapshot:()=>({f:found,r:reveal}),
+  restore:s=>{const N=V.n*V.n,K=V.words.length;if(!s||!Array.isArray(s.f)||s.f.length!==K||!PZ.fit(s.r,K,0,99))return false;const seen=new Set();
+    for(let k=0;k<K;k++){const w=s.f[k];if(w===null)continue;
+      if(!Array.isArray(w)||w.length!==V.words[k].length||!w.every(i=>Number.isInteger(i)&&i>=0&&i<N&&!V.wall.has(i)&&!seen.has(i)&&seen.add(i))||w.map(i=>V.letters[i]).join('')!==V.words[k])return false}
+    found=s.f.map(w=>w&&w.slice());reveal=s.r.slice();sel=[];drag=false;hist=[];redo=[];cur=-1;kbd=false;ktrace=false;render()},
   stage:'<div class="board" id="vb" role="application" aria-label="Word Garden board"></div><svg id="vsvg"></svg>',
   extra:'<div class="panel"><h2>Hidden words</h2><div class="words" id="wl"></div></div>',
   rules:PZ_GAME_CONTENT['word-garden'].rules,

@@ -533,6 +533,14 @@ let parNow = 7, maxNow = 10;
 
 const C = PZ.boot({
   key: 'lilypad-landing',
+  snapshot: () => ({ h: hist }),
+  restore: (s) => {
+    const okPt = q => q && Number.isInteger(q.x) && Number.isInteger(q.y) && q.x >= 0 && q.x < W && q.y >= 0 && q.y < H && Number.isInteger(q.vx) && Number.isInteger(q.vy) && Math.abs(q.vx) <= 40 && Math.abs(q.vy) <= 40;
+    if (!s || !Array.isArray(s.h) || s.h.length < 2 || s.h.length > 60 || !s.h.every(okPt)) return false;
+    if (s.h[0].x !== P.start.x || s.h[0].y !== P.start.y || s.h[0].vx !== 0 || s.h[0].vy !== 0) return false;
+    hist = s.h.map(q => 'eaten' in q ? { x: q.x, y: q.y, vx: q.vx, vy: q.vy, eaten: !!q.eaten } : { x: q.x, y: q.y, vx: q.vx, vy: q.vy });
+    redo = []; hoverOpt = null; hintMove = null; evaluateEndState(); updateUI(); drawBoard();
+  },
   stage: '<div class="board" id="lpWrap" role="application" aria-label="Lilypad Landing pond"><canvas id="pondCanvas" width="630" height="420"></canvas><div id="fireflies" aria-hidden="true"></div></div>',
   below: `
     <div class="lp-hud">

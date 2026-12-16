@@ -101,6 +101,16 @@ const BELOW=`<div class="jrack" id="jr" aria-label="Your rack"></div>
 </div>`;
 const C=PZ.boot({
   key:'jumble-gym',
+  snapshot:()=>({t:snap(),ss:SESS}),
+  restore:s=>{if(!s||!Array.isArray(s.t)||s.t.length!==T.length||!s.ss||typeof s.ss!=='object')return false;const used=new Set();
+    for(let i=0;i<T.length;i++){const v=s.t[i],t=T[i];
+      if(!Array.isArray(v)||v.length!==4||!Number.isInteger(v[0])||v[0]<-1||v[0]>=J.NN||!Number.isInteger(v[1])||v[1]<-1||v[1]>=7||(v[3]!==0&&v[3]!==1)||typeof v[2]!=='string'||v[2].length!==1)return false;
+      if(!t.blank&&v[2]!==t.ch)return false;if(t.from>=0&&v[0]<0)return false;if(t.lock&&(v[0]!==t.from||!v[3]))return false;
+      if(v[0]>=0){if(used.has(v[0]))return false;used.add(v[0])}else if(v[1]<0)return false}
+    const o=s.ss,num=x=>(x===null||Number.isFinite(x))?x:null;
+    restore(s.t);SESS={moves:num(o.moves)||0,legal:num(o.legal)||0,lastKey:typeof o.lastKey==='string'?o.lastKey:'',first:num(o.first),peak:num(o.peak),peakAt:num(o.peakAt),
+      peakGrid:Array.isArray(o.peakGrid)&&o.peakGrid.every(r=>typeof r==='string')?o.peakGrid:null,submitted:null};
+    hist=[];redo=[];sel=null;dg=null;ghost=null;render()},
   stage:STAGE,below:BELOW,
   rules:PZ_GAME_CONTENT['jumble-gym'].rules,
   buttons:[['clear','Reset'],['submit','Submit'],['pin','Pin tiles'],['live','Hide live score']].concat(DEBUG_TOOLS?[['debug','Copy debug details']]:[]),
@@ -231,7 +241,7 @@ function render(){
   const bad=new Set([...V.badCells,...V.unassigned,...V.lone]),dis=new Set(V.disc);
   LV=null;const bd=new Map();
   if(LIVE){
-    /* main group = the one holding the centre star, else the largest; every other tile is cut off */
+    /* main group = the one holding the center star, else the largest; every other tile is cut off */
     const seen=new Uint8Array(J.NN),groups=[];
     for(let i=0;i<J.NN;i++)if(c[i]&&!seen[i]){const g=[],q=[i];seen[i]=1;while(q.length){const a=q.pop();g.push(a);for(const b of J.NBR[a])if(c[b]&&!seen[b]){seen[b]=1;q.push(b)}}groups.push(g)}
     let main=groups.find(g=>g.includes(J.CENTER));if(!main)main=groups.slice().sort((a,b)=>b.length-a.length)[0];
@@ -304,7 +314,7 @@ function status(act){
   $('jscore').innerHTML=S?pts+'<small>points</small>':TS?TS.total+'<small>tentative: board not legal yet</small>':'–<small>'+(act?'not a legal board yet':'no changes yet')+'</small>';
   $('jmed').innerHTML=th.map(t=>`<span class="${pts!=null&&pts>=t.at?'got':''}">${t.name} ${t.at}</span>`).join('');
   const issues=[];
-  if(V.centerEmpty)issues.push('The centre star is empty.');
+  if(V.centerEmpty)issues.push('The center star is empty.');
   if(V.bad.length)issues.push(`Not a word: ${[...new Set(V.bad.map(r=>r.word.toUpperCase()))].slice(0,4).join(', ')}${V.bad.length>4?'…':''}.`);
   if(V.unassigned.length)issues.push('Choose a letter for the blank.');
   if(V.disc.length)issues.push('Some tiles are cut off from the rest.');
@@ -330,7 +340,7 @@ const geo=()=>({el:$('jg'),n:J.N,m:J.N});
 $('check').onclick=()=>{
   if(C.locked())return;
   const w=[...new Set([...V.badCells,...V.unassigned,...V.disc,...V.lone])];
-  const parts=[];if(V.centerEmpty)parts.push('the centre star is empty');
+  const parts=[];if(V.centerEmpty)parts.push('the center star is empty');
   if(V.bad.length)parts.push(`${V.bad.length} invalid word${V.bad.length>1?'s':''}`);
   if(V.disc.length)parts.push('a tile group is disconnected');
   if(V.unassigned.length)parts.push('a blank has no letter');

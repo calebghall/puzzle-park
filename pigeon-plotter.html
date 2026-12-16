@@ -78,7 +78,7 @@ html.day .cc{background:#fffbf0}html.day .cc.shade{background:#e6d9f3}html.day .
 {
 /* generator, hints, levels and the weekly plan live in js/pigeon-core.js; saved dailies in js/pigeon-daily.js */
 const {LEVELS,dayLevel,dayWant,pigeonMake,pigeonStep,pigeonRate}=PigeonCore;
-const SHORT={2:'Stroll',3:'Classic',4:'Diagonal',5:'Shaded',6:'Pieces',7:'Pieces + Shaded',8:'Pieces + Diagonal',9:'Centres'};
+const SHORT={2:'Stroll',3:'Classic',4:'Diagonal',5:'Shaded',6:'Pieces',7:'Pieces + Shaded',8:'Pieces + Diagonal',9:'Centers'};
 
 let P,st,hist=[],fut=[],drag=null,cur=0,kbd=false;
 /* undo and redo keep whole-board snapshots; any new move clears the redo stack */
@@ -86,12 +86,14 @@ const keep=()=>{hist.push(st.slice());fut=[]};
 const $=PZ.$;
 const C=PZ.boot({
   key:'pigeon-plotter',
+  snapshot:()=>({s:st}),
+  restore:s=>{if(!s||!PZ.fit(s.s,P.n*P.n,0,3))return false;st=s.s.slice();hist=[];fut=[];cur=0;kbd=false;render()},
   stage:'<div class="board" id="cg" role="grid" aria-label="Pigeon plot"></div><svg id="cdiag" viewBox="0 0 9 9" preserveAspectRatio="none"></svg>',
   below:'<div class="counts" id="tl"></div>',
   extra:'<div class="panel"><h2>Options</h2><label class="opt"><input type="checkbox" id="optDot"> Tap a met number to dot its empty neighbours</label><label class="opt"><input type="checkbox" id="optRed"> Show mistakes in red</label></div>',
   rules:PZ_GAME_CONTENT['pigeon-plotter'].rules,
   buttons:[['undo','Undo'],['clear','Clear'],['hint','Hint']],
-  levels:LEVELS,daily:()=>dayLevel(PZ.playDate()),dailyNames:true,
+  levels:LEVELS,daily:()=>dayLevel(PZ.playDate()),dailyNames:true,renamedLevels:{'9×9 Centres':'9×9 Centers'},
   week:d=>`${SHORT[dayLevel(d)]} · ${PZ.DIFF[dayWant(d)]}`,
   print:()=>printIt(),
   /* difficulty-aware building: make a puzzle (aiming at want), rate it, then put it on the board */

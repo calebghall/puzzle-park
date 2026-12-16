@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.8.0] - 2026-12-15
+
+### Added
+- Unfinished daily puzzles are now saved. Leave a daily part way (close the tab, reload, follow a link, or lose the page on a phone)
+  and it comes back as you left it, with the board, notes, clock, hints and checks, behind a Resume button. Start over discards it.
+  This covers today's puzzle and earlier days, in every game including Jumble Gym and Lilypad Landing. Undo history is not kept,
+  and a day left unfinished is forgotten after 14 days. The puzzle hub shows these as In progress with the time so far.
+
+### Changed
+- Spelling is now American throughout: the Pigeon Plotter level is Centers, and the center star, squares and rules text match. Your
+  best time for that 9×9 level carries over.
+- Lilypad Landing's saved data is now included in Delete saved data.
+
 ## [0.7.0] - 2026-12-15
 
 ### Added
@@ -91,7 +104,7 @@
 - Rebalanced the weekly daily-puzzle schedule across Pigeon Plotter, Squirrel
   Tricks, Pollinator Parade, and Lilypad Landing to cap daily combined difficulty
   load and prevent back-to-back Jog days.
-- Updated Pigeon Plotter’s daily rotation to move Shaded to Saturday and Centres
+- Updated Pigeon Plotter’s daily rotation to move Shaded to Saturday and Centers
   to Monday, removed Diagonal variants from the weekly schedule (keeping them in
   the new-puzzle picker), and enforced target daily difficulty ratings.
 - Refined Pigeon Plotter hints to restrict what-if chains to Jog puzzles with

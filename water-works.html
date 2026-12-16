@@ -122,6 +122,10 @@ let R,H,FH,mark,hist=[],redo=[],drag=null,cur=0,kbd=false;/* FH: ends that are c
 const $=PZ.$;
 const C=PZ.boot({
   key:'water-works',
+  snapshot:()=>({h:H,m:[...mark]}),
+  restore:s=>{const N=R.n*R.n;if(!s||!PZ.fit(s.h,N,0,15)||!Array.isArray(s.m)||!s.m.every(e=>Array.isArray(e)&&Number.isInteger(e[0])&&e[0]>=0&&e[0]<N&&(e[1]==='x'||e[1]==='o')))return false;
+    fresh();if(s.h.some((v,i)=>(v&FH[i])!==FH[i]||(R.given.has(i)&&v!==R.given.get(i))))return false;
+    H=s.h.slice();mark=new Map(s.m);hist=[];redo=[];drag=null;cur=0;kbd=false;render()},
   stage:'<div class="board" id="pb" role="application" aria-label="Water Works board"><svg id="psvg"></svg></div>',
   rules:PZ_GAME_CONTENT['water-works'].rules,
   buttons:[['undo','Undo'],['clear','Clear'],['hint','Hint']],

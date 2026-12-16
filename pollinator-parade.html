@@ -1094,6 +1094,14 @@ function pushHist() {
 
 const C = PZ.boot({
   key: 'pollinator-parade',
+  snapshot: () => ({ v: vals, n: notes.map(x => [...x]), p: pinned.map(x => [...x]) }),
+  restore: (s) => {
+    const N = G.grid.cells.length, okSets = a => Array.isArray(a) && a.length === N && a.every(x => Array.isArray(x) && PZ.fit(x, x.length, 1, G.maxD));
+    if (!s || !Array.isArray(s.v) || s.v.length !== N || !okSets(s.n) || !okSets(s.p)) return false;
+    if (!s.v.every((d, i) => d === null || (Number.isInteger(d) && d >= 1 && d <= G.maxD)) || s.v.some((d, i) => G.givens.has(i) && d !== G.givens.get(i))) return false;
+    vals = s.v.slice(); notes = s.n.map(x => new Set(x)); pinned = s.p.map(x => new Set(x));
+    hist = []; redo = []; hl = null; checkBad = new Set(); renderBoard(); buildBedCards();
+  },
   stage: '<div class="board" id="hexWrap" role="application" aria-label="Pollinator Parade board"><div class="board-meta"><span id="cellInfo">Tap a hex to begin</span><span id="fillInfo">0 / 16 filled</span></div><svg id="hexSvg"></svg></div>',
   below: `<div class="pad">
     <div class="pad-top">

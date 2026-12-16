@@ -105,7 +105,7 @@ window.PZ_GAME_CONTENT = {
     rules: [
       'The board is a finished Scrabble position on a small 9×9 board, and the rack holds seven tiles. Drag tiles (or tap a tile, then a square) to rebuild the board however you like.',
       'Any tile on the board can be picked up and moved. No tile that began on the board may leave it, but rack tiles can go back to the rack. Drop a tile on another to swap them.',
-      'When you finish, the centre star must be covered, every tile joined in one group, and every run of two or more letters (across and down) a word. Words use the dictionary of 2 to 8 letter words.',
+      'When you finish, the center star must be covered, every tile joined in one group, and every run of two or more letters (across and down) a word. Words use the dictionary of 2 to 8 letter words.',
       'Only new or changed words score. A word with the same letters on the same squares as at the start scores nothing.',
       'A bonus square counts only under a tile that came from the rack or moved from another square. A tile left where it began switches its bonus square off. Letter bonuses apply first, then word bonuses. A blank scores 0.',
       "Master is the best score either of two solvers found; one improves the board line by line, the other tears the whole board down and rebuilds it, so Master asks for a bold full remeld. Master can be beaten. Bronze is the line solver's best, but never more than 60% of Master. Silver and Gold sit between them, each step the same factor. Press Submit once you reach a medal.",
@@ -205,7 +205,7 @@ window.PZ_GAME_CONTENT = {
     rules: [
       'Every row, column and outlined region holds exactly three pigeons (two on the smaller grids).',
       'A number counts the pigeons in the eight squares around it, diagonals included. Numbered squares never hold a pigeon.',
-      'Variants add regions: Diagonal adds both long diagonals, Shaded adds the four shaded windows, Centres adds one group made of the middle square of every box, and Pieces swaps the boxes for jigsaw pieces.',
+      'Variants add regions: Diagonal adds both long diagonals, Shaded adds the four shaded windows, Centers adds one group made of the middle square of every box, and Pieces swaps the boxes for jigsaw pieces.',
       'Tap a number whose pigeons are all placed to dot the rest of its neighbors (see Options).',
       'Tap once for a dot meaning no pigeon, twice for a pigeon, three times to clear. Drag to dot many squares.'
     ],
@@ -306,7 +306,7 @@ window.PZ_GAME_CONTENT = {
       'Tap near a square’s edge to lay a single pipe end there, handy for guesses. Tap the middle of a square to join it to pipe ends pointing at it, or to cycle × (no pipe), ● (pipe here) and blank. Tap the middle again to clear its pipe. An amber band marks an open end that still needs a partner.'
     ],
     printRules: [
-      'Draw one pipe from the arrow on the left to the arrow at the bottom, joining square centres.',
+      'Draw one pipe from the arrow on the left to the arrow at the bottom, joining square centers.',
       'It never branches or crosses itself. Shaded pieces are already laid.',
       'Each number counts the squares holding pipe in its row or column.'
     ]

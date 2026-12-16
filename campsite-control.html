@@ -83,6 +83,9 @@ const make=(lvl,r,want)=>{
 };
 const C=PZ.boot({
   key:'campsite-control',
+  snapshot:()=>({v:vals,n:notes,s:sel}),
+  restore:s=>{const N=P.n*P.n;if(!s||!PZ.fit(s.v,N,-1,2)||!PZ.fit(s.n,N,0,15)||!Number.isInteger(s.s)||s.s<-1||s.s>=N||s.v.some((v,i)=>P.giv[i]>=0&&v!==P.giv[i]))return false;
+    vals=s.v.slice();notes=s.n.slice();sel=s.s;hist=[];fut=[];render()},
   stage:'<div class="board cgrid" id="grid" role="grid" aria-label="Campsite grid"></div>',
   below:`<div class="pad" id="pad">${[0,1,2].map(s=>`<button data-s="${s}" aria-label="${NAME[s]}" title="${NAME[s]} (${'FTW'[s]})">${ic(s)}</button>`).join('')}</div>
     <div class="legend" aria-label="What beats what"><span>${ic(2)}<b>canteen</b> douses ${ic(0)}</span><span>${ic(0)}<b>fire</b> burns ${ic(1)}</span><span>${ic(1)}<b>tree</b> soaks up ${ic(2)}</span></div>`,

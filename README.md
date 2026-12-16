@@ -28,7 +28,7 @@ Ten daily logic puzzles in plain HTML, CSS and JavaScript. There is no build ste
 - **Printing:** print daily puzzles for a chosen date or paste one puzzle code to print that puzzle alone. Choose one or four cards per Letter page, two per landscape Letter page, or four 3 × 4.25 in mini cards. Rules can be included or omitted; toner-saver styling is optional.
 - **Hints:** each hint shows the next logical step. Hints add to the hint count, not the time.
 - **Installable and offline:** a web app manifest and service worker let the site be installed and played without a connection.
-- **Saving:** progress and stats are stored in the browser (localStorage). Pigeon Plotter's daily, the slowest to build, is built once in a background worker and saved, along with tomorrow's, so it opens at once.
+- **Saving:** progress and stats are stored in the browser (localStorage). A daily puzzle left unfinished is saved as you left it (board, notes, time, hints and checks) and offered again with Resume or Start over; the hub shows it as In progress. Undo history is not kept, and unfinished days are dropped after 14 days. Pigeon Plotter's daily, the slowest to build, is built once in a background worker and saved, along with tomorrow's, so it opens at once.
 - **Privacy and acknowledgements:** every page has footer links that open both dialogs. Saved data can be deleted from the Privacy dialog.
 
 ## Layout

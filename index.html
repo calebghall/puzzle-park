@@ -255,6 +255,7 @@ const results=[];
 let solved=0,totalSecs=0;
 document.getElementById('grid').innerHTML=GAMES.map(g=>{
   const st=load(g.key),pt=past&&st.past?st.past[today]:null,done=past?pt!=null:st.daily===today;if(done)solved++;
+  const pr=done?null:(load(g.key+'-progress')||{})[today],ip=pr&&pr.v===1&&pr.e>=0?pr:null;/* a daily left unfinished */
   const hn=done?(past?(st.pastHints||{})[today]||0:st.dailyHints||0):0;
   const cn=done?(past?(st.pastChecks||{})[today]||0:st.dailyChecks||0):0;
   const secs=done?(past?pt:st.dailyTime):null;if(secs!=null)totalSecs+=secs;
@@ -262,7 +263,7 @@ document.getElementById('grid').innerHTML=GAMES.map(g=>{
   return `<a class="card${done?' done':''}" href="${g.href}${dq}">
     <div class="pic">${ART[g.key]()}</div>
     <div class="body"><h2>${g.name}</h2><p>${PZ_GAME_CONTENT[g.key].hubDescription}</p>
-      <div class="status"><span class="s">${done?(past?'Solved':'Solved today')+(hn?` · ${hn} hint${hn>1?'s':''}`:'')+(cn?` · ${cw(cn)}`:''):(past?'Puzzle is ready':'Today’s puzzle is ready')}</span><span class="b">${secs!=null?fmt(secs):(st.solved?st.solved+' solved':'')}</span></div>
+      <div class="status"><span class="s">${done?(past?'Solved':'Solved today')+(hn?` · ${hn} hint${hn>1?'s':''}`:'')+(cn?` · ${cw(cn)}`:''):ip?`In progress · ${fmt(ip.e)}`:(past?'Puzzle is ready':'Today’s puzzle is ready')}</span><span class="b">${secs!=null?fmt(secs):(st.solved?st.solved+' solved':'')}</span></div>
     </div></a>`;
 }).join('');
 document.getElementById('count').textContent=solved;

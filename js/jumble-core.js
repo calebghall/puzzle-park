@@ -199,7 +199,7 @@
     for (let tries = 0; tries < 4; tries++) {
       const cells = new Array(NN).fill(null), left = freshLeft(), occ = [];
       const target = lvl.lo + Math.floor(r() * (lvl.hi - lvl.lo + 1));
-      /* a seed word across or down through the centre */
+      /* a seed word across or down through the center */
       const sd = r() < .5 ? 0 : 1, sl = 4 + Math.floor(r() * 4), pool = L.byLen[sl];
       let seed = null;
       for (let k = 0; k < 300 && !seed; k++) { const w = pickFrom(pool, r), u = {}; let ok = true; for (const c of w) { u[c] = (u[c] || 0) + 1; if (u[c] > left[c]) { ok = false; break; } } if (ok) seed = w; }
@@ -398,7 +398,7 @@
       return { ch, blank: false, from: -1, _r: rackAvail[ch].pop() };
     };
     const pick = a => a[Math.floor(rnd() * a.length)];
-    /* candidate: lay word w along (d, line) from k = a, through at least one tile already down (or the centre for the seed) */
+    /* candidate: lay word w along (d, line) from k = a, through at least one tile already down (or the center for the seed) */
     const evalCand = (d, line, a, w, seed) => {
       const use = {}, newIdx = []; let req = 0;
       for (let j = 0; j < w.length; j++) {
@@ -417,7 +417,7 @@
       return { d, line, a, w, newIdx, score: sc + 7 * req + rnd() * 5 };
     };
     const commit = c => { for (const i of c.newIdx) { const t = take(c.w[(c.d === 0 ? col(i) : row(i)) - c.a], i); grid[i] = t; occ.push(i); } };
-    /* seed through the centre */
+    /* seed through the center */
     let seedBest = null;
     for (let n = 0; n < (occ.length ? 0 : o.sample); n++) {
       const len = 4 + Math.floor(rnd() * 5), w = pick(L.byLen[len]), d = rnd() < .5 ? 0 : 1, mid = N >> 1;
@@ -477,7 +477,7 @@
 
   /* ---- locked words (optional mode) ----
      A locked tile is a start tile with lock: true. It can never move, lift or be rewritten, so its bonus square stays off for every
-     solver and player. The first locked word is the longest run through the centre star; a second (Late Game) is a run of 3+ tiles
+     solver and player. The first locked word is the longest run through the center star; a second (Late Game) is a run of 3+ tiles
      elsewhere, picked by a hash of the board, so the same board always locks the same words. Locking never changes the board or rack. */
   function lockWords(cells, n) {
     if (!n) return { cells, locked: [] };
