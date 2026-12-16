@@ -159,6 +159,11 @@ for(const L of LEVELS){
       const h=hintStep(p,vals);
       ok(h&&h.v===p.sol[h.i]&&vals[h.i]<0,'hint is a right placement');
       ok(h.msg&&h.msg.length>10&&h.reason.every(c=>c>=0&&c<p.n*p.n&&c!==h.i),'hint text and reason cells');
+      ok(!/undefined|NaN|null/.test(h.msg)&&h.msg.toLowerCase().includes(core.at(p,h.i)),'hint text names the square and has no stray values');
+      if(h.kind==='line'){const bars=h.msg.includes('  |  ')?h.msg.split('  |  ').length:1;ok(h.N>4||h.N===1||bars===h.N,'a line hint lists every way when it lists any');ok(/still needs/.test(h.msg)&&/in every one|one way/.test(h.msg),'a line hint says what is needed and why the square follows')}
+      if(h.kind==='hidden')ok(/still needs/.test(h.msg)&&/That leaves/.test(h.msg),'a hidden hint says what is left');
+      /* the words for why an icon cannot go somewhere agree with the engine's own test on this board */
+      {const cn=core.counts(p,vals);for(let i=0;i<vals.length;i+=3){if(vals[i]>=0)continue;for(let sy=0;sy<3;sy++)ok(!!core.whyNot(p,Int8Array.from(vals),i,sy,cn.rc,cn.cc)===!!core.blocked(p,Int8Array.from(vals),i,sy,cn.rc,cn.cc,false),'whyNot agrees with blocked')}}
       vals[h.i]=h.v;
     }
     ok(!vals.includes(-1)&&validGrid(p,vals),'hint walk solves the puzzle');
