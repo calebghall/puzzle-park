@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+- Copy score: the win banner of every game now has a Copy score button. It copies the game, the puzzle (daily date or puzzle code),
+  level, difficulty, time, hints and checks, plus a link that opens that exact puzzle, for a daily, an earlier day or a random puzzle.
+  A solved daily keeps the button when it reopens on its saved result. The hub's Share today's score button is unchanged.
+
 ## [0.8.0] - 2026-12-15
 
 ### Added

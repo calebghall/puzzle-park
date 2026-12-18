@@ -88,7 +88,7 @@ html.day .pz-dlg footer button.pz-danger{border-color:#c92a2a;color:#a81c1c}
 </div>
 <div class="pz-box">
 <h4>c. Puzzles and what you enter</h4>
-<p>Every puzzle is generated inside your web browser from a date, a level, a difficulty and a seed. Nothing you place, type or draw on a board, and no puzzle code you enter, is sent to this site or to anyone else. The share button copies a plain-text score card to your clipboard only when you press it.</p>
+<p>Every puzzle is generated inside your web browser from a date, a level, a difficulty and a seed. Nothing you place, type or draw on a board, and no puzzle code you enter, is sent to this site or to anyone else. The share and Copy score buttons copy a plain-text score card (with a link to the puzzle) to your clipboard only when you press them.</p>
 </div>
 
 <div class="pz-box">

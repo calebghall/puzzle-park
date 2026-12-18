@@ -105,6 +105,18 @@ window.PZ=(()=>{
     }
     return best};
   const copyText=async t=>{try{await navigator.clipboard.writeText(t);return true}catch(e){return false}};
+  /* plain-text score for one solved puzzle, ending in a link that opens that exact puzzle.
+     o = {game, daily, day (YYYYMMDD), code, level, diff (0..2 or null), t (seconds), h (hints), c (checks), title, noHint}.
+     A daily links by date, a random puzzle by code. */
+  const scoreText=o=>{
+    const dn=o.diff!=null?` · ${DIFF[o.diff]}`:'';
+    const ds=String(o.day),head=o.daily?`Daily · ${ds.slice(0,4)}-${ds.slice(4,6)}-${ds.slice(6)}`:`Puzzle ${o.code}`;
+    const title=o.title&&o.title!=='Solved.'&&o.title!==o.plainTitle?String(o.title).replace(/\.$/,''):'';
+    const res=[`Solved in ${fmt(o.t)}`,...(o.noHint?[]:[o.h?hintWord(o.h):'no hints']),...(o.c?[`${o.c} check${o.c===1?'':'s'}`]:[])].join(' · ');
+    return [`Puzzle Park · ${o.game}`,`${head} · ${o.level}${dn}`,...(title?[title]:[]),res,puzzleUrl(o.daily?null:o.code,o.daily?o.day:null)].join('\n')};
+  /* copy with a textarea fallback for pages where the clipboard API is blocked */
+  const copyTextSafe=async t=>{if(await copyText(t))return true;
+    try{const a=document.createElement('textarea');a.value=t;a.setAttribute('readonly','');a.style.cssText='position:fixed;top:0;left:0;opacity:0';document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();return !!ok}catch(e){return false}};
 
   /* ---- printing: plain black-and-white drawings of a puzzle, one card each ---- */
   const S=10;/* drawing units per square */
@@ -176,7 +188,7 @@ window.PZ=(()=>{
             <div class="veil" id="veil" hidden><strong>Paused</strong><p>The board is hidden and the clock has stopped.</p><button class="primary" id="resume">Resume</button></div>
           </div>
           ${cfg.below||''}
-          <div class="win" id="win" hidden><div><strong id="winTitle">Solved.</strong><p id="winText"></p></div><span class="winbtns"><button id="winReview" hidden>Review</button><button class="primary" id="winNew">Next puzzle</button></span></div>
+          <div class="win" id="win" hidden><div><strong id="winTitle">Solved.</strong><p id="winText"></p></div><span class="winbtns"><button id="winCopy" hidden aria-label="Copy score with puzzle link" title="Copy score with a link to this puzzle">Copy score</button><button id="winReview" hidden>Review</button><button class="primary" id="winNew">Next puzzle</button></span></div>
         </div>
         <div class="side">
           <div class="panel"><div class="btns">${[['check','Check'],...cfg.buttons.filter(b=>!['undo','redo','clear','reset','check'].includes(b[0]))].map(([id,l])=>`<button id="${id}">${l}</button>`).join('')}</div><p class="hint" id="msg"></p></div>
@@ -237,8 +249,12 @@ window.PZ=(()=>{
     const saved=()=>{if(isPast()){const k=dayNum(playDate());return st.past&&st.past[k]!=null?{t:st.past[k],h:(st.pastHints||{})[k]||0,c:(st.pastChecks||{})[k]||0,title:(st.pastTitle||{})[k]}:null}
       return st.daily===todaySeed()&&st.dailyTime!=null?{t:st.dailyTime,h:st.dailyHints||0,c:st.dailyChecks||0,title:st.dailyTitle}:null};
     const dailyText=(name,t,h,c)=>`${name} in ${fmt(t)}`+(h?` with ${hintWord(h)}`:' · no hints')+(c?` · ${checkWord(c)} that found mistakes`:'');
+    /* Copy score: the result the win banner shows ({t,h,c,title}), or null when the banner has none to copy (an unscored review) */
+    let shown=null,copyTimer=0;
+    const showCopy=r=>{shown=r;const b=$('winCopy');b.hidden=!r;b.textContent='Copy score';clearTimeout(copyTimer)};
+    const scoreOf=r=>scoreText({game:cfg.title,daily,day:dayNum(playDate()),code,level:cur.name,diff,t:r.t,h:r.h,c:r.c,title:r.title,plainTitle:content.winTitle,noHint:cfg.noHint});
     /* the banner for a finished daily: its saved result, Review (play again, unscored) and Next */
-    const showSaved=(sv,name)=>{$('winTitle').textContent=sv.title||'Solved.';$('winText').textContent=dailyText(name,sv.t,sv.h,sv.c);setNext($('winNew'),cfg.key);
+    const showSaved=(sv,name)=>{showCopy({t:sv.t,h:sv.h,c:sv.c,title:sv.title});$('winTitle').textContent=sv.title||'Solved.';$('winText').textContent=dailyText(name,sv.t,sv.h,sv.c);setNext($('winNew'),cfg.key);
       const r=$('winReview');r.hidden=false;r.onclick=()=>{wantReview=true;api.go(dailyLvl(),true)};$('win').classList.add('saved');$('win').hidden=false};
     setInterval(()=>{if(started&&!paused&&!solved&&!review&&!document.hidden){elapsed++;show();if(elapsed%5===0)persist()}},1000);
     const api={
@@ -256,7 +272,7 @@ window.PZ=(()=>{
       win:title=>{
         if(solved)return;solved=true;if(daily&&!review)dropProg();
         if(!title)title=content.winTitle;
-        if(review){setTimeout(()=>{const sv=saved();if(sv)showSaved(sv,cur.name);else{$('winTitle').textContent=title||'Solved.';$('winText').textContent=`${cur.name} · review`;setNext($('winNew'),cfg.key);$('winReview').hidden=true;$('win').hidden=false}},0);return}
+        if(review){setTimeout(()=>{const sv=saved();if(sv)showSaved(sv,cur.name);else{showCopy(null);$('winTitle').textContent=title||'Solved.';$('winText').textContent=`${cur.name} · review`;setNext($('winNew'),cfg.key);$('winReview').hidden=true;$('win').hidden=false}},0);return}
         /* record a moment later, so a hint that just finished the puzzle is counted first */
         setTimeout(()=>{
         st.solved=(st.solved||0)+1;st.best=st.best||{};
@@ -268,6 +284,7 @@ window.PZ=(()=>{
           if(st.past[k]==null){st.past[k]=elapsed;st.pastHints[k]=hints;st.pastChecks[k]=checks;st.pastTitle[k]=title||'Solved.'}}
         else if(daily&&!saved()){st.daily=todaySeed();st.dailyTime=elapsed;st.dailyHints=hints;st.dailyChecks=checks;st.dailyTitle=title||'Solved.'}
         save(cfg.key,st);
+        showCopy({t:elapsed,h:hints,c:checks,title});
         $('winTitle').textContent=title||'Solved.';
         $('winText').textContent=`${cur.name} in ${fmt(elapsed)}`+(hints?` with ${hintWord(hints)}`+(!daily&&prev!=null?` · best without hints ${fmt(prev)}`:''):daily?' · no hints':rec?' · no hints · a new best':` · no hints · best ${fmt(prev)}`)+(checks?` · ${checkWord(checks)} that found mistakes`:'');
         if(daily)setNext($('winNew'),cfg.key);else{$('winNew').textContent='Next puzzle';$('winNew').onclick=()=>api.go(cur,false)}
@@ -284,7 +301,7 @@ window.PZ=(()=>{
         if(want==null&&!isDaily)want=diffPref(cfg.key);
         /* "Any" picks a target from the seed, so the code can always name the difficulty that was asked for */
         const asked=want>=0;if(!isDaily&&cfg.make&&cfg.rate&&!asked)want=raw%3;
-        api.setPaused(false);$('win').hidden=true;$('codeCopy').hidden=true;$('linkCopy').hidden=true;
+        api.setPaused(false);$('win').hidden=true;showCopy(null);$('codeCopy').hidden=true;$('linkCopy').hidden=true;
         show();sizes();stats();api.say(cfg.intro||'');
         /* the board stays blurred behind Begin; the clock starts when the player does */
         waiting=true;$('stage').classList.add('waiting');$('startVeil').hidden=false;$('startOver').hidden=true;$('startBtn').textContent='Begin';
@@ -353,6 +370,9 @@ window.PZ=(()=>{
       const r=openCode(v,cfg.key,c=>{if(!cfg.levels[c.lv])return 'That code was not recognised. Check it for typos.';api.go(cfg.levels[c.lv],false,c.seed,c.d);return ''});if(r)api.say(r)};
     $('codeCopy').onclick=async()=>{if(!code)return;api.say(await copyText(code)?`Copied ${code}. Anyone can enter it under New puzzle to play this exact puzzle.`:`This puzzle's code is ${code}.`)};
     $('linkCopy').onclick=async()=>{const url=puzzleUrl(code,daily?dayNum(playDate()):null);api.say(await copyText(url)?'Copied puzzle link.':`Puzzle link: ${url}`)};
+    $('winCopy').onclick=async()=>{if(!shown)return;const t=scoreOf(shown),b=$('winCopy');
+      const ok=await copyTextSafe(t);b.textContent=ok?'Copied ✓':'Copy failed';clearTimeout(copyTimer);copyTimer=setTimeout(()=>{b.textContent='Copy score'},2200);
+      api.say(ok?'Copied your score with a link to this puzzle.':'Could not copy automatically. Score: '+t.replace(/\n/g,' · '))};
     $('pause').onclick=()=>api.setPaused(!paused);
     /* the current puzzle as a printable card (blank, no progress) */
     api.sheet=()=>{const p=cfg.print();return sheet({key:cfg.key,title:cfg.title,label:$('label').textContent,...p})};
@@ -369,5 +389,5 @@ window.PZ=(()=>{
   const fit=(a,len,lo,hi)=>Array.isArray(a)&&a.length===len&&a.every(v=>Number.isInteger(v)&&v>=lo&&v<=hi);
   const cellFrom=(el,e,n,m)=>{const r=el.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)/r.width*n),y=Math.floor((e.clientY-r.top)/r.height*(m||n));return x<0||y<0||x>=n||y>=(m||n)?-1:y*n+x};
 
-  return {ICON,hintTracker,hintKey,REPEAT,weekRows,weekBody,shortcuts,fold,DIFF,diffPref,setDiffPref,diffPicker,buildPuzzle,hintWord,makeCode,readCode,codeParam,codeHref,puzzleUrl,codeBox,openCode,copyText,TAG,dayNum,playDate,isPast,dayQ,nextDaily,setNext,dayPicker,$,rng,shuffle,pick,nb,todaySeed,fmt,load,save,esc,boot,fit,cellFrom,S,prGrid,prText,prSvg,sheet,printCards,flash,unflash};
+  return {ICON,hintTracker,hintKey,REPEAT,weekRows,weekBody,shortcuts,fold,DIFF,diffPref,setDiffPref,diffPicker,buildPuzzle,hintWord,makeCode,readCode,codeParam,codeHref,puzzleUrl,codeBox,openCode,copyText,scoreText,TAG,dayNum,playDate,isPast,dayQ,nextDaily,setNext,dayPicker,$,rng,shuffle,pick,nb,todaySeed,fmt,load,save,esc,boot,fit,cellFrom,S,prGrid,prText,prSvg,sheet,printCards,flash,unflash};
 })();
