@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.9.0] - 2026-12-17
 
 ### Added
 - Print several of one game: the print page now has three modes. Daily set (as before), Several of one game (pick a game, a level or
