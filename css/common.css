@@ -116,3 +116,5 @@ details.fold>summary:focus-visible{outline:2px solid var(--accent);outline-offse
 .week span{display:flex;justify-content:space-between;gap:10px;padding:5px 10px;border-radius:8px;background:var(--cell);font-size:13px;color:var(--mute)}
 .week span b{color:var(--ink);font-weight:700}
 .week span.today{outline:2px solid var(--accent);color:var(--ink)}
+.printmore{margin:8px 0 0;font-size:14px}
+.printmore a{color:var(--accent);font-weight:700}

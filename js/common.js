@@ -40,7 +40,8 @@ window.PZ=(()=>{
   /* stroked icons for the top bar: undo and redo are arched arrows, clear is a full looped arrow */
   const ICON={undo:'<path d="M7.5 4 3.5 8l4 4"/><path d="M4 8h8a4.5 4.5 0 0 1 0 9H9"/>',
     redo:'<path d="M12.5 4l4 4-4 4"/><path d="M16 8H8a4.5 4.5 0 0 0 0 9h3"/>',
-    clear:'<path d="M4 10a6 6 0 1 0 2-4.5"/><path d="M4 3v4h4"/>'};
+    clear:'<path d="M4 10a6 6 0 1 0 2-4.5"/><path d="M4 3v4h4"/>',
+    print:'<path d="M6 7V3h8v4"/><path d="M6 14H4.5A1.5 1.5 0 0 1 3 12.5v-4A1.5 1.5 0 0 1 4.5 7h11A1.5 1.5 0 0 1 17 8.5v4a1.5 1.5 0 0 1-1.5 1.5H14"/><path d="M6 11h8v6H6z"/>'};
   const iconBtn=(id,label,keys,ic)=>`<button class="pausebtn iconbtn" id="${id}" aria-label="${label}" title="${label}${keys?` (${keys})`:''}"><svg viewBox="0 0 20 20" aria-hidden="true">${ICON[ic||id]}</svg></button>`;
   const MOD=/Mac|iPhone|iPad/.test(typeof navigator!=='undefined'?navigator.platform||'':'')?'⌘':'Ctrl+';
   /* the shared keys: undo, redo, hint and check. Board keys (arrows, space) belong to each game. */
@@ -181,7 +182,7 @@ window.PZ=(()=>{
           <div class="bar">
             <span class="tagwrap"><span class="tag" id="label"></span><button class="codecopy" id="codeCopy" hidden aria-label="Copy puzzle code" title="Copy puzzle code">Copy code</button><button class="codecopy" id="linkCopy" hidden aria-label="Copy puzzle link" title="Copy puzzle link">Copy link</button></span>
             <span class="clock"><span class="hintct" id="hintCt" hidden></span><span class="timer" id="timer">0:00</span>
-              <button class="pausebtn" id="pause" aria-label="Pause" title="Pause" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path id="pauseIcon" d="${PAUSE}"/></svg></button>${iconBtn('undo','Undo',MOD+'Z')}${iconBtn('redo','Redo',MOD+'⇧Z')}${cfg.buttons.some(b=>b[0]==='clear'||b[0]==='reset')?iconBtn(cfg.buttons.some(b=>b[0]==='reset')?'reset':'clear',cfg.buttons.some(b=>b[0]==='reset')?'Restart':'Clear','','clear'):''}</span>
+              <button class="pausebtn" id="pause" aria-label="Pause" title="Pause" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path id="pauseIcon" d="${PAUSE}"/></svg></button>${cfg.print?iconBtn('printNow','Print this puzzle','','print'):''}${iconBtn('undo','Undo',MOD+'Z')}${iconBtn('redo','Redo',MOD+'⇧Z')}${cfg.buttons.some(b=>b[0]==='clear'||b[0]==='reset')?iconBtn(cfg.buttons.some(b=>b[0]==='reset')?'reset':'clear',cfg.buttons.some(b=>b[0]==='reset')?'Restart':'Clear','','clear'):''}</span>
           </div>
           <div class="bw"><div id="stage">${cfg.stage}</div>
             <div class="startveil" id="startVeil" hidden><strong id="startTitle">Ready?</strong><p id="startInfo"></p><button class="primary" id="startBtn">Begin</button><button id="startOver" hidden>Start over</button></div>
@@ -345,7 +346,7 @@ window.PZ=(()=>{
           else if(r)dropProg()}
         ready=true;
       },
-      begin:()=>{const param=codeParam(),c=param&&readCode(param);if(c&&c.key===cfg.key&&cfg.levels[c.lv]){api.go(cfg.levels[c.lv],false,c.seed,c.d);return}
+      begin:()=>{if(queryValue('batch'))return;const param=codeParam(),c=param&&readCode(param);if(c&&c.key===cfg.key&&cfg.levels[c.lv]){api.go(cfg.levels[c.lv],false,c.seed,c.d);return}
         if(c&&c.key!==cfg.key){location.href=codeHref(c);return}
         api.go(dailyLvl(),true)},
       code:()=>code,
@@ -358,7 +359,7 @@ window.PZ=(()=>{
     };
     function sizes(){
       $('sizes').innerHTML=`<button data-d="1" aria-pressed="${daily}">${isPast()?'This day\'s puzzle':'Today\'s puzzle'}</button>`+(isPast()?`<button data-t="1">Back to today</button>`:'')+
-        (()=>{const lb=cfg.levels.map((l,i)=>`<button data-i="${i}" aria-pressed="${!daily&&l===cur}">${l.name}</button>`).join('');return levelLabel?`<div class="diffpick lvpick" role="group" aria-label="${esc(levelLabel)}"><span>${esc(levelLabel)}</span>${tipBtn(levelTip,levelLabel.toLowerCase())}${lb}${tipText(levelTip)}</div>`:lb})()+(cfg.rate?diffPicker(cfg.key,diffTip):'')+dayPicker()+codeBox();
+        (()=>{const lb=cfg.levels.map((l,i)=>`<button data-i="${i}" aria-pressed="${!daily&&l===cur}">${l.name}</button>`).join('');return levelLabel?`<div class="diffpick lvpick" role="group" aria-label="${esc(levelLabel)}"><span>${esc(levelLabel)}</span>${tipBtn(levelTip,levelLabel.toLowerCase())}${lb}${tipText(levelTip)}</div>`:lb})()+(cfg.rate?diffPicker(cfg.key,diffTip):'')+dayPicker()+codeBox()+(cfg.print?`<p class="printmore"><a href="print.html?game=${encodeURIComponent(cfg.key)}&level=${Math.max(0,cfg.levels.indexOf(cur))}${cfg.rate&&diffPref(cfg.key)>=0?'&diff='+diffPref(cfg.key):''}">Print several of this game</a></p>`:'');
     }
     function stats(){
       const b=st.best||{};
@@ -376,6 +377,12 @@ window.PZ=(()=>{
     $('pause').onclick=()=>api.setPaused(!paused);
     /* the current puzzle as a printable card (blank, no progress) */
     api.sheet=()=>{const p=cfg.print();return sheet({key:cfg.key,title:cfg.title,label:$('label').textContent,...p})};
+    /* print.html loads a game page with ?batch=1 (no daily is built) and asks it for one card per puzzle:
+       card(levelIndex, want, seed) builds exactly the puzzle that code names (want -1 = Any, which picks seed%3 as the page does) */
+    if(cfg.print)window.PZ_BATCH={levels:cfg.levels.map(l=>l.name),rated:!!(cfg.make&&cfg.rate),
+      card:async(i,want,raw)=>{const lvl=cfg.levels[i];if(!lvl)throw new Error('no such level');await api.go(lvl,false,raw,want,true);return api.sheet()}};
+    /* Print button in the top bar: the puzzle on screen, blank, one per page. "Print several" lives on print.html */
+    if(cfg.print)$('printNow').onclick=()=>{if(!ready){api.say("The puzzle is still building.");return}printCards([api.sheet()],'single')};
     $('resume').onclick=()=>api.setPaused(false);
     $('startBtn').onclick=()=>{waiting=false;started=true;$('stage').classList.remove('waiting');$('startVeil').hidden=true;$('startOver').hidden=true;$('startBtn').textContent='Begin'};
     $('startOver').onclick=()=>{dropProg();api.go(dailyLvl(),true,null,null,true)};

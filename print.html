@@ -32,6 +32,19 @@
 .go:disabled{opacity:.5;cursor:progress}
 .go svg{width:16px;height:16px;fill:currentColor}
 .status{color:var(--mute);font-size:14px}
+.modes{display:flex;flex-wrap:wrap;gap:6px;width:100%}
+.modes button{font:700 14px Figtree,sans-serif;color:var(--accent);background:transparent;border:1.5px solid var(--accent);border-radius:999px;min-height:36px;padding:0 14px;cursor:pointer}
+.modes button[aria-pressed=true]{background:var(--accent);color:var(--bg)}
+.pane{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;width:100%;color:var(--mute);font-size:14px}
+.pane label{display:inline-flex;align-items:center;gap:7px}
+.pane select,.pane input[type=number]{background:var(--bg);color:var(--ink);border:1px solid var(--edge);border-radius:8px;padding:6px 8px;font:inherit;color-scheme:inherit}
+.pane input[type=number]{width:4.5em}
+.pane textarea{width:100%;min-height:92px;background:var(--bg);color:var(--ink);border:1px solid var(--edge);border-radius:8px;padding:8px 10px;font:600 13px ui-monospace,Menlo,monospace;text-transform:uppercase;resize:vertical}
+.pane textarea::placeholder{text-transform:none;color:var(--mute)}
+.pane small{flex:0 0 100%;color:var(--mute);font-size:12px}
+.sec{display:inline-flex;align-items:center;gap:8px;font:700 14px Figtree,sans-serif;color:var(--accent);background:transparent;border:1.5px solid var(--accent);border-radius:10px;min-height:36px;padding:0 14px;cursor:pointer}
+.sec:hover{background:var(--ghost-h)}
+.codelist{width:100%;font:600 12px ui-monospace,Menlo,monospace;color:var(--mute);overflow-wrap:anywhere;user-select:all}
 #preview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.25in}
 #preview .pz-card{height:4.55in;padding:10px 12px;gap:6px}
 #preview .pz-card h3{font-size:17px}
@@ -77,22 +90,36 @@
 <div class="wrap">
   <a class="back" href="index.html">‹ All puzzles</a>
   <h1>Print puzzles</h1>
-  <p class="sub" id="sub">Choose a daily date and puzzles, or enter one puzzle code to print just that puzzle. Pick a page size and print style.</p>
+  <p class="sub" id="sub">Print a day's set, a batch of puzzles from one game, or the puzzles behind a list of puzzle codes.</p>
   <div class="tools">
+    <div class="modes" role="group" aria-label="What to print">
+      <button type="button" data-m="daily" aria-pressed="true">Daily set</button>
+      <button type="button" data-m="multi" aria-pressed="false">Several of one game</button>
+      <button type="button" data-m="codes" aria-pressed="false">From puzzle codes</button>
+    </div>
     <div class="options">
-      <label>Daily date <input id="date" type="date"></label>
+      <label id="dateRow">Daily date <input id="date" type="date"></label>
       <label>Page <select id="layout"><option value="letter">Letter · 4 per page</option><option value="mini">Letter · 4 per page (Mini)</option><option value="landscape">Letter · 2 per page</option><option value="one">Letter · 1 per page</option></select></label>
       <label><input id="economy" type="checkbox"> Toner saver</label>
       <label class="option-check"><input id="rules" type="checkbox"> Print rules</label>
     </div>
-    <div class="code-entry">
-      <label for="code">Puzzle code (optional)</label>
-      <input id="code" type="text" aria-describedby="code-help" placeholder="Paste a puzzle code">
-      <small id="code-help">A code prints only its matching puzzle. Leave blank to use the daily checkboxes.</small>
-    </div>
     <div class="picks" id="picks"></div>
+    <div class="pane" id="paneMulti" hidden>
+      <label>Game <select id="mGame"></select></label>
+      <label>Level <select id="mLevel" disabled><option>Loading…</option></select></label>
+      <label id="mDiffRow">Difficulty <select id="mDiff"><option value="-1">Any</option><option value="0">Stroll</option><option value="1">Walk</option><option value="2">Jog</option></select></label>
+      <label>How many <input id="mCount" type="number" min="1" max="24" value="4" inputmode="numeric"></label>
+      <button class="sec" id="mNew" type="button">New set</button>
+      <small>Every puzzle is a different random puzzle with its own code, printed on its card. Harder games take longer to build.</small>
+    </div>
+    <div class="pane" id="paneCodes" hidden>
+      <label for="codes" style="flex:0 0 100%">Puzzle codes, one per line (any games)</label>
+      <textarea id="codes" spellcheck="false" autocapitalize="characters" placeholder="e.g. WATER-2W-K3QF7X"></textarea>
+      <button class="sec" id="cBuild" type="button">Build puzzles</button>
+    </div>
     <button class="go" id="go" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2h10v4H5zM3 7h14a1.5 1.5 0 0 1 1.5 1.5V14H15v-2H5v2H1.5V8.5A1.5 1.5 0 0 1 3 7zM5 13h10v5H5z"/></svg>Print</button>
     <span class="status" id="status" aria-live="polite">Building today’s puzzles…</span>
+    <div class="codelist" id="codelist" hidden></div>
   </div>
   <div id="preview" class="pz-set"></div>
 </div>
@@ -102,107 +129,148 @@
 <script>
 {
 const GAMES=[['pollinator-parade'],['squirrel-tricks'],['lanterns'],['path'],['flower-patch'],['acorn-stash'],['word-garden'],['number-playground'],['water-works'],['pigeon-plotter'],['pond-boats'],['campsite-control']].map(([k])=>[k,PZ_GAME_CONTENT[k].name]);
-const $=PZ.$,cards={},on={},frames={},generation={},dailyErrors={},codeInput=$('code');
-let customCard=null,customKey='',customMessage='';
+const NAME=Object.fromEntries(GAMES),$=PZ.$,SEEDS=32**5,MAXN=24;
+const q=new URLSearchParams(location.search);
+let mode='daily';
+/* daily set: one card per game for the chosen date */
+const cards={},on={},dailyErrors={},dailyGen={};let dailyStarted=false;
+/* batch (several of one game, or codes): cards in order, built one at a time in a page per game */
+const batch={cards:[],specs:[],total:0,err:'',serial:0,note:''};
+const df={};/* daily-set frames, by game key */
+const bf={};/* game key -> {f, ready:Promise, q:Promise (card queue)} */
+const meta={};/* game key -> {levels, rated} */
 const today=new Date(),dateInput=$('date');
 dateInput.value=`${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
 dateInput.max=dateInput.value;
 $('picks').innerHTML=GAMES.map(([k,n])=>`<div class="pick"><label><input type="checkbox" data-k="${k}" checked> ${n}</label></div>`).join('');
+$('mGame').innerHTML=GAMES.map(([k,n])=>`<option value="${k}">${n}</option>`).join('');
 GAMES.forEach(([k])=>on[k]=true);
+
+const wait=(f,test,ms=150,max=200)=>new Promise((res,rej)=>{let t=0;const tick=()=>{let v;try{v=test(f.contentWindow)}catch(e){}if(v)return res(v);if(++t>=max)return rej(new Error('timeout'));setTimeout(tick,ms)};f.addEventListener('load',tick,{once:true})});
+const frame=(url,title)=>{const f=document.createElement('iframe');f.src=url;f.title=title;f.tabIndex=-1;$('frames').appendChild(f);return f};
+const layoutClass=()=>{const l=$('layout').value;return l==='one'?'pz-one-set':l==='landscape'?'pz-landscape-set':l==='mini'?'pz-mini-set':'pz-set'};
+const perPage=()=>{const l=$('layout').value;return l==='one'?1:l==='landscape'?2:4};
+const pageText=n=>{const l=$('layout').value,pages=Math.ceil(n/perPage());return `${n} puzzle${n===1?'':'s'} ready on ${pages} ${l==='landscape'?'landscape Letter page':l==='mini'?'mini-card page':'Letter page'}${pages===1?'':'s'}${l==='mini'?' (3 × 4.25 in).':'.'}`};
+
+/* ---- a game page loaded for batch use: it builds no daily, and builds one card per call ---- */
+function batchFrame(k){
+  if(bf[k])return bf[k];
+  const f=frame(`${k}.html?batch=1`,NAME[k]);
+  const e=bf[k]={f,q:Promise.resolve(),ready:wait(f,w=>w.PZ_BATCH).then(b=>{meta[k]={levels:b.levels,rated:b.rated};return b})};
+  e.ready.catch(()=>{});
+  return e}
+function dropFrames(keep){for(const k in bf)if(!keep||!keep.includes(k)){bf[k].f.remove();delete bf[k]}}
+/* one card at a time per page: building a puzzle replaces the page's current one */
+function cardOf(k,lv,d,seed){const e=batchFrame(k);const run=()=>e.ready.then(b=>b.card(lv,d==null?-1:d,seed));const r=e.q.then(run,run);e.q=r.catch(()=>{});return r}
+
+async function runBatch(specs,note){
+  const my=++batch.serial;
+  batch.specs=specs;batch.total=specs.length;batch.cards=new Array(specs.length).fill(null);batch.err='';batch.note=note||'';
+  dropFrames([...new Set(specs.map(s=>s.key))]);show();
+  for(let i=0;i<specs.length;i++){
+    const s=specs[i];
+    try{
+      const card=await cardOf(s.key,s.lv,s.d,s.seed);
+      if(my!==batch.serial)return;
+      batch.cards[i]=card
+    }catch(e){
+      if(my!==batch.serial)return;
+      batch.err=e&&e.message==='no such level'?`${PZ.makeCode(s.key,s.lv,s.d,s.seed)} is not available for ${NAME[s.key]}.`:`${NAME[s.key]} could not be built.`;
+      batch.total=0;show();return}
+    show()}
+  codeList()}
+function codeList(){const el=$('codelist');
+  if(batch.err||!batch.specs.length||batch.cards.some(c=>!c)){el.hidden=true;return}
+  el.hidden=false;el.textContent='Codes: '+batch.specs.map(s=>PZ.makeCode(s.key,s.lv,s.d,s.seed)).join('  ')}
+
+/* ---- several of one game ---- */
+function fillLevels(k){
+  const m=meta[k],sel=$('mLevel'),want=q.has('level')&&!fillLevels.done?+q.get('level'):null;
+  sel.innerHTML=(m.levels.length>1?'<option value="-1">All levels, mixed</option>':'')+m.levels.map((n,i)=>`<option value="${i}">${n}</option>`).join('');
+  sel.disabled=false;
+  if(want!=null&&want>=0&&want<m.levels.length)sel.value=String(want);
+  else sel.value=m.levels.length>1?'-1':'0';
+  $('mDiffRow').hidden=!m.rated;
+  if(q.has('diff')&&m.rated&&!fillLevels.done&&+q.get('diff')>=0&&+q.get('diff')<3)$('mDiff').value=q.get('diff');
+  fillLevels.done=true}
+async function multiGame(){
+  const k=$('mGame').value;
+  $('mLevel').disabled=true;$('mLevel').innerHTML='<option>Loading…</option>';
+  batch.serial++;batch.cards=[];batch.total=0;batch.err='';batch.specs=[];$('codelist').hidden=true;
+  dropFrames([k]);show();
+  try{await batchFrame(k).ready}catch(e){if($('mGame').value===k){batch.err=`${NAME[k]} could not be built.`;show()}return}
+  if($('mGame').value!==k)return;
+  fillLevels(k);multiGenerate()}
+function multiGenerate(){
+  const k=$('mGame').value,m=meta[k];if(!m)return;
+  const n=Math.max(1,Math.min(MAXN,Math.floor(+$('mCount').value)||1));$('mCount').value=n;
+  const lvSel=+$('mLevel').value,dSel=+$('mDiff').value,specs=[];
+  for(let i=0;i<n;i++){const seed=Math.floor(Math.random()*SEEDS);
+    specs.push({key:k,lv:lvSel>=0?lvSel:i%m.levels.length,d:m.rated?(dSel>=0?dSel:seed%3):null,seed})}
+  runBatch(specs)}
+
+/* ---- from codes ---- */
+function codesBuild(){
+  const toks=$('codes').value.split(/[\s,;]+/).filter(Boolean),specs=[],bad=[];
+  for(const t of toks){const c=PZ.readCode(t);if(c&&NAME[c.key])specs.push(c);else bad.push(t)}
+  if(specs.length>MAXN*2){batch.serial++;batch.specs=[];batch.cards=[];batch.total=0;batch.err=`At most ${MAXN*2} puzzles at once.`;show();return}
+  if(!specs.length){batch.serial++;batch.specs=[];batch.cards=[];batch.total=0;batch.err=toks.length?'None of those codes were recognized. Check them for typos.':'';$('codelist').hidden=true;show();return}
+  runBatch(specs,bad.length?`Skipped ${bad.length} unrecognized code${bad.length===1?'':'s'}: ${bad.slice(0,3).join(', ')}${bad.length>3?'…':''}.`:'')}
+
+/* ---- daily set ---- */
+function buildDaily(k){
+  const serial=(dailyGen[k]||0)+1;dailyGen[k]=serial;
+  if(df[k]){df[k].remove();delete df[k]}
+  delete cards[k];delete dailyErrors[k];show();
+  const f=df[k]=frame(`${k}.html?date=${encodeURIComponent(dateInput.value)}`,NAME[k]);
+  wait(f,w=>w.PZ_SHEET).then(()=>{if(dailyGen[k]!==serial)return;cards[k]=f.contentWindow.PZ_SHEET();f.remove();delete df[k];show()},
+    ()=>{if(dailyGen[k]!==serial)return;f.remove();delete df[k];dailyErrors[k]=`${NAME[k]} could not be built.`;show()})}
+function startDaily(){if(dailyStarted)return;dailyStarted=true;GAMES.forEach(([k])=>buildDaily(k))}
+
+/* ---- preview and status ---- */
 function show(){
-  const customMode=!!codeInput.value.trim();
-  const selected=customMode?(customCard?[[customKey,customCard]]:[]):GAMES.filter(([k])=>on[k]&&cards[k]);
-  const layout=$('layout').value;
-  const layoutClass=layout==='one'?'pz-one-set':layout==='landscape'?'pz-landscape-set':layout==='mini'?'pz-mini-set':'pz-set';
-  $('preview').className=[layoutClass,$('economy').checked?'pz-ink-saver':'',$('rules').checked?'':'pz-no-rules'].filter(Boolean).join(' ');
-  const visible=customMode?selected:GAMES.filter(([k])=>cards[k]).map(([k])=>[k,cards[k]]);
-  $('preview').innerHTML=visible.map(([k,card])=>card.replace('<section class="pz-card"',`<section class="pz-card${customMode||on[k]?'':' off'}"`)).join('');
-  $('go').disabled=customMode?!customCard:(!selected.length||GAMES.some(([k])=>on[k]&&!cards[k]));
-  if(customMode){$('status').textContent=customMessage||'Enter a valid puzzle code.';return}
-  const missing=GAMES.filter(([k])=>on[k]&&!cards[k]),failed=missing.find(([k])=>dailyErrors[k]);
-  if(failed){$('status').textContent=dailyErrors[failed[0]];return}
-  if(missing.length){$('status').textContent=`Building ${missing.length} daily puzzle${missing.length===1?'':'s'}…`;return}
-  const perPage=layout==='one'?1:layout==='landscape'?2:4;
-  const pages=Math.ceil(selected.length/perPage);
-  const sizeText=layout==='landscape'?'landscape Letter page':layout==='mini'?'mini-card page':'Letter page';
-  $('status').textContent=`${selected.length} puzzle${selected.length===1?'':'s'} ready on ${pages} ${sizeText}${pages===1?'':'s'}${layout==='mini'?' (3 × 4.25 in).':'.'}`;
-}
-function build(k,name){
-  const serial=(generation[k]||0)+1;generation[k]=serial;
-  if(frames[k])frames[k].remove();
-  delete cards[k];
-  delete dailyErrors[k];
-  const url=`${k}.html?date=${encodeURIComponent(dateInput.value)}`;
-  show();
-  buildCard(k,name,url,serial);
-}
-function buildCard(k,name,url,serial){
-  const f=document.createElement('iframe');frames[k]=f;f.src=url;f.title=name;f.tabIndex=-1;
-  let tries=0;
-  const grab=()=>{
-    if(generation[k]!==serial)return;
-    const w=f.contentWindow;
-    if(w&&w.PZ_SHEET){
-      cards[k]=w.PZ_SHEET();
-      f.remove();delete frames[k];show();return
-    }
-    if(++tries<120)setTimeout(grab,150);
-    else{f.remove();delete frames[k];dailyErrors[k]=`${name} could not be built.`;show()}
-  };
-  f.onload=grab;$('frames').appendChild(f);
-}
-GAMES.forEach(([k,n])=>build(k,n));
+  const cls=[layoutClass(),$('economy').checked?'pz-ink-saver':'',$('rules').checked?'':'pz-no-rules'].filter(Boolean).join(' ');
+  $('preview').className=cls;
+  if(mode==='daily'){
+    const selected=GAMES.filter(([k])=>on[k]&&cards[k]);
+    $('preview').innerHTML=GAMES.filter(([k])=>cards[k]).map(([k])=>cards[k].replace('<section class="pz-card"',`<section class="pz-card${on[k]?'':' off'}"`)).join('');
+    const missing=GAMES.filter(([k])=>on[k]&&!cards[k]),failed=missing.find(([k])=>dailyErrors[k]);
+    $('go').disabled=!selected.length||missing.length>0;
+    $('status').textContent=failed?dailyErrors[failed[0]]:missing.length?`Building ${missing.length} daily puzzle${missing.length===1?'':'s'}…`:selected.length?pageText(selected.length):'Choose at least one puzzle.';
+    return}
+  const done=batch.cards.filter(Boolean),all=batch.total>0&&done.length===batch.total&&!batch.err;
+  $('preview').innerHTML=done.join('');
+  $('go').disabled=!all;
+  $('status').textContent=batch.err||(batch.total?(all?pageText(done.length):`Building puzzle ${done.length+1} of ${batch.total}…`):mode==='multi'?'Loading…':'Paste one or more puzzle codes, then Build puzzles.')+(batch.note&&(all||!batch.total)?' '+batch.note:'')}
+
+function setMode(m){
+  mode=m;
+  document.querySelectorAll('.modes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));
+  $('picks').hidden=m!=='daily';$('dateRow').hidden=m!=='daily';$('paneMulti').hidden=m!=='multi';$('paneCodes').hidden=m!=='codes';
+  $('codelist').hidden=true;
+  if(m==='daily'){dropFrames([]);startDaily();show();return}
+  batch.serial++;batch.cards=[];batch.specs=[];batch.total=0;batch.err='';batch.note='';
+  if(m==='multi')multiGame();else{dropFrames([]);show();if($('codes').value.trim())codesBuild()}}
+
+document.querySelector('.modes').onclick=e=>{const b=e.target.closest('button');if(b&&b.dataset.m!==mode)setMode(b.dataset.m)};
 $('picks').onchange=e=>{const k=e.target.dataset.k;if(k){on[k]=e.target.checked;show()}};
-function buildCode(){
-  const raw=codeInput.value.trim();
-  generation.custom=(generation.custom||0)+1;
-  if(frames.custom){frames.custom.remove();delete frames.custom}
-  customCard=null;customKey='';customMessage='';
-  if(!raw){show();return}
-  const c=PZ.readCode(raw),game=c&&GAMES.find(([k])=>k===c.key);
-  if(!game){customMessage='Enter a valid puzzle code.';show();return}
-  customMessage=`Building ${game[1]} puzzle…`;
-  show();
-  const serial=generation.custom;
-  const normalized=raw.replace(/\s+/g,'');
-  const url=`${game[0]}.html?code=${encodeURIComponent(normalized)}`;
-  const f=document.createElement('iframe');frames.custom=f;f.src=url;f.title=game[1];f.tabIndex=-1;
-  let tries=0;
-  const grab=()=>{
-    if(generation.custom!==serial)return;
-    const w=f.contentWindow;
-    if(w&&w.PZ_SHEET){
-      const card=w.PZ_SHEET();
-      if(!card.includes(normalized.toUpperCase()))customMessage=`That code is not available for ${game[1]}.`;
-      else{customCard=card;customKey=game[0];customMessage=`Custom ${game[1]} puzzle ready.`}
-      f.remove();delete frames.custom;show();return
-    }
-    if(++tries<120)setTimeout(grab,150);
-    else{f.remove();delete frames.custom;customMessage=`${game[1]} could not be built.`;show()}
-  };
-  f.onload=grab;$('frames').appendChild(f);
-}
-codeInput.addEventListener('input',()=>{
-  generation.custom=(generation.custom||0)+1;
-  if(frames.custom){frames.custom.remove();delete frames.custom}
-  customCard=null;customKey='';
-  customMessage=codeInput.value.trim()?'Press Enter or leave the field to use this code.':'';
-  show();
-});
-codeInput.addEventListener('change',buildCode);
-codeInput.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();buildCode()}});
-$('date').onchange=()=>GAMES.forEach(([k,n])=>build(k,n));
-$('layout').onchange=show;
-$('economy').onchange=show;
-$('rules').onchange=show;
-function printPuzzles(){
-  const layout=$('layout').value,economy=$('economy').checked;
-  const layoutClass=layout==='one'?'pz-one-set':layout==='landscape'?'pz-landscape-set':layout==='mini'?'pz-mini-set':'pz-set';
-  const cls=[layoutClass,economy?'pz-ink-saver':'',$('rules').checked?'':'pz-no-rules'].filter(Boolean).join(' ');
-  const selected=codeInput.value.trim()?[customCard]:GAMES.filter(([k])=>on[k]&&cards[k]).map(([k])=>cards[k]);
-  PZ.printCards(selected,cls);
-}
-$('go').onclick=printPuzzles;
+$('date').onchange=()=>{dailyStarted=true;GAMES.forEach(([k])=>buildDaily(k))};
+$('layout').onchange=show;$('economy').onchange=show;$('rules').onchange=show;
+$('mGame').onchange=multiGame;
+$('mLevel').onchange=multiGenerate;$('mDiff').onchange=multiGenerate;$('mNew').onclick=multiGenerate;
+$('mCount').onchange=multiGenerate;
+$('cBuild').onclick=codesBuild;
+$('codes').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();codesBuild()}});
+$('go').onclick=()=>{
+  const cls=[layoutClass(),$('economy').checked?'pz-ink-saver':'',$('rules').checked?'':'pz-no-rules'].filter(Boolean).join(' ');
+  const sel=mode==='daily'?GAMES.filter(([k])=>on[k]&&cards[k]).map(([k])=>cards[k]):batch.cards.filter(Boolean);
+  if(sel.length)PZ.printCards(sel,cls)};
+
+/* links from a game page: ?game=KEY&level=I&diff=D&n=N (several of that game) or ?code=A,B (those puzzles) */
+const lg=q.get('game'),qc=q.get('code')||q.get('p');
+if(lg&&NAME[lg]){$('mGame').value=lg;if(q.has('n'))$('mCount').value=Math.max(1,Math.min(MAXN,+q.get('n')||4));setMode('multi')}
+else if(qc){$('codes').value=qc.split(/[\s,;]+/).join('\n');setMode('codes')}
+else setMode('daily');
 }
 </script>
 <script src="js/legal.js"></script>

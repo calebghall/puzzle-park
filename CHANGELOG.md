@@ -3,6 +3,13 @@
 ## [Unreleased]
 
 ### Added
+- Print several of one game: the print page now has three modes. Daily set (as before), Several of one game (pick a game, a level or
+  all levels mixed, a difficulty and 1 to 24 puzzles; New set draws fresh random puzzles, and each card carries its own code) and
+  From puzzle codes (paste any number of codes, from any games, one per line). Page size, Toner saver and Print rules apply to all three.
+  The puzzle codes of a finished batch are listed under the Print button so the same set can be printed again.
+- Every puzzle page has a Print button in the top bar (the puzzle on screen, blank, one per page) and a Print several of this game link
+  under New puzzle that opens the print page on that game and level. Links of the form `print.html?game=path&level=1&diff=1&n=8` and
+  `print.html?code=CODE1,CODE2` work too.
 - Copy score: the win banner of every game now has a Copy score button. It copies the game, the puzzle (daily date or puzzle code),
   level, difficulty, time, hints and checks, plus a link that opens that exact puzzle, for a daily, an earlier day or a random puzzle.
   A solved daily keeps the button when it reopens on its saved result. The hub's Share today's score button is unchanged.
