@@ -84,7 +84,7 @@ J.init(window.JG_DICT, window.JG_DICT_X);
 let LIVE=true,LV=null,BASE=null;
 try{const o=(localStorage.getItem('jumble-gym-opts')||'').split(',');LIVE=!o.includes('nolive')}catch(e){}
 /* TEMPORARY calibration aid: the Copy debug details button copies one JSON block about the puzzle on screen, including the best legal score reached this session (SESS). Set DEBUG_TOOLS to false, or delete DEBUG_TOOLS, BUILD, SESS, track, secs, gridRows, rackText, debugObj, debugText and copyDebug, once the medal rule is settled. See docs/jumble-gym-medals.md. */
-const DEBUG_TOOLS=true,BUILD='pp-v1.4.58';
+const DEBUG_TOOLS=true,BUILD='pp-v1.4.79';
 const saveOpts=()=>{try{const o=[!LIVE&&'nolive'].filter(Boolean).join(',');o?localStorage.setItem('jumble-gym-opts',o):localStorage.removeItem('jumble-gym-opts')}catch(e){}};
 let P=null,T=[],sel=null,hist=[],redo=[],cur=0,pinMode=false,dg=null,ghost=null,V=null,S=null,TS=null,SESS=null;
 const WEEK=[2,1,1,1,0,1,0];/* Sun..Sat: Late, Mid, Mid, Mid, Early, Mid, Early. Sunday is the lightest day of the park (Pigeon Plotter Stroll, Pollinator Parade Walk, Squirrel Tricks 4x4); Thursday and Saturday carry the hardest other puzzles */
@@ -256,7 +256,7 @@ function render(){
     const pm=premium(i),ti=o[i],t=ti>=0?T[ti]:null;
     let inner='';
     if(t){
-      const live=t.from!==i,cls=['t',live?'live':'',t.blank?'blank':'',t.blank&&t.ch==='?'?'unset':'',sel===ti?'sel':'',bad.has(i)?'bad':'',dis.has(i)?'dis':'',t.pin?'pin':'',t.lock?'lock':''].join(' ');
+      const live=J.isLive(P.cells,t,i),cls=['t',live?'live':'',t.blank?'blank':'',t.blank&&t.ch==='?'?'unset':'',sel===ti?'sel':'',bad.has(i)?'bad':'',dis.has(i)?'dis':'',t.pin?'pin':'',t.lock?'lock':''].join(' ');
       inner=`<b class="${cls}" data-i="${ti}" role="img" aria-label="${t.ch==='?'?'blank':t.ch.toUpperCase()}${live?', live':', unmoved'}${t.lock?', locked':t.pin?', pinned':''}">${t.ch==='?'?'':t.ch.toUpperCase()}<sub>${val(t)||''}</sub>${pm&&!t.lock?`<i class="${live?'on':'off'}">${pm}</i>`:''}${(bd.get(i)||[]).map((x,k)=>`<u class="bd${k?' b2':''}${x.off?' off':''}">${x.v}</u>`).join('')}</b>`;
     }else if(i===J.CENTER)inner='★';
     else inner=pm;

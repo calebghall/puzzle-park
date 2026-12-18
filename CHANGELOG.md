@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.9.1] - 2026-12-18
+
+### Changed
+- Jumble Gym lexicon: 877 reviewed words from SCOWL 60 that ENABLE lacks (techs, blogs, emoji, selfie, online, webcam, ...) are now valid. The accepted words are listed in `data/scowl-additions.txt`; abbreviations and similar are simply not on it. Only the validator and solvers use them, so puzzle codes are unchanged; some medal targets move.
+
+### Fixed
+- Jumble Gym: a tile counts as unmoved when the start board had the same letter on that square, whatever tile it is. Swapping a rack I for the board's own I no longer switches the square's bonus on (JUMBLE-2J-37LF25 scored 149 with the board's I and 157 with a rack I in the same place). The page's live/unmoved tile colouring uses the same rule (`J.isLive`). The solvers score by the same rule, so about a third of sampled medal targets move by a few points.
+
 ## [0.9.0] - 2026-12-17
 
 ### Added

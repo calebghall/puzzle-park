@@ -17,6 +17,7 @@ ok(J.PREMIUM.length === 8 + 17, 'TW + DW squares');
 J.setBoard(9); ok(J.NN === 81 && J.CENTER === 40, 'default board is 9x9'); J.setBoard(15);
 ok(J.MUL[112][1] === 2 && J.MUL[0][1] === 3 && J.MUL[1 * 15 + 5][0] === 3 && J.MUL[3][0] === 2, 'multiplier map');
 ok(J.isWord('qi') && J.isWord('za') && !J.isWord('zz') && J.isWord('house') && !J.isWord('xqzv'), 'lexicon');
+ok(['techs','blogs','emoji','selfie','online','google','hoover','taser'].every(J.isWord) && !['inc','adj','qty','gonna'].some(J.isWord), 'reviewed SCOWL additions are in; abbreviations are out');
 
 /* scoring: hand-built example. start HI across on row 7 cols 7-8; add a tile to make HIT. */
 const T = (ch, from, blank) => ({ ch, blank: !!blank, from });
@@ -34,6 +35,10 @@ ok(J.score(new Array(225).fill(null), bl, 7, 3).total === (3 + 0 + 1) * 2, 'blan
 /* no bingo bonus: playing all seven tiles adds nothing extra */
 ok(J.score(new Array(225).fill(null), fresh, 7, 7).total === J.score(new Array(225).fill(null), fresh, 7, 3).total, 'no bingo bonus');
 ok(J.score(start, start, 7, 0).total === 0, 'unchanged words score 0');
+/* an identical tile swapped in is the same tile: a rack H on the unmoved H's square stays unmoved (DW still off), and an H that moved away and back is unmoved too */
+const swapped = start.slice(); swapped[7 * 15 + 7] = T('h', -1);
+ok(J.score(start, swapped.map((t, i) => i === 7 * 15 + 9 ? T('t', -1) : t), 7, 2).total === 6, 'same letter from the rack on the same square scores as unmoved');
+ok(J.isLive(start, T('h', -1), 7 * 15 + 7) === false && J.isLive(start, T('h', -1), 7 * 15 + 9) === true && J.isLive(start, T('x', -1), 7 * 15 + 7) === true && J.isLive(start, T('h', -1, true), 7 * 15 + 7) === true, 'isLive follows the square, not the tile history');
 /* validator */
 const bad = row7('hix', true); ok(!J.validate(bad).ok && J.validate(bad).bad.length === 1, 'invalid word found');
 const off = row7('hi', true); off[0] = T('a', 0); off[1] = T('a', 1);

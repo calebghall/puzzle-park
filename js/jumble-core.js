@@ -114,8 +114,10 @@
     return false;
   }
   /* ---- scoring (spec section 4) ----
-     A tile is "live" when it came from the rack (from -1) or now rests on a square other than the one it started on.
+     A tile is "live" unless the start board held the same letter on its square (see isLive); rack tiles and tiles on a new square or letter are live.
      Words identical to the starting board (same letters, same squares) score nothing. */
+  /* "Live" is judged by the square, not by the tile's history: a tile is unmoved when the start board held the same letter (blank for blank) on that square, so an identical tile swapped in (a rack I for the board's I) changes nothing. */
+  const isLive = (start, t, i) => { const s = start[i]; return !s || s.ch !== t.ch || !!s.blank !== !!t.blank; };
   const WAS = new WeakMap();
   function score(start, cells, rackStart, rackPlayed) {
     let was = WAS.get(start);
@@ -125,7 +127,7 @@
       if (was.has(r.d + ':' + r.cells[0] + ':' + r.word)) continue;
       let sum = 0, wm = 1;
       for (const i of r.cells) {
-        const t = cells[i], live = t.from !== i, m = MUL[i];
+        const t = cells[i], live = isLive(start, t, i), m = MUL[i];
         sum += (t.blank ? 0 : VAL[t.ch]) * (live ? m[0] : 1);
         if (live) wm *= m[1];
       }
@@ -510,5 +512,5 @@
     const a = solve(start, rack) || { best: 1, steps: [], cells: null, used: 0 }, b = rebuild(start, rack);
     return { best: a.best, high: Math.max(a.best, b ? b.best : 0), mat: material(start, rack), steps: a.steps, cells: a.cells, rebuilt: b ? b.cells : null };
   }
-  return { get N() { return N; }, get NN() { return NN; }, get CENTER() { return CENTER; }, get MUL() { return MUL; }, get PREMIUM() { return PREMIUM; }, get NBR() { return NBR; }, setBoard, material, BRONZE_K, VAL, DIST, LEVELS, BANDS, MEDALS, TWO_LIST, init, isWord, at, row, col, runs, validate, changed, score, thresholds, medalFor, buildBoard, drawRack, metrics, classOf, makePuzzle, lockWords, withLocks, solve, rebuild, analyze, mkTile, LETTERS, VOWELS, HARD };
+  return { get N() { return N; }, get NN() { return NN; }, get CENTER() { return CENTER; }, get MUL() { return MUL; }, get PREMIUM() { return PREMIUM; }, get NBR() { return NBR; }, setBoard, material, BRONZE_K, VAL, DIST, LEVELS, BANDS, MEDALS, TWO_LIST, init, isWord, at, row, col, runs, validate, changed, score, isLive, thresholds, medalFor, buildBoard, drawRack, metrics, classOf, makePuzzle, lockWords, withLocks, solve, rebuild, analyze, mkTile, LETTERS, VOWELS, HARD };
 });
