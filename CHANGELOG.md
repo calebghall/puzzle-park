@@ -1,9 +1,10 @@
 # Changelog
 
-## [0.9.1] - 2026-12-18
+## [0.9.1] - 2026-12-19
 
 ### Changed
-- Jumble Gym lexicon: 877 reviewed words from SCOWL 60 that ENABLE lacks (techs, blogs, emoji, selfie, online, webcam, ...) are now valid. The accepted words are listed in `data/scowl-additions.txt`; abbreviations and similar are simply not on it. Only the validator and solvers use them, so puzzle codes are unchanged; some medal targets move.
+- Jumble Gym debug JSON is schema 2: validation reasons, rejected words (logged only on Check or when the text is made with them on the board), rating components, rebuild score and gap ratios, undo / redo / reset / check counts, active time, legal-board trace, time to each medal, submit time, parsed device, play id and lexicon size. Build pp-v1.4.81.
+- Jumble Gym lexicon: 877 reviewed words from SCOWL 60 that ENABLE lacks (techs, blogs, emoji, selfie, online, webcam, ...) are now valid. Only the validator and solvers use them, so puzzle codes are unchanged; some medal targets move.
 
 ### Fixed
 - Jumble Gym: nine-letter words are now valid. The lexicon stopped at 8 letters although the board is 9 wide, so a full row or column such as BETRAYERS was rejected (the 2026-12-19 daily). All 24,873 nine-letter ENABLE words are in the validator tier only; board generation, codes and dailies are unchanged, but the solvers can now use them, so some medal targets rise (the 2026-12-19 daily's Master was 128; that board alone scores 183).

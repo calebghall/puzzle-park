@@ -84,7 +84,26 @@ J.init(window.JG_DICT, window.JG_DICT_X);
 let LIVE=true,LV=null,BASE=null;
 try{const o=(localStorage.getItem('jumble-gym-opts')||'').split(',');LIVE=!o.includes('nolive')}catch(e){}
 /* TEMPORARY calibration aid: the Copy debug details button copies one JSON block about the puzzle on screen, including the best legal score reached this session (SESS). Set DEBUG_TOOLS to false, or delete DEBUG_TOOLS, BUILD, SESS, track, secs, gridRows, rackText, debugObj, debugText and copyDebug, once the medal rule is settled. See docs/jumble-gym-medals.md. */
-const DEBUG_TOOLS=true,BUILD='pp-v1.4.80';
+const DEBUG_TOOLS=true,BUILD='pp-v1.4.81';
+/* session numbers for the debug JSON (schema 2). Rejected words are logged only when Check is pressed with them on the board, or when the debug text is made with them on the board. */
+const newSess=()=>({moves:0,legal:0,lastKey:'',first:null,peak:null,peakAt:null,peakGrid:null,submitted:null,id:Math.random().toString(36).slice(2,8),
+  undos:0,redos:0,resets:0,checks:0,act:0,lastT:null,fm:null,rej:{},trace:[],medalAt:{},peakWords:null,submitAt:null,resumed:false});
+const cleanSess=o=>{const cnt=x=>Number.isInteger(x)&&x>=0&&x<1e6?x:0,fin=x=>Number.isFinite(x)?x:null,out={};
+  out.id=typeof o.id==='string'&&/^[a-z0-9]{1,8}$/.test(o.id)?o.id:undefined;
+  for(const k of['undos','redos','resets','checks'])out[k]=cnt(o[k]);
+  out.act=Number.isFinite(o.act)&&o.act>=0&&o.act<1e6?o.act:0;out.fm=fin(o.fm);out.submitAt=null;out.resumed=true;
+  out.rej={};if(o.rej&&typeof o.rej==='object')for(const w of Object.keys(o.rej).slice(0,200))if(/^[A-Z]{2,9}$/.test(w))out.rej[w]=cnt(o.rej[w]);
+  out.trace=Array.isArray(o.trace)?o.trace.slice(0,60).filter(v=>Array.isArray(v)&&v.length===2&&v.every(Number.isFinite)):[];
+  out.medalAt={};if(o.medalAt&&typeof o.medalAt==='object')for(const k of['Bronze','Silver','Gold','Master'])if(Number.isFinite(o.medalAt[k]))out.medalAt[k]=o.medalAt[k];
+  out.peakWords=Array.isArray(o.peakWords)?o.peakWords.slice(0,40).filter(v=>Array.isArray(v)&&typeof v[0]==='string'&&Number.isFinite(v[1])):null;
+  if(out.id===undefined)delete out.id;return out};
+/* active time: gaps between actions, each capped at 30 s, so idle minutes on the clock do not count */
+const touch=()=>{if(!SESS)return;const n=Date.now();if(SESS.lastT!=null)SESS.act+=Math.min(30,(n-SESS.lastT)/1000);SESS.lastT=n;if(SESS.fm==null)SESS.fm=secs()};
+const checkLog=()=>{if(!SESS||!V)return;SESS.checks++;touch();for(const w of new Set(V.bad.map(r=>r.word.toUpperCase())))if(SESS.rej[w]!=null||Object.keys(SESS.rej).length<200)SESS.rej[w]=(SESS.rej[w]||0)+1};
+const devInfo=()=>{const u=navigator.userAgent,os=/Windows/.test(u)?'Windows':/Android/.test(u)?'Android':/iPhone|iPad|iPod/.test(u)?'iOS':/Mac OS X/.test(u)?'macOS':/Linux/.test(u)?'Linux':'other';
+  const m=u.match(/Edg\/(\d+)/)&&['Edge',RegExp.$1]||u.match(/Firefox\/(\d+)/)&&['Firefox',RegExp.$1]||u.match(/Chrome\/(\d+)/)&&['Chrome',RegExp.$1]||u.match(/Version\/(\d+).*Safari/)&&['Safari',RegExp.$1];
+  let touch=false;try{touch=matchMedia('(pointer:coarse)').matches}catch(e){}
+  return {type:touch?'touch':'mouse',os,browser:m?m[0]+' '+m[1]:'other',w:innerWidth,h:innerHeight,dpr:+(devicePixelRatio||1).toFixed(2)}};
 const saveOpts=()=>{try{const o=[!LIVE&&'nolive'].filter(Boolean).join(',');o?localStorage.setItem('jumble-gym-opts',o):localStorage.removeItem('jumble-gym-opts')}catch(e){}};
 let P=null,T=[],sel=null,hist=[],redo=[],cur=0,pinMode=false,dg=null,ghost=null,V=null,S=null,TS=null,SESS=null;
 const WEEK=[2,1,1,1,0,1,0];/* Sun..Sat: Late, Mid, Mid, Mid, Early, Mid, Early. Sunday is the lightest day of the park (Pigeon Plotter Stroll, Pollinator Parade Walk, Squirrel Tricks 4x4); Thursday and Saturday carry the hardest other puzzles */
@@ -108,8 +127,8 @@ const C=PZ.boot({
       if(!t.blank&&v[2]!==t.ch)return false;if(t.from>=0&&v[0]<0)return false;if(t.lock&&(v[0]!==t.from||!v[3]))return false;
       if(v[0]>=0){if(used.has(v[0]))return false;used.add(v[0])}else if(v[1]<0)return false}
     const o=s.ss,num=x=>(x===null||Number.isFinite(x))?x:null;
-    restore(s.t);SESS={moves:num(o.moves)||0,legal:num(o.legal)||0,lastKey:typeof o.lastKey==='string'?o.lastKey:'',first:num(o.first),peak:num(o.peak),peakAt:num(o.peakAt),
-      peakGrid:Array.isArray(o.peakGrid)&&o.peakGrid.every(r=>typeof r==='string')?o.peakGrid:null,submitted:null};
+    restore(s.t);SESS=Object.assign(newSess(),{moves:num(o.moves)||0,legal:num(o.legal)||0,lastKey:typeof o.lastKey==='string'?o.lastKey:'',first:num(o.first),peak:num(o.peak),peakAt:num(o.peakAt),
+      peakGrid:Array.isArray(o.peakGrid)&&o.peakGrid.every(r=>typeof r==='string')?o.peakGrid:null,submitted:null},cleanSess(o));
     hist=[];redo=[];sel=null;dg=null;ghost=null;render()},
   stage:STAGE,below:BELOW,
   rules:PZ_GAME_CONTENT['jumble-gym'].rules,
@@ -126,16 +145,16 @@ const C=PZ.boot({
 
 function load(p){
   BASE=p;P=(J.LEVELS[p.lv].locks||0)>0?(p.lk||(p.lk=J.withLocks(p))):p;
-  if(!P.par)P.par=J.analyze(P.cells,P.rack);p=P;
+  if(!P.par){const t0=performance.now();P.par=J.analyze(P.cells,P.rack);P.par.ms=Math.round(performance.now()-t0)}p=P;
   T=[];p.cells.forEach((t,i)=>{if(t)T.push({ch:t.ch,blank:false,from:i,pos:i,slot:-1,pin:t.lock?1:0,lock:!!t.lock})});
   p.rack.forEach((t,j)=>T.push({ch:t.ch,blank:t.blank,from:-1,pos:-1,slot:j,home:j,pin:0}));
-  J.setBoard(p.n||15);hist=[];redo=[];sel=null;cur=J.CENTER;pinMode=false;SESS={moves:0,legal:0,lastKey:'',first:null,peak:null,peakAt:null,peakGrid:null,submitted:null};
+  J.setBoard(p.n||15);hist=[];redo=[];sel=null;cur=J.CENTER;pinMode=false;SESS=newSess();
   $('jb').style.setProperty('--n',J.N);$('jb').style.setProperty('--u','calc(100cqw / '+J.N+')');$('pin').setAttribute('aria-pressed','false');
   render();
 }
 const snap=()=>T.map(t=>[t.pos,t.slot,t.ch,t.pin]);
 const restore=s=>s.forEach((v,i)=>{const t=T[i];t.pos=v[0];t.slot=v[1];t.ch=v[2];t.pin=v[3]});
-const push=()=>{if(SESS)SESS.moves++;hist.push(snap());if(hist.length>400)hist.shift();redo=[];C.touch()};
+const push=()=>{if(SESS){SESS.moves++;touch()}hist.push(snap());if(hist.length>400)hist.shift();redo=[];C.touch()};
 const occ=()=>{const o=new Array(J.NN).fill(-1);T.forEach((t,i)=>{if(t.pos>=0)o[t.pos]=i});return o};
 const cellsNow=()=>{const c=new Array(J.NN).fill(null);for(const t of T)if(t.pos>=0)c[t.pos]={ch:t.ch,blank:t.blank,from:t.from};return c};
 const say=t=>C.say(t);
@@ -281,24 +300,40 @@ const gridRows=cells=>{const LK=new Set(T.filter(t=>t.lock).map(t=>t.pos)),o=[];
 function track(){
   if(!DEBUG_TOOLS||!S||!SESS)return;
   const key=T.map(t=>t.pos+t.ch).join(',');
-  if(key!==SESS.lastKey){SESS.lastKey=key;SESS.legal++;if(SESS.first==null)SESS.first=secs()}
-  if(SESS.peak==null||S.total>SESS.peak){SESS.peak=S.total;SESS.peakAt=secs();SESS.peakGrid=gridRows(cellsNow())}
+  const now=secs();
+  if(key!==SESS.lastKey){SESS.lastKey=key;SESS.legal++;if(SESS.first==null)SESS.first=now;SESS.trace.push([now,S.total]);if(SESS.trace.length>60)SESS.trace.splice(30,1)}
+  for(const m of J.thresholds(P.par.best,P.par.high,P.par.mat))if(S.total>=m.at&&SESS.medalAt[m.name]==null)SESS.medalAt[m.name]=now;
+  if(SESS.peak==null||S.total>SESS.peak){SESS.peak=S.total;SESS.peakAt=now;SESS.peakGrid=gridRows(cellsNow());SESS.peakWords=S.words.map(w=>[w.word.toUpperCase(),w.pts])}
 }
 function debugObj(){
   const th=J.thresholds(P.par.best,P.par.high,P.par.mat),cells=cellsNow(),SW=S||TS,med=v=>v==null?null:(J.medalFor(v,P.par.best,P.par.high,P.par.mat)||'none');
-  const placed=T.filter(t=>t.pos>=0&&t.from>=0),loose=T.filter(t=>t.pos<0);
+  const placed=T.filter(t=>t.pos>=0&&t.from>=0),loose=T.filter(t=>t.pos<0),R=C.req||null,DN=['Stroll','Walk','Jog'];
+  const bad=V?[...new Set(V.bad.map(r=>r.word.toUpperCase()))]:[];
+  if(SESS)for(const w of bad)if(SESS.rej[w]==null&&Object.keys(SESS.rej).length<200)SESS.rej[w]=0;/* made with the word on the board: logged even if Check was never pressed */
+  const rejected=SESS?Object.entries(SESS.rej).map(([word,checks])=>({word,checks,onBoardNow:bad.includes(word)})):[];
+  const ma=SESS?SESS.medalAt:{},gap=v=>+v.toFixed(2);
   return {
-    schema:1,build:BUILD,at:new Date().toISOString(),
-    puzzle:{label:$('label').textContent,boardSize:P.level,difficulty:['Stroll','Walk','Jog'][P.diff],rawRating:+P.metrics.raw.toFixed(2),startTiles:P.metrics.tiles,lockedTiles:(P.locked||[]).length,lockedWords:P.locks||0},
-    M:P.par.mat,lineSolverBest:P.par.best,master:P.par.high,bronzeRule:'min(2.5*M, lineSolverBest, 0.6*master)',medalTargets:th.map(t=>t.at),
-    play:{timer:$('timer').textContent,secs:secs(),moves:SESS?SESS.moves:null,undoDepth:hist.length,pinnedTiles:T.filter(t=>t.pin&&!t.lock).length,legalBoardsVisited:SESS?SESS.legal:null,firstLegalAtSecs:SESS?SESS.first:null,
+    schema:2,build:BUILD,lexicon:J.lexSize,playId:SESS?SESS.id:null,at:new Date().toISOString(),
+    puzzle:{label:$('label').textContent,mode:R?(R.daily?'daily':'custom'):null,requestedDifficulty:R&&R.asked!=null?DN[R.asked]:null,closestUsed:R?(R.asked!=null&&R.got!==R.asked):null,
+      boardSize:P.level,difficulty:DN[P.diff],rawRating:+P.metrics.raw.toFixed(2),rating:{depth:+P.metrics.depth.toFixed(3),friction:+P.metrics.friction.toFixed(2),access:+P.metrics.access.toFixed(2)},
+      startTiles:P.metrics.tiles,lockedTiles:(P.locked||[]).length,lockedWords:P.locks||0},
+    M:P.par.mat,lineSolverBest:P.par.best,rebuildBest:P.par.rb,master:P.par.high,analysisMs:P.par.ms==null?null:P.par.ms,
+    masterOver2_5M:gap(P.par.high/(2.5*P.par.mat)),masterOverLine:gap(P.par.high/P.par.best),
+    bronzeRule:'min(2.5*M, lineSolverBest, 0.6*master)',medalTargets:th.map(t=>t.at),
+    play:{timer:$('timer').textContent,secs:secs(),activeSecs:SESS?Math.round(SESS.act):null,firstMoveAtSecs:SESS?SESS.fm:null,resumed:SESS?SESS.resumed:null,
+      moves:SESS?SESS.moves:null,undos:SESS?SESS.undos:null,redos:SESS?SESS.redos:null,resets:SESS?SESS.resets:null,checks:SESS?SESS.checks:null,undoDepth:hist.length,pinnedTiles:T.filter(t=>t.pin&&!t.lock).length,liveScore:LIVE,
+      legalBoardsVisited:SESS?SESS.legal:null,firstLegalAtSecs:SESS?SESS.first:null,legalTrace:SESS?SESS.trace:[],
       peakLegalScore:SESS?SESS.peak:null,peakAtSecs:SESS?SESS.peakAt:null,peakMedal:SESS?med(SESS.peak):null,
-      finalLegal:!!S,finalScore:S?S.total:null,tentativeScore:!S&&TS?TS.total:null,finalMedal:S?med(S.total):null,submitted:SESS?SESS.submitted:null,
+      secsToMedal:{Bronze:ma.Bronze==null?null:ma.Bronze,Silver:ma.Silver==null?null:ma.Silver,Gold:ma.Gold==null?null:ma.Gold,Master:ma.Master==null?null:ma.Master},
+      finalLegal:!!S,finalScore:S?S.total:null,tentativeScore:!S&&TS?TS.total:null,finalMedal:S?med(S.total):null,submitted:SESS?SESS.submitted:null,submitAtSecs:SESS?SESS.submitAt:null,
       boardTilesMoved:placed.filter(t=>t.from!==t.pos).length,boardTilesPlaced:placed.length,rackTilesLeft:rackText(loose)},
-    scoringWords:SW?SW.words.map(w=>[w.word.toUpperCase(),w.pts]):[],
+    validation:V?{bad,disconnected:V.disc.length,lone:V.lone.length,unassigned:V.unassigned.length,centerEmpty:V.centerEmpty}:null,
+    rejectedWords:rejected,
+    scoringWords:SW?SW.words.map(w=>[w.word.toUpperCase(),w.pts]):[],peakScoringWords:SESS&&SESS.peakWords?SESS.peakWords:null,
+    wordsKey:'scoringWords = current board (tentative if not legal); peakScoringWords = best legal board; rejectedWords.checks = Check presses with the word on the board (0 = only seen when this text was made)',
     startRack:rackText(P.rack),startBoard:gridRows(P.cells),currentBoard:gridRows(cells),peakBoard:SESS&&SESS.peakGrid?SESS.peakGrid:null,
     boardKey:'uppercase = tile, lowercase = locked tile, . = empty, ? = blank',
-    device:{ua:navigator.userAgent,w:innerWidth,h:innerHeight},note:''
+    device:devInfo(),note:''
   };
 }
 const debugText=()=>'Jumble Gym debug details. Paste as is; you can type a note inside the "note" field.\n```json\n{\n'+Object.entries(debugObj()).map(([k,v])=>'  '+JSON.stringify(k)+': '+JSON.stringify(v)).join(',\n')+'\n}\n```';
@@ -329,9 +364,9 @@ function status(act){
 }
 
 /* ---- buttons ---- */
-$('undo').onclick=()=>{if(C.locked()||!hist.length)return;redo.push(snap());restore(hist.pop());sel=null;render()};
-$('redo').onclick=()=>{if(C.locked()||!redo.length)return;hist.push(snap());restore(redo.pop());sel=null;render()};
-$('clear').onclick=()=>{if(C.locked())return;push();T.forEach(t=>{t.pos=t.from>=0?t.from:-1;if(t.from===-1){t.slot=t.home;if(t.blank)t.ch='?'}t.pin=t.lock?1:0});sel=null;render();say('Back to the starting board. Undo brings your work back.')};
+$('undo').onclick=()=>{if(C.locked()||!hist.length)return;redo.push(snap());restore(hist.pop());sel=null;if(SESS){SESS.undos++;touch()}render()};
+$('redo').onclick=()=>{if(C.locked()||!redo.length)return;hist.push(snap());restore(redo.pop());sel=null;if(SESS){SESS.redos++;touch()}render()};
+$('clear').onclick=()=>{if(C.locked())return;push();if(SESS)SESS.resets++;T.forEach(t=>{t.pos=t.from>=0?t.from:-1;if(t.from===-1){t.slot=t.home;if(t.blank)t.ch='?'}t.pin=t.lock?1:0});sel=null;render();say('Back to the starting board. Undo brings your work back.')};
 const liveLabel=()=>{$('live').textContent=LIVE?'Hide live score':'Show live score'};liveLabel();
 $('live').onclick=()=>{LIVE=!LIVE;liveLabel();saveOpts();render();say(LIVE?'Live score shown: badges mark scoring words.':'Live score hidden.')};
 if(DEBUG_TOOLS)$('debug').onclick=copyDebug;
@@ -339,6 +374,7 @@ $('pin').onclick=()=>{if(C.locked())return;pinMode=!pinMode;$('pin').setAttribut
 const geo=()=>({el:$('jg'),n:J.N,m:J.N});
 $('check').onclick=()=>{
   if(C.locked())return;
+  checkLog();
   const w=[...new Set([...V.badCells,...V.unassigned,...V.disc,...V.lone])];
   const parts=[];if(V.centerEmpty)parts.push('the center star is empty');
   if(V.bad.length)parts.push(`${V.bad.length} invalid word${V.bad.length>1?'s':''}`);
@@ -351,7 +387,7 @@ $('submit').onclick=()=>{
   if(!S){say(V.ok?'Play a tile or change a word first.':'The board is not legal yet. Check shows what is wrong.');return}
   const med=J.medalFor(S.total,P.par.best,P.par.high,P.par.mat);
   if(!med){const b=J.thresholds(P.par.best,P.par.high,P.par.mat)[0];say(`${S.total} points is below Bronze (${b.at}). Keep rebuilding.`);return}
-  sel=null;if(SESS)SESS.submitted={medal:med,points:S.total};render();C.win(`${med} medal · ${S.total} points`);
+  sel=null;if(SESS){SESS.submitted={medal:med,points:S.total};SESS.submitAt=secs()}render();C.win(`${med} medal · ${S.total} points`);
 };
 C.begin();
 }

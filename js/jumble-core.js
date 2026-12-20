@@ -510,7 +510,7 @@
   /* both solvers: `best` is the beam-search score, `high` the best of that and the rebuild score; `steps` is the beam line used for hints */
   function analyze(start, rack) {
     const a = solve(start, rack) || { best: 1, steps: [], cells: null, used: 0 }, b = rebuild(start, rack);
-    return { best: a.best, high: Math.max(a.best, b ? b.best : 0), mat: material(start, rack), steps: a.steps, cells: a.cells, rebuilt: b ? b.cells : null };
+    return { best: a.best, high: Math.max(a.best, b ? b.best : 0), rb: b ? b.best : 0, mat: material(start, rack), steps: a.steps, cells: a.cells, rebuilt: b ? b.cells : null };
   }
-  return { get N() { return N; }, get NN() { return NN; }, get CENTER() { return CENTER; }, get MUL() { return MUL; }, get PREMIUM() { return PREMIUM; }, get NBR() { return NBR; }, setBoard, material, BRONZE_K, VAL, DIST, LEVELS, BANDS, MEDALS, TWO_LIST, init, isWord, at, row, col, runs, validate, changed, score, isLive, thresholds, medalFor, buildBoard, drawRack, metrics, classOf, makePuzzle, lockWords, withLocks, solve, rebuild, analyze, mkTile, LETTERS, VOWELS, HARD };
+  return { get lexSize() { return L.set.size; }, get N() { return N; }, get NN() { return NN; }, get CENTER() { return CENTER; }, get MUL() { return MUL; }, get PREMIUM() { return PREMIUM; }, get NBR() { return NBR; }, setBoard, material, BRONZE_K, VAL, DIST, LEVELS, BANDS, MEDALS, TWO_LIST, init, isWord, at, row, col, runs, validate, changed, score, isLive, thresholds, medalFor, buildBoard, drawRack, metrics, classOf, makePuzzle, lockWords, withLocks, solve, rebuild, analyze, mkTile, LETTERS, VOWELS, HARD };
 });

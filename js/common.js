@@ -319,7 +319,7 @@ window.PZ=(()=>{
           const ready=saved||built;
           const got=ready?{p:ready,d:cfg.rate(ready)}:isDaily?(()=>{const p=cfg.make(lvl,rng(seed),null);return {p,d:cfg.rate(p)}})():await buildPuzzle(cfg.make,cfg.rate,lvl,raw,want);
           if(my!==build)return;/* a newer puzzle was asked for meanwhile */
-          diff=got.d;cfg.use(got.p);
+          diff=got.d;api.req={daily:isDaily,asked:asked?want:null,got:got.d};cfg.use(got.p);
         }else{diff=null;cfg.start(lvl,PZ.rng(seed))}
         baseSnap=canSave?takeSnap()||'':'';lastSaved='';onDisk=false;
         code=isDaily?null:makeCode(cfg.key,lv,diff==null?null:want,raw);/* the asked-for difficulty rebuilds the same puzzle */
