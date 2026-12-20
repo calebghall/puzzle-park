@@ -120,7 +120,7 @@ html.day .pz-dlg footer button.pz-danger{border-color:#c92a2a;color:#a81c1c}
 <li><strong>Squirrel Tricks</strong> — based on trick-taking card-game rules and related to find-the-missing-card Bridge problems and logic-grid puzzles.</li>
 <li><strong>Campsite Control</strong> — merges the Binairo/Trinairo (Takuzu) genre and <a href="https://www.linkedin.com/games/tango/" target="_blank" rel="noopener noreferrer">Tango from LinkedIn</a>, with paper-rock-scissors style circular dominance clues.</li>
 <li><strong>Lilypad Landing</strong> — a solitaire reimagining of the pen-and-paper game <a href="https://boardgamegeek.com/boardgame/18481/racetrack" target="_blank" rel="noopener noreferrer">Racetrack</a>, set on the Puzzle Park grounds.</li>
-<li><strong>Jumble Gym</strong> — a solitaire mix of the Scrabble board and scoring with the free-form table rearranging of Rummikub. Scrabble and Rummikub are trademarks of their owners; Jumble Gym is not affiliated with them.</li>
+<li><strong>Jumble Gym</strong> — a solitaire mix of the Scrabble board and scoring with the free-form table rearranging of Rummikub. In loving memory of Grandma Julie. <br><i>Scrabble and Rummikub are trademarks of their owners. Jumble Gym is not affiliated with them.</i></li>
 </ul>
 <p>These games draw on the following puzzle mechanics and visual traditions:</p>
 <ul>

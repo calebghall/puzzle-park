@@ -17,6 +17,7 @@ ok(J.PREMIUM.length === 8 + 17, 'TW + DW squares');
 J.setBoard(9); ok(J.NN === 81 && J.CENTER === 40, 'default board is 9x9'); J.setBoard(15);
 ok(J.MUL[112][1] === 2 && J.MUL[0][1] === 3 && J.MUL[1 * 15 + 5][0] === 3 && J.MUL[3][0] === 2, 'multiplier map');
 ok(J.isWord('qi') && J.isWord('za') && !J.isWord('zz') && J.isWord('house') && !J.isWord('xqzv'), 'lexicon');
+ok(J.isWord('betrayers') && J.isWord('absolutes') && !J.isWord('betrayerz'), 'nine-letter words fill a full row or column');
 ok(['techs','blogs','emoji','selfie','online','google','hoover','taser'].every(J.isWord) && !['inc','adj','qty','gonna'].some(J.isWord), 'reviewed SCOWL additions are in; abbreviations are out');
 
 /* scoring: hand-built example. start HI across on row 7 cols 7-8; add a tile to make HIT. */
