@@ -5,22 +5,393 @@
 <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#17132b">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Jumble Gym · Temporarily Unavailable</title>
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Puzzle Park"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Jumble Gym Puzzle</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,800&family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/common.css">
+<style>
+:root{--jc:#efe8d6;--jc-edge:#d2c7ac;--jtw:#d9544f;--jdw:#e8909a;--jtl:#3f78e0;--jdl:#8fc0ea;--jt-dead:#d8cfb6;--jt-dead-ink:#3a3320;--jt-live:#ffc35a;--jt-live-ink:#2a1b05;--jbad:#ff5d5d}
+html:not(.day){--jc:#2a2350;--jc-edge:#3a3166;--jtw:#a8403e;--jdw:#8e4a63;--jtl:#34569c;--jdl:#3f6f94;--jt-dead:#8c8466;--jt-dead-ink:#14110a}
+.jboard{container-type:inline-size;padding:0}
+#jg{display:grid;grid-template-columns:repeat(var(--n,15),minmax(0,1fr));grid-template-rows:repeat(var(--n,15),minmax(0,1fr));grid-auto-rows:minmax(0,1fr);width:100%;height:100%;aspect-ratio:1;outline:none}
+#jg:focus-visible{box-shadow:inset 0 0 0 3px var(--accent)}
+.c{position:relative;background:var(--jc);border:1px solid var(--jc-edge);display:grid;place-items:center;font:700 clamp(6px,calc(var(--u,6.67cqw)*.285),11px)/1 Figtree,sans-serif;color:#fff;min-width:0;min-height:0;box-sizing:border-box;overflow:visible}
+.c.tw{background:var(--jtw)}.c.dw{background:var(--jdw)}.c.tl{background:var(--jtl)}.c.dl{background:var(--jdl);color:#10243a}
+.c.cur{box-shadow:inset 0 0 0 2px var(--accent);z-index:1}
+.c.ok-drop{box-shadow:inset 0 0 0 2px var(--accent)}
+.t{position:absolute;inset:6%;border-radius:12%;display:grid;place-items:center;font:800 clamp(10px,calc(var(--u,6.67cqw)*.66),32px)/1 Figtree,sans-serif;background:var(--jt-dead);color:var(--jt-dead-ink);box-shadow:0 1px 0 rgba(0,0,0,.35);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;z-index:2}
+.t sub{position:absolute;right:9%;bottom:6%;font:700 clamp(5px,calc(var(--u,6.67cqw)*.255),12px)/1 Figtree,sans-serif;vertical-align:baseline}
+.t.live{background:var(--jt-live);color:var(--jt-live-ink);box-shadow:0 1px 0 rgba(0,0,0,.35),0 0 0 2px #fff6 inset}
+.t.blank{font-style:italic}
+.t.blank.unset{background:transparent;border:2px dashed var(--accent);color:var(--accent)}
+.t.sel{outline:3px solid var(--accent);outline-offset:1px;z-index:3}
+.t.bad{outline:3px solid var(--jbad);outline-offset:-1px}
+.t.dis{opacity:.6}
+.t.pin::after{content:'';position:absolute;left:9%;top:9%;width:26%;height:26%;border-radius:50%;background:var(--jt-dead-ink);opacity:.75;box-shadow:0 0 0 1.5px var(--jt-dead)}
+.t.lock{box-shadow:inset 0 0 0 2.5px var(--jt-dead-ink);cursor:not-allowed}
+.t.lock::after{left:8%;top:8%;bottom:auto;width:30%;height:30%;border-radius:0;background:var(--jt-dead-ink);opacity:.9;box-shadow:none;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 10V7.5a5 5 0 0 1 10 0V10h.5A1.5 1.5 0 0 1 19 11.5v8a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 19.5v-8A1.5 1.5 0 0 1 6.5 10H7zm2 0h6V7.5a3 3 0 0 0-6 0V10z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 10V7.5a5 5 0 0 1 10 0V10h.5A1.5 1.5 0 0 1 19 11.5v8a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 19.5v-8A1.5 1.5 0 0 1 6.5 10H7zm2 0h6V7.5a3 3 0 0 0-6 0V10z'/%3E%3C/svg%3E") center/contain no-repeat}
+.jkey i.lk{border-radius:0;background:var(--jt-dead-ink);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 10V7.5a5 5 0 0 1 10 0V10h.5A1.5 1.5 0 0 1 19 11.5v8a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 19.5v-8A1.5 1.5 0 0 1 6.5 10H7zm2 0h6V7.5a3 3 0 0 0-6 0V10z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 10V7.5a5 5 0 0 1 10 0V10h.5A1.5 1.5 0 0 1 19 11.5v8a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 19.5v-8A1.5 1.5 0 0 1 6.5 10H7zm2 0h6V7.5a3 3 0 0 0-6 0V10z'/%3E%3C/svg%3E") center/contain no-repeat}
+.t.lift{opacity:.25}
+.t i{position:absolute;left:5%;top:4%;font:800 clamp(4px,calc(var(--u,6.67cqw)*.22),9px)/1 Figtree,sans-serif;font-style:normal;letter-spacing:0}
+.t i.on{color:#9a2a00}.t i.off{opacity:.55;text-decoration:line-through}
+.ghost{position:fixed;z-index:50;pointer-events:none;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:8px;background:var(--jt-live);color:var(--jt-live-ink);display:grid;place-items:center;font:800 24px/1 Figtree,sans-serif;box-shadow:0 6px 16px rgba(0,0,0,.45)}
+.jrack{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:12px;padding:8px;border-radius:12px;background:var(--bg2);border:1px solid var(--edge);container-type:inline-size}
+.rs{position:relative;aspect-ratio:1;border-radius:8px;background:var(--cell);border:1px dashed var(--edge2);container-type:inline-size}
+.rs .t{inset:0;font-size:50cqw;border-radius:8px}
+.rs .t sub{font-size:20cqw}
+.jpick{display:flex;flex-wrap:wrap;gap:4px;margin-top:10px;padding:8px;border-radius:12px;background:var(--bg2);border:1px solid var(--accent);align-items:center}
+.jpick span{flex:1 0 100%;font-size:13px;color:var(--mute)}
+.jpick button{min-height:34px;min-width:34px;padding:0;font-weight:800}
+.jhud{margin-top:12px;background:var(--bg2);border:1px solid var(--edge);border-radius:12px;padding:10px 12px;display:grid;gap:8px}
+.jtop{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.jscore{font:800 28px/1 Figtree,sans-serif;font-variant-numeric:tabular-nums;color:var(--accent)}
+.jscore.tent{opacity:.65}
+.jscore small{font:600 13px Figtree,sans-serif;color:var(--mute);margin-left:6px}
+.jmed{display:flex;gap:6px;flex-wrap:wrap}
+.jmed span{font:700 12.5px/1 Figtree,sans-serif;border:1.5px solid var(--edge2);border-radius:999px;padding:5px 9px;color:var(--mute);font-variant-numeric:tabular-nums}
+.jmed span.got{background:var(--amber);border-color:var(--amber);color:#2a1b05}
+.jmsg{margin:0;font-size:13.5px;color:var(--mute);min-height:1.4em}
+.jmsg.bad{color:var(--jbad)}
+.jwords{margin:0;font-size:13px;color:var(--mute)}
+.jwords b{color:var(--ink)}
+.t u.bd{position:absolute;right:3%;top:3%;text-decoration:none;font:800 clamp(6px,calc(var(--u,6.67cqw)*.24),11px)/1 Figtree,sans-serif;background:#1d1a33;color:#fff;border-radius:999px;padding:.14em .38em;z-index:4;pointer-events:none;font-variant-numeric:tabular-nums;box-shadow:0 0 0 1px #fff8}
+.t u.bd.off{background:transparent;color:var(--jt-live-ink);box-shadow:0 0 0 1.5px #1d1a33;background:#fff9}
+.t u.bd.b2{top:auto;right:auto;left:3%;bottom:3%}
+html.day .t u.bd{background:#3a2a8a}
+.jlive{margin:0;font-size:14px;color:var(--ink);font-variant-numeric:tabular-nums}
+.jlive b{color:var(--accent)}.jlive .off{color:var(--jbad)}
+#live[aria-pressed=true]{background:var(--amber);color:#2a1b05;border-color:var(--amber)}
+.jkey{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--mute)}
+.jkey i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:5px}
+#pin[aria-pressed=true]{background:var(--amber);color:#2a1b05;border-color:var(--amber)}
+</style>
 <script>try{if(localStorage.getItem('pp-theme')==='day')document.documentElement.classList.add('day')}catch(e){}</script>
 </head>
 <body>
-<div class="wrap">
-  <a class="back" href="index.html">‹ All puzzles</a>
-  <h1>Jumble Gym</h1>
-  <p class="sub">Temporarily unavailable.</p>
-  <div class="panel">
-    <p>We’ve paused Jumble Gym while we clean up its word list. Thanks for your patience—please try another puzzle in the meantime.</p>
-  </div>
-</div>
+<script src="js/common.js"></script>
+<script src="js/jumble-dict.js"></script>
+<script src="js/game-content.js"></script>
+<script src="js/jumble-core.js"></script>
+<script>
+{
+const J=JumbleCore,$=PZ.$;
+J.init(window.JG_DICT, window.JG_DICT_X);
+/* state: T = every tile (board start tiles then rack tiles). pos = square (0..224) or -1 in the rack; slot = rack slot (home slot once placed);
+   from = square it started on, or -1 for a rack tile; pin = frozen by the player. */
+let LIVE=true,LV=null,BASE=null;
+try{const o=(localStorage.getItem('jumble-gym-opts')||'').split(',');LIVE=!o.includes('nolive')}catch(e){}
+/* TEMPORARY calibration aid: the Copy debug details button copies one JSON block about the puzzle on screen, including the best legal score reached this session (SESS). Set DEBUG_TOOLS to false, or delete DEBUG_TOOLS, BUILD, SESS, track, secs, gridRows, rackText, debugObj, debugText and copyDebug, once the medal rule is settled. See docs/jumble-gym-medals.md. */
+const DEBUG_TOOLS=true,BUILD='pp-v1.4.84';
+/* session numbers for the debug JSON (schema 2). Rejected words are logged only when Check is pressed with them on the board, or when the debug text is made with them on the board. */
+const newSess=()=>({moves:0,legal:0,lastKey:'',first:null,peak:null,peakAt:null,peakGrid:null,submitted:null,id:Math.random().toString(36).slice(2,8),
+  undos:0,redos:0,resets:0,checks:0,act:0,lastT:null,fm:null,rej:{},trace:[],medalAt:{},peakWords:null,submitAt:null,resumed:false});
+const cleanSess=o=>{const cnt=x=>Number.isInteger(x)&&x>=0&&x<1e6?x:0,fin=x=>Number.isFinite(x)?x:null,out={};
+  out.id=typeof o.id==='string'&&/^[a-z0-9]{1,8}$/.test(o.id)?o.id:undefined;
+  for(const k of['undos','redos','resets','checks'])out[k]=cnt(o[k]);
+  out.act=Number.isFinite(o.act)&&o.act>=0&&o.act<1e6?o.act:0;out.fm=fin(o.fm);out.submitAt=null;out.resumed=true;
+  out.rej={};if(o.rej&&typeof o.rej==='object')for(const w of Object.keys(o.rej).slice(0,200))if(/^[A-Z]{2,9}$/.test(w))out.rej[w]=cnt(o.rej[w]);
+  out.trace=Array.isArray(o.trace)?o.trace.slice(0,60).filter(v=>Array.isArray(v)&&v.length===2&&v.every(Number.isFinite)):[];
+  out.medalAt={};if(o.medalAt&&typeof o.medalAt==='object')for(const k of['Bronze','Silver','Gold','Master'])if(Number.isFinite(o.medalAt[k]))out.medalAt[k]=o.medalAt[k];
+  out.peakWords=Array.isArray(o.peakWords)?o.peakWords.slice(0,40).filter(v=>Array.isArray(v)&&typeof v[0]==='string'&&Number.isFinite(v[1])):null;
+  if(out.id===undefined)delete out.id;return out};
+/* active time: gaps between actions, each capped at 30 s, so idle minutes on the clock do not count */
+const touch=()=>{if(!SESS)return;const n=Date.now();if(SESS.lastT!=null)SESS.act+=Math.min(30,(n-SESS.lastT)/1000);SESS.lastT=n;if(SESS.fm==null)SESS.fm=secs()};
+const checkLog=()=>{if(!SESS||!V)return;SESS.checks++;touch();for(const w of new Set(V.bad.map(r=>r.word.toUpperCase())))if(SESS.rej[w]!=null||Object.keys(SESS.rej).length<200)SESS.rej[w]=(SESS.rej[w]||0)+1};
+const devInfo=()=>{const u=navigator.userAgent,os=/Windows/.test(u)?'Windows':/Android/.test(u)?'Android':/iPhone|iPad|iPod/.test(u)?'iOS':/Mac OS X/.test(u)?'macOS':/Linux/.test(u)?'Linux':'other';
+  const m=u.match(/Edg\/(\d+)/)&&['Edge',RegExp.$1]||u.match(/Firefox\/(\d+)/)&&['Firefox',RegExp.$1]||u.match(/Chrome\/(\d+)/)&&['Chrome',RegExp.$1]||u.match(/Version\/(\d+).*Safari/)&&['Safari',RegExp.$1];
+  let touch=false;try{touch=matchMedia('(pointer:coarse)').matches}catch(e){}
+  return {type:touch?'touch':'mouse',os,browser:m?m[0]+' '+m[1]:'other',w:innerWidth,h:innerHeight,dpr:+(devicePixelRatio||1).toFixed(2)}};
+const saveOpts=()=>{try{const o=[!LIVE&&'nolive'].filter(Boolean).join(',');o?localStorage.setItem('jumble-gym-opts',o):localStorage.removeItem('jumble-gym-opts')}catch(e){}};
+let P=null,T=[],sel=null,hist=[],redo=[],cur=0,pinMode=false,dg=null,ghost=null,V=null,S=null,TS=null,SESS=null;
+const WEEK=[2,1,1,1,0,1,0];/* Sun..Sat: Late, Mid, Mid, Mid, Early, Mid, Early. Sunday is the lightest day of the park (Pigeon Plotter Stroll, Pollinator Parade Walk, Squirrel Tricks 4x4); Thursday and Saturday carry the hardest other puzzles */
+const premium=i=>{const m=J.MUL[i];return i===J.CENTER?'DW':m[1]===3?'TW':m[1]===2?'DW':m[0]===3?'TL':m[0]===2?'DL':''};
+const STAGE='<div class="board jboard" id="jb" role="application" aria-label="Jumble Gym board"><div id="jg" tabindex="0" aria-label="Board. Arrow keys move, Enter picks up or puts down."></div></div>';
+const BELOW=`<div class="jrack" id="jr" aria-label="Your rack"></div>
+<div class="jpick" id="jpick" hidden><span>Choose a letter for the blank tile</span>${[...J.LETTERS].map(l=>`<button type="button" data-l="${l}">${l.toUpperCase()}</button>`).join('')}</div>
+<div class="jhud">
+  <div class="jtop"><div class="jscore" id="jscore">–<small id="jscoreNote"></small></div><div class="jmed" id="jmed"></div></div>
+  <p class="jmsg" id="jmsg"></p>
+  <p class="jlive" id="jlive" hidden></p>
+  <p class="jwords" id="jwords"></p>
+  <div class="jkey"><span><i style="background:var(--jt-live)"></i>Live tile: from the rack or moved, so its bonus square counts</span><span><i style="background:var(--jt-dead)"></i>Unmoved tile: its bonus square is off</span><span id="jlk" hidden><i class="lk"></i>Padlock: locked in place</span></div>
+</div>`;
+const C=PZ.boot({
+  key:'jumble-gym',
+  snapshot:()=>({t:snap(),ss:SESS}),
+  restore:s=>{if(!s||!Array.isArray(s.t)||s.t.length!==T.length||!s.ss||typeof s.ss!=='object')return false;const used=new Set();
+    for(let i=0;i<T.length;i++){const v=s.t[i],t=T[i];
+      if(!Array.isArray(v)||v.length!==4||!Number.isInteger(v[0])||v[0]<-1||v[0]>=J.NN||!Number.isInteger(v[1])||v[1]<-1||v[1]>=7||(v[3]!==0&&v[3]!==1)||typeof v[2]!=='string'||v[2].length!==1)return false;
+      if(!t.blank&&v[2]!==t.ch)return false;if(t.from>=0&&v[0]<0)return false;if(t.lock&&(v[0]!==t.from||!v[3]))return false;
+      if(v[0]>=0){if(used.has(v[0]))return false;used.add(v[0])}else if(v[1]<0)return false}
+    const o=s.ss,num=x=>(x===null||Number.isFinite(x))?x:null;
+    restore(s.t);SESS=Object.assign(newSess(),{moves:num(o.moves)||0,legal:num(o.legal)||0,lastKey:typeof o.lastKey==='string'?o.lastKey:'',first:num(o.first),peak:num(o.peak),peakAt:num(o.peakAt),
+      peakGrid:Array.isArray(o.peakGrid)&&o.peakGrid.every(r=>typeof r==='string')?o.peakGrid:null,submitted:null},cleanSess(o));
+    hist=[];redo=[];sel=null;dg=null;ghost=null;render()},
+  stage:STAGE,below:BELOW,
+  rules:PZ_GAME_CONTENT['jumble-gym'].rules,
+  buttons:[['clear','Reset'],['submit','Submit'],['pin','Pin tiles'],['live','Hide live score']].concat(DEBUG_TOOLS?[['debug','Copy debug details']]:[]),
+  noHint:true,freeCheck:true,
+  levels:J.LEVELS,
+  daily:()=>WEEK[PZ.playDate().getDay()],
+  week:d=>J.LEVELS[WEEK[d.getDay()]].name,
+  make:(lvl,r)=>{const lv=J.LEVELS.indexOf(lvl);for(let k=0;k<8;k++){const p=J.makePuzzle(lv,r);if(p)return p}return null},
+  rate:p=>p?p.diff:0,
+  use:p=>load(p),
+  start:(lvl,r)=>load(J.makePuzzle(J.LEVELS.indexOf(lvl),r))
+});
+
+function load(p){
+  BASE=p;P=(J.LEVELS[p.lv].locks||0)>0?(p.lk||(p.lk=J.withLocks(p))):p;
+  if(!P.par){const t0=performance.now();P.par=J.analyze(P.cells,P.rack);P.par.ms=Math.round(performance.now()-t0)}p=P;
+  T=[];p.cells.forEach((t,i)=>{if(t)T.push({ch:t.ch,blank:false,from:i,pos:i,slot:-1,pin:t.lock?1:0,lock:!!t.lock})});
+  p.rack.forEach((t,j)=>T.push({ch:t.ch,blank:t.blank,from:-1,pos:-1,slot:j,home:j,pin:0}));
+  J.setBoard(p.n||15);hist=[];redo=[];sel=null;cur=J.CENTER;pinMode=false;SESS=newSess();
+  $('jb').style.setProperty('--n',J.N);$('jb').style.setProperty('--u','calc(100cqw / '+J.N+')');$('pin').setAttribute('aria-pressed','false');
+  render();
+}
+const snap=()=>T.map(t=>[t.pos,t.slot,t.ch,t.pin]);
+const restore=s=>s.forEach((v,i)=>{const t=T[i];t.pos=v[0];t.slot=v[1];t.ch=v[2];t.pin=v[3]});
+const push=()=>{if(SESS){SESS.moves++;touch()}hist.push(snap());if(hist.length>400)hist.shift();redo=[];C.touch()};
+const occ=()=>{const o=new Array(J.NN).fill(-1);T.forEach((t,i)=>{if(t.pos>=0)o[t.pos]=i});return o};
+const cellsNow=()=>{const c=new Array(J.NN).fill(null);for(const t of T)if(t.pos>=0)c[t.pos]={ch:t.ch,blank:t.blank,from:t.from};return c};
+const say=t=>C.say(t);
+const val=t=>t.blank?0:J.VAL[t.ch];
+
+function freeSlot(skip){const used=new Set(T.filter(t=>t.pos<0&&t!==skip).map(t=>t.slot));for(let k=0;k<7;k++)if(!used.has(k))return k;return 0}
+function toRack(ti,slot){
+  const t=T[ti];if(t.pin){say('That tile is pinned.');return false}
+  if(t.from!==-1){say('Tiles that began on the board must stay on the board.');return false}
+  const other=T.findIndex((u,j)=>j!==ti&&u.pos<0&&u.slot===slot);
+  push();
+  if(t.pos<0){if(other>=0&&slot!=null){const u=T[other];u.slot=t.slot;t.slot=slot}else if(slot!=null&&other<0)t.slot=slot}
+  else{t.pos=-1;if(slot==null||other>=0)slot=freeSlot(t);t.slot=slot;if(t.blank)t.ch='?'}
+  return true;
+}
+function toCell(ti,cell){
+  const t=T[ti];if(t.pin){say('That tile is pinned.');return false}
+  const oi=occ()[cell];if(oi===ti)return false;
+  if(oi>=0){
+    const u=T[oi];if(u.pin){say('That tile is pinned.');return false}
+    if(t.pos>=0){push();const a=t.pos;t.pos=u.pos;u.pos=a}
+    else if(u.from===-1){push();const s=t.slot;t.pos=u.pos;u.pos=-1;u.slot=s;if(u.blank)u.ch='?'}
+    else{say('A tile that began on the board cannot go back to the rack.');return false}
+  }else{push();t.pos=cell}
+  return true;
+}
+function drop(ti,x,y){
+  const el=document.elementFromPoint(x,y);if(!el)return;
+  const c=el.closest('.c[data-c]'),s=el.closest('.rs[data-s]'),r=el.closest('#jr');
+  let ok=false;
+  if(c)ok=toCell(ti,+c.dataset.c);else if(s)ok=toRack(ti,+s.dataset.s);else if(r)ok=toRack(ti,null);
+  if(ok){const t=T[ti];sel=t.blank&&t.pos>=0&&t.ch==='?'?ti:null;if(c)cur=+c.dataset.c}
+  render();
+}
+function tap(ti){
+  const t=T[ti];
+  if(t.lock){say('That tile is locked in place for this puzzle.');return}
+  if(pinMode){if(t.pos<0){say('Only tiles on the board can be pinned.');return}push();t.pin^=1;render();return}
+  if(t.pin){say('That tile is pinned. Turn Pin tiles on and tap it to unpin.');return}
+  sel=sel===ti?null:ti;if(t.pos>=0)cur=t.pos;render();
+}
+/* pointer: a short press selects, a longer move drags */
+const box=document.querySelector('.boardbox');
+box.addEventListener('pointerdown',e=>{
+  if(C.locked()||e.button>0)return;const el=e.target.closest('.t[data-i]');if(!el)return;
+  dg={ti:+el.dataset.i,x:e.clientX,y:e.clientY,on:false,el};
+});
+addEventListener('pointermove',e=>{
+  if(!dg)return;
+  if(!dg.on&&Math.hypot(e.clientX-dg.x,e.clientY-dg.y)>7){
+    if(T[dg.ti].pin){dg=null;say('That tile is pinned.');return}
+    dg.on=true;ghost=document.createElement('div');ghost.className='ghost';ghost.textContent=T[dg.ti].ch==='?'?'':T[dg.ti].ch.toUpperCase();document.body.appendChild(ghost);dg.el.classList.add('lift');
+  }
+  if(dg&&dg.on){ghost.style.left=e.clientX+'px';ghost.style.top=e.clientY+'px';e.preventDefault()}
+},{passive:false});
+const endDrag=()=>{if(ghost){ghost.remove();ghost=null}};
+addEventListener('pointerup',e=>{
+  if(!dg)return;const d=dg;dg=null;
+  if(d.on){endDrag();drop(d.ti,e.clientX,e.clientY)}else if(!C.locked())tap(d.ti);
+});
+addEventListener('pointercancel',()=>{if(dg){dg=null;endDrag();render()}});
+$('jg').addEventListener('click',e=>{
+  if(C.locked()||e.target.closest('.t'))return;const c=e.target.closest('.c[data-c]');if(!c)return;
+  const i=+c.dataset.c;cur=i;
+  if(sel!=null){if(toCell(sel,i)){const t=T[sel];sel=t.blank&&t.ch==='?'?sel:null}}
+  render();
+});
+$('jr').addEventListener('click',e=>{
+  if(C.locked()||e.target.closest('.t'))return;const s=e.target.closest('.rs[data-s]');
+  if(s&&sel!=null){if(toRack(sel,+s.dataset.s))sel=null;render()}
+});
+$('jpick').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-l]');if(!b||sel==null||C.locked())return;
+  push();T[sel].ch=b.dataset.l;const t=T[sel];sel=t.pos>=0?null:sel;render();
+});
+/* keyboard */
+$('jg').addEventListener('keydown',e=>{
+  if(C.locked())return;const k=e.key,n=J.N,r=Math.floor(cur/n),c=cur%n;
+  const mv={ArrowLeft:[0,-1],ArrowRight:[0,1],ArrowUp:[-1,0],ArrowDown:[1,0]}[k];
+  if(mv){e.preventDefault();cur=Math.max(0,Math.min(n-1,r+mv[0]))*n+Math.max(0,Math.min(n-1,c+mv[1]));render();return}
+  if(k==='Enter'||k===' '){
+    e.preventDefault();const oi=occ()[cur];
+    if(sel!=null){if(oi===sel)sel=null;else if(toCell(sel,cur)){const t=T[sel];sel=t.blank&&t.ch==='?'?sel:null}}
+    else if(oi>=0&&!T[oi].pin)sel=oi;
+    render();return;
+  }
+  if(k==='Backspace'||k==='Delete'){e.preventDefault();const ti=sel!=null?sel:occ()[cur];if(ti>=0&&toRack(ti,null))sel=null;render()}
+});
+addEventListener('keydown',e=>{
+  if(C.locked()||e.metaKey||e.ctrlKey||e.altKey)return;const t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'))return;
+  const k=e.key.toLowerCase();
+  if(sel!=null&&T[sel].blank&&/^[a-z]$/.test(k)){e.preventDefault();e.stopImmediatePropagation();push();T[sel].ch=k;if(T[sel].pos>=0)sel=null;render();return}
+  if(/^[1-7]$/.test(k)){const ti=T.findIndex(u=>u.pos<0&&u.slot===+k-1);if(ti>=0){sel=sel===ti?null:ti;render()}return}
+  if(k==='p'){const ti=sel!=null?sel:occ()[cur];if(ti>=0&&T[ti].pos>=0&&!T[ti].lock){push();T[ti].pin^=1;render()}}
+},true);
+
+/* ---- drawing ---- */
+function render(){
+  const o=occ(),c=cellsNow();V=J.validate(c);
+  const played=T.filter(t=>t.from===-1&&t.pos>=0).length,act=J.changed(P.cells,c,played);
+  S=V.ok&&act?J.score(P.cells,c,7,played):null;
+  TS=null;track();if(act&&!V.ok&&V.count>0){const q=J.score(P.cells,c,7,played),w=q.words.filter(x=>J.isWord(x.word));TS={total:w.reduce((a,x)=>a+x.pts,0),words:w}}
+  const bad=new Set([...V.badCells,...V.unassigned,...V.lone]),dis=new Set(V.disc);
+  LV=null;const bd=new Map();
+  if(LIVE){
+    /* main group = the one holding the center star, else the largest; every other tile is cut off */
+    const seen=new Uint8Array(J.NN),groups=[];
+    for(let i=0;i<J.NN;i++)if(c[i]&&!seen[i]){const g=[],q=[i];seen[i]=1;while(q.length){const a=q.pop();g.push(a);for(const b of J.NBR[a])if(c[b]&&!seen[b]){seen[b]=1;q.push(b)}}groups.push(g)}
+    let main=groups.find(g=>g.includes(J.CENTER));if(!main)main=groups.slice().sort((a,b)=>b.length-a.length)[0];
+    const cut=new Set();for(const g of groups)if(g!==main)for(const i of g)cut.add(i);
+    let total=0,discVal=0;
+    if(act&&main){for(const w of J.score(P.cells,c,7,played).words){if(!J.isWord(w.word))continue;const off=w.cells.some(i=>cut.has(i));if(!off)total+=w.pts;const e=w.cells[w.cells.length-1];(bd.get(e)||bd.set(e,[]).get(e)).push({v:w.pts,off})}}
+    for(const i of cut)discVal+=c[i].blank?0:J.VAL[c[i].ch];
+    LV={total,cut:cut.size,discVal,act};
+  }
+  let h='';
+  for(let i=0;i<J.NN;i++){
+    const pm=premium(i),ti=o[i],t=ti>=0?T[ti]:null;
+    let inner='';
+    if(t){
+      const live=J.isLive(P.cells,t,i),cls=['t',live?'live':'',t.blank?'blank':'',t.blank&&t.ch==='?'?'unset':'',sel===ti?'sel':'',bad.has(i)?'bad':'',dis.has(i)?'dis':'',t.pin?'pin':'',t.lock?'lock':''].join(' ');
+      inner=`<b class="${cls}" data-i="${ti}" role="img" aria-label="${t.ch==='?'?'blank':t.ch.toUpperCase()}${live?', live':', unmoved'}${t.lock?', locked':t.pin?', pinned':''}">${t.ch==='?'?'':t.ch.toUpperCase()}<sub>${val(t)||''}</sub>${pm&&!t.lock?`<i class="${live?'on':'off'}">${pm}</i>`:''}${(bd.get(i)||[]).map((x,k)=>`<u class="bd${k?' b2':''}${x.off?' off':''}">${x.v}</u>`).join('')}</b>`;
+    }else if(i===J.CENTER)inner='★';
+    else inner=pm;
+    h+=`<div class="c ${pm.toLowerCase()} ${i===cur?'cur':''}" data-c="${i}">${inner}</div>`;
+  }
+  $('jg').innerHTML=h;
+  let rh='';
+  for(let s=0;s<7;s++){
+    const ti=T.findIndex(u=>u.pos<0&&u.slot===s),t=ti>=0?T[ti]:null;
+    rh+=`<div class="rs" data-s="${s}">${t?`<b class="t live ${t.blank?'blank unset':''} ${sel===ti?'sel':''}" data-i="${ti}" role="img" aria-label="${t.ch==='?'?'blank':t.ch.toUpperCase()}">${t.ch==='?'?'':t.ch.toUpperCase()}<sub>${val(t)||''}</sub></b>`:''}</div>`;
+  }
+  $('jr').innerHTML=rh;
+  $('jlk').hidden=!(P.locks>0);
+  $('jpick').hidden=!(sel!=null&&T[sel].blank);
+  status(act);
+  $('undo').disabled=!hist.length;$('redo').disabled=!redo.length;
+}
+const secs=()=>{const p=$('timer').textContent.split(':').map(Number);return p.reduce((a,x)=>a*60+x,0)};
+const rackText=a=>a.map(t=>t.blank||t.ch==='?'?'?':t.ch.toUpperCase()).join('');
+const gridRows=cells=>{const LK=new Set(T.filter(t=>t.lock).map(t=>t.pos)),o=[];for(let r=0;r<J.N;r++){let l='';for(let c=0;c<J.N;c++){const t=cells[r*J.N+c];l+=!t?'.':(t.blank||t.ch==='?')?'?':(t.lock||LK.has(r*J.N+c))?t.ch.toLowerCase():t.ch.toUpperCase()}o.push(l)}return o};
+/* called on every render: remembers the best legal score and board of this puzzle, and how many different legal boards were visited */
+function track(){
+  if(!DEBUG_TOOLS||!S||!SESS)return;
+  const key=T.map(t=>t.pos+t.ch).join(',');
+  const now=secs();
+  if(key!==SESS.lastKey){SESS.lastKey=key;SESS.legal++;if(SESS.first==null)SESS.first=now;SESS.trace.push([now,S.total]);if(SESS.trace.length>60)SESS.trace.splice(30,1)}
+  for(const m of J.thresholds(P.par.best,P.par.high,P.par.mat))if(S.total>=m.at&&SESS.medalAt[m.name]==null)SESS.medalAt[m.name]=now;
+  if(SESS.peak==null||S.total>SESS.peak){SESS.peak=S.total;SESS.peakAt=now;SESS.peakGrid=gridRows(cellsNow());SESS.peakWords=S.words.map(w=>[w.word.toUpperCase(),w.pts])}
+}
+function debugObj(){
+  const th=J.thresholds(P.par.best,P.par.high,P.par.mat),cells=cellsNow(),SW=S||TS,med=v=>v==null?null:(J.medalFor(v,P.par.best,P.par.high,P.par.mat)||'none');
+  const placed=T.filter(t=>t.pos>=0&&t.from>=0),loose=T.filter(t=>t.pos<0),R=C.req||null,DN=['Stroll','Walk','Jog'];
+  const bad=V?[...new Set(V.bad.map(r=>r.word.toUpperCase()))]:[];
+  if(SESS)for(const w of bad)if(SESS.rej[w]==null&&Object.keys(SESS.rej).length<200)SESS.rej[w]=0;/* made with the word on the board: logged even if Check was never pressed */
+  const rejected=SESS?Object.entries(SESS.rej).map(([word,checks])=>({word,checks,onBoardNow:bad.includes(word)})):[];
+  const ma=SESS?SESS.medalAt:{},gap=v=>+v.toFixed(2);
+  return {
+    schema:2,build:BUILD,lexicon:J.lexSize,playId:SESS?SESS.id:null,at:new Date().toISOString(),
+    puzzle:{label:$('label').textContent,mode:R?(R.daily?'daily':'custom'):null,requestedDifficulty:R&&R.asked!=null?DN[R.asked]:null,closestUsed:R?(R.asked!=null&&R.got!==R.asked):null,
+      boardSize:P.level,difficulty:DN[P.diff],rawRating:+P.metrics.raw.toFixed(2),rating:{depth:+P.metrics.depth.toFixed(3),friction:+P.metrics.friction.toFixed(2),access:+P.metrics.access.toFixed(2)},
+      startTiles:P.metrics.tiles,lockedTiles:(P.locked||[]).length,lockedWords:P.locks||0},
+    M:P.par.mat,lineSolverBest:P.par.best,rebuildBest:P.par.rb,master:P.par.high,analysisMs:P.par.ms==null?null:P.par.ms,
+    masterOver2_5M:gap(P.par.high/(2.5*P.par.mat)),masterOverLine:gap(P.par.high/P.par.best),
+    bronzeRule:'min(2.5*M, lineSolverBest, 0.6*master)',medalTargets:th.map(t=>t.at),
+    play:{timer:$('timer').textContent,secs:secs(),activeSecs:SESS?Math.round(SESS.act):null,firstMoveAtSecs:SESS?SESS.fm:null,resumed:SESS?SESS.resumed:null,
+      moves:SESS?SESS.moves:null,undos:SESS?SESS.undos:null,redos:SESS?SESS.redos:null,resets:SESS?SESS.resets:null,checks:SESS?SESS.checks:null,undoDepth:hist.length,pinnedTiles:T.filter(t=>t.pin&&!t.lock).length,liveScore:LIVE,
+      legalBoardsVisited:SESS?SESS.legal:null,firstLegalAtSecs:SESS?SESS.first:null,legalTrace:SESS?SESS.trace:[],
+      peakLegalScore:SESS?SESS.peak:null,peakAtSecs:SESS?SESS.peakAt:null,peakMedal:SESS?med(SESS.peak):null,
+      secsToMedal:{Bronze:ma.Bronze==null?null:ma.Bronze,Silver:ma.Silver==null?null:ma.Silver,Gold:ma.Gold==null?null:ma.Gold,Master:ma.Master==null?null:ma.Master},
+      finalLegal:!!S,finalScore:S?S.total:null,tentativeScore:!S&&TS?TS.total:null,finalMedal:S?med(S.total):null,submitted:SESS?SESS.submitted:null,submitAtSecs:SESS?SESS.submitAt:null,
+      boardTilesMoved:placed.filter(t=>t.from!==t.pos).length,boardTilesPlaced:placed.length,rackTilesLeft:rackText(loose)},
+    validation:V?{bad,disconnected:V.disc.length,lone:V.lone.length,unassigned:V.unassigned.length,centerEmpty:V.centerEmpty}:null,
+    rejectedWords:rejected,
+    scoringWords:SW?SW.words.map(w=>[w.word.toUpperCase(),w.pts]):[],peakScoringWords:SESS&&SESS.peakWords?SESS.peakWords:null,
+    wordsKey:'scoringWords = current board (tentative if not legal); peakScoringWords = best legal board; rejectedWords.checks = Check presses with the word on the board (0 = only seen when this text was made)',
+    startRack:rackText(P.rack),startBoard:gridRows(P.cells),currentBoard:gridRows(cells),peakBoard:SESS&&SESS.peakGrid?SESS.peakGrid:null,
+    boardKey:'uppercase = tile, lowercase = locked tile, . = empty, ? = blank',
+    device:devInfo(),note:''
+  };
+}
+const debugText=()=>'Jumble Gym debug details. Paste as is; you can type a note inside the "note" field.\n```json\n{\n'+Object.entries(debugObj()).map(([k,v])=>'  '+JSON.stringify(k)+': '+JSON.stringify(v)).join(',\n')+'\n}\n```';
+async function copyDebug(){
+  const t=debugText();let ok=false;
+  try{await navigator.clipboard.writeText(t);ok=true}catch(e){}
+  if(!ok){try{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();ok=document.execCommand('copy');a.remove()}catch(e){}}
+  say(ok?'Debug details copied. Paste them into a message.':'Could not copy automatically.');
+}
+function status(act){
+  const th=J.thresholds(P.par.best,P.par.high,P.par.mat),pts=S?S.total:null;
+  $('jscore').classList.toggle('tent',!S&&!!TS);
+  $('jscore').innerHTML=S?pts+'<small>points</small>':TS?TS.total+'<small>tentative: board not legal yet</small>':'–<small>'+(act?'not a legal board yet':'no changes yet')+'</small>';
+  $('jmed').innerHTML=th.map(t=>`<span class="${pts!=null&&pts>=t.at?'got':''}">${t.name} ${t.at}</span>`).join('');
+  const issues=[];
+  if(V.centerEmpty)issues.push('The center star is empty.');
+  if(V.bad.length)issues.push(`Not a word: ${[...new Set(V.bad.map(r=>r.word.toUpperCase()))].slice(0,4).join(', ')}${V.bad.length>4?'…':''}.`);
+  if(V.unassigned.length)issues.push('Choose a letter for the blank.');
+  if(V.disc.length)issues.push('Some tiles are cut off from the rest.');
+  if(!issues.length&&!act)issues.push('Play a tile or change a word to score.');
+  const m=$('jmsg');m.classList.toggle('bad',!!issues.length&&!V.ok);
+  const nx=pts==null?th[0]:th.find(t=>pts<t.at);
+  m.textContent=issues.length?issues.join(' '):nx?`${nx.at-pts} more for ${nx.name}.`:'Master reached. Beyond the solver.';
+  const lv=$('jlive');lv.hidden=!LV;
+  if(LV)lv.innerHTML=(LV.act?`Tentative score <b>${LV.total}</b>${V.ok?'':' <span class="off">(board not legal yet)</span>'}`:'Tentative score <b>0</b> (no changes yet)')+(LV.cut?` · Not connected: <b>${LV.cut}</b> tile${LV.cut>1?'s':''}, <b>${LV.discVal}</b> pts of letters`:'');
+  const SW=S||TS;
+  $('jwords').innerHTML=SW&&SW.words.length?(S?'Scoring: ':'Scoring so far: ')+SW.words.map(w=>`<b>${w.word.toUpperCase()}</b> ${w.pts}`).join(' · '):'';
+}
+
+/* ---- buttons ---- */
+$('undo').onclick=()=>{if(C.locked()||!hist.length)return;redo.push(snap());restore(hist.pop());sel=null;if(SESS){SESS.undos++;touch()}render()};
+$('redo').onclick=()=>{if(C.locked()||!redo.length)return;hist.push(snap());restore(redo.pop());sel=null;if(SESS){SESS.redos++;touch()}render()};
+$('clear').onclick=()=>{if(C.locked())return;push();if(SESS)SESS.resets++;T.forEach(t=>{t.pos=t.from>=0?t.from:-1;if(t.from===-1){t.slot=t.home;if(t.blank)t.ch='?'}t.pin=t.lock?1:0});sel=null;render();say('Back to the starting board. Undo brings your work back.')};
+const liveLabel=()=>{$('live').textContent=LIVE?'Hide live score':'Show live score'};liveLabel();
+$('live').onclick=()=>{LIVE=!LIVE;liveLabel();saveOpts();render();say(LIVE?'Live score shown: badges mark scoring words.':'Live score hidden.')};
+if(DEBUG_TOOLS)$('debug').onclick=copyDebug;
+$('pin').onclick=()=>{if(C.locked())return;pinMode=!pinMode;$('pin').setAttribute('aria-pressed',pinMode);say(pinMode?'Tap a tile on the board to pin or unpin it.':'Pinning off.')};
+const geo=()=>({el:$('jg'),n:J.N,m:J.N});
+$('check').onclick=()=>{
+  if(C.locked())return;
+  checkLog();
+  const w=[...new Set([...V.badCells,...V.unassigned,...V.disc,...V.lone])];
+  const parts=[];if(V.centerEmpty)parts.push('the center star is empty');
+  if(V.bad.length)parts.push(`${V.bad.length} invalid word${V.bad.length>1?'s':''}`);
+  if(V.disc.length)parts.push('a tile group is disconnected');
+  if(V.unassigned.length)parts.push('a blank has no letter');
+  C.checked(w.length||V.centerEmpty?(w.length?w:[J.CENTER]):[],geo(),parts.length?'Problems: '+parts.join(', ')+'.':'No problems: every word is valid and the board is connected.');
+};
+$('submit').onclick=()=>{
+  if(C.locked())return;
+  if(!S){say(V.ok?'Play a tile or change a word first.':'The board is not legal yet. Check shows what is wrong.');return}
+  const med=J.medalFor(S.total,P.par.best,P.par.high,P.par.mat);
+  if(!med){const b=J.thresholds(P.par.best,P.par.high,P.par.mat)[0];say(`${S.total} points is below Bronze (${b.at}). Keep rebuilding.`);return}
+  sel=null;if(SESS){SESS.submitted={medal:med,points:S.total};SESS.submitAt=secs()}render();C.win(`${med} medal · ${S.total} points`);
+};
+C.begin();
+}
+</script>
 <script src="js/legal.js"></script>
 <script src="js/pwa.js"></script>
 </body></html>

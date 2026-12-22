@@ -39,7 +39,7 @@ Ten daily logic puzzles in plain HTML, CSS and JavaScript. There is no build ste
 | `css/`      | shared styles                                                         |
 | `js/`       | shared scripts, the Pigeon Plotter core, worker and daily cache, dictionary |
 | `images/`   | favicon and app icons                                                 |
-| `data/`     | source word lists (not served)                                        |
+| `data/`     | dictionary build script and inputs                                    |
 | `tests/`    | Node checks                                                           |
 
 ## Run locally (from this folder)

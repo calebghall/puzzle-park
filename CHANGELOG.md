@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.9.2] - 2026-12-21
+
+### Changed
+- Jumble Gym was paused while its word list was cleaned up, and is back with the new list. Build pp-v1.4.84.
+- Jumble Gym lexicon rebuilt from Re-Enable and SCOWL v2 without vulgar or offensive words, fetched at pinned commits. The hardcoded word filter and the copied raw lists are removed. All earlier Jumble Gym codes and dailies now give different puzzles.
+
 ## [0.9.1] - 2026-12-19
 
 ### Changed

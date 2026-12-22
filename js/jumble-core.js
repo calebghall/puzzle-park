@@ -53,7 +53,7 @@
     } }
   const sigOf = w => { let s = 0; for (let i = 0; i < w.length; i++) s += Z[w[i]]; return s; };
   const L = { set: new Set(), byLen: [], byLenLetter: [], sig: new Map(), ready: false };
-  /* Two tiers: `dict` (common words) feeds the generator lists byLen / byLenLetter; `extra` (the rest of ENABLE) joins them only in the full lexicon (set, sig) that the validator and both solvers use. */
+  /* Two tiers: `dict` (common words) feeds the generator lists byLen / byLenLetter; `extra` (the rest of Re-Enable and the listed SCOWL additions) joins them only in the full lexicon (set, sig) that the validator and both solvers use. */
   function init(dict, extra) {
     if (L.ready) return;
     const split = d => String(d || '').split(' ').filter(w => w.length >= 3);
