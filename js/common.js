@@ -254,9 +254,25 @@ window.PZ=(()=>{
     let shown=null,copyTimer=0;
     const showCopy=r=>{shown=r;const b=$('winCopy');b.hidden=!r;b.textContent='Copy score';clearTimeout(copyTimer)};
     const scoreOf=r=>scoreText({game:cfg.title,daily,day:dayNum(playDate()),code,level:cur.name,diff,t:r.t,h:r.h,c:r.c,title:r.title,plainTitle:content.winTitle,noHint:cfg.noHint});
-    /* the banner for a finished daily: its saved result, Review (play again, unscored) and Next */
+    /* cfg.improve: a solved daily can be tried again and the highest score is kept (win() is then given {score}). The best board
+       (cfg.snapshot()), its score and the clock are kept in st.improve[day], for the latest KEEP_DAYS days played. */
+    const improving=cfg.improve&&canSave;
+    const attempt=()=>{const a=st.improve&&st.improve[dayKey()];return a&&typeof a==='object'?a:null};
+    const bestScore=sv=>{const a=attempt();if(a&&Number.isFinite(a.score))return a.score;const m=/(\d+) points/.exec(sv&&sv.title||'');return m?+m[1]:null};/* a result saved before this setting has its score only in the title */
+    /* records one submission of a daily and returns true when it is the new best */
+    const keepBest=(score,title)=>{
+      const sv=saved(),prev=sv?bestScore(sv):null,better=!sv||prev==null||score>prev,a=attempt()||{score:prev,board:null};
+      a.clock=elapsed;
+      if(better){a.score=score;const sn=takeSnap();a.board=sn==null?null:JSON.parse(sn);
+        if(isPast()){const k=dayNum(playDate());st.past=st.past||{};st.pastTitle=st.pastTitle||{};st.pastHints=st.pastHints||{};st.pastChecks=st.pastChecks||{};st.past[k]=elapsed;st.pastTitle[k]=title;st.pastHints[k]=hints;st.pastChecks[k]=checks}
+        else{st.daily=todaySeed();st.dailyTime=elapsed;st.dailyTitle=title;st.dailyHints=hints;st.dailyChecks=checks}}
+      const all=st.improve||{};all[dayKey()]=a;
+      /* each entry is stamped, so the oldest played are the ones dropped */
+      a.at=Date.now();for(const k of Object.keys(all).sort((x,y)=>(all[y].at||0)-(all[x].at||0)).slice(KEEP_DAYS))delete all[k];
+      st.improve=all;return better};
+    /* the banner for a finished daily: its saved result, Review (play again, unscored) or Try again, and Next */
     const showSaved=(sv,name)=>{showCopy({t:sv.t,h:sv.h,c:sv.c,title:sv.title});$('winTitle').textContent=sv.title||'Solved.';$('winText').textContent=dailyText(name,sv.t,sv.h,sv.c);setNext($('winNew'),cfg.key);
-      const r=$('winReview');r.hidden=false;r.onclick=()=>{wantReview=true;api.go(dailyLvl(),true)};$('win').classList.add('saved');$('win').hidden=false};
+      const r=$('winReview');r.hidden=false;r.textContent=improving?'Try again':'Review';r.onclick=()=>{wantReview=true;api.go(dailyLvl(),true)};$('win').classList.add('saved');$('win').hidden=false};
     setInterval(()=>{if(started&&!paused&&!solved&&!review&&!document.hidden){elapsed++;show();if(elapsed%5===0)persist()}},1000);
     const api={
       say:t=>{$('msg').textContent=t},
@@ -270,26 +286,30 @@ window.PZ=(()=>{
         $('pause').setAttribute('aria-pressed',paused);$('pause').setAttribute('aria-label',paused?'Resume':'Pause');$('pause').title=paused?'Resume':'Pause';
         $('timer').style.opacity=paused?.5:'';
       },
-      win:title=>{
+      win:(title,result)=>{
         if(solved)return;solved=true;if(daily&&!review)dropProg();
         if(!title)title=content.winTitle;
         if(review){setTimeout(()=>{const sv=saved();if(sv)showSaved(sv,cur.name);else{showCopy(null);$('winTitle').textContent=title||'Solved.';$('winText').textContent=`${cur.name} · review`;setNext($('winNew'),cfg.key);$('winReview').hidden=true;$('win').hidden=false}},0);return}
         /* record a moment later, so a hint that just finished the puzzle is counted first */
         setTimeout(()=>{
-        st.solved=(st.solved||0)+1;st.best=st.best||{};
+        const scored=improving&&daily&&result&&Number.isFinite(result.score),first=!scored||!saved();
+        if(first)st.solved=(st.solved||0)+1;st.best=st.best||{};
         /* best times count only solves made without hints */
         /* daily puzzles change difficulty every day, so a best time means nothing there: they never record or show one */
         const prev=daily?null:st.best[cur.name],rec=!daily&&!hints&&(prev==null||elapsed<prev);
         if(rec)st.best[cur.name]=elapsed;
-        if(daily&&isPast()){st.past=st.past||{};st.pastHints=st.pastHints||{};st.pastChecks=st.pastChecks||{};st.pastTitle=st.pastTitle||{};const k=dayNum(playDate());
+        let better=true;
+        if(scored)better=keepBest(result.score,title||'Solved.');
+        else if(daily&&isPast()){st.past=st.past||{};st.pastHints=st.pastHints||{};st.pastChecks=st.pastChecks||{};st.pastTitle=st.pastTitle||{};const k=dayNum(playDate());
           if(st.past[k]==null){st.past[k]=elapsed;st.pastHints[k]=hints;st.pastChecks[k]=checks;st.pastTitle[k]=title||'Solved.'}}
         else if(daily&&!saved()){st.daily=todaySeed();st.dailyTime=elapsed;st.dailyHints=hints;st.dailyChecks=checks;st.dailyTitle=title||'Solved.'}
         save(cfg.key,st);
+        if(scored&&!better){const sv=saved();showSaved(sv,cur.name);$('win').classList.remove('saved');$('winText').textContent=`${result.score} points this time. Your best stays ${bestScore(sv)}.`;stats();return}
         showCopy({t:elapsed,h:hints,c:checks,title});
         $('winTitle').textContent=title||'Solved.';
         $('winText').textContent=`${cur.name} in ${fmt(elapsed)}`+(hints?` with ${hintWord(hints)}`+(!daily&&prev!=null?` · best without hints ${fmt(prev)}`:''):daily?' · no hints':rec?' · no hints · a new best':` · no hints · best ${fmt(prev)}`)+(checks?` · ${checkWord(checks)} that found mistakes`:'');
         if(daily)setNext($('winNew'),cfg.key);else{$('winNew').textContent='Next puzzle';$('winNew').onclick=()=>api.go(cur,false)}
-        {const r=$('winReview');r.hidden=!daily;if(daily)r.onclick=()=>{wantReview=true;api.go(dailyLvl(),true)}}
+        {const r=$('winReview');r.hidden=!daily;r.textContent=scored?'Try again':'Review';if(daily)r.onclick=()=>{wantReview=true;api.go(dailyLvl(),true)}}
         $('win').hidden=false;stats();
         },0);
       },
@@ -331,8 +351,17 @@ window.PZ=(()=>{
         $('startInfo').textContent=$('label').textContent+(!isDaily&&asked&&diff!==want?` (no ${DIFF[want]} puzzle turned up, so this is the closest)`:'');
         /* a daily that is already solved opens on its saved result (board blurred behind it); Review replays it with no clock and no record */
         const sv=isDaily?saved():null;
-        if(sv&&rv){review=true;waiting=false;started=true;$('stage').classList.remove('waiting');$('startVeil').hidden=true;$('label').textContent+=' · Review';show();showHints()}
-        else if(sv){$('startVeil').hidden=true;showSaved(sv,lvl.name);dropProg()}
+        if(sv&&rv&&improving){
+          /* try again: an unfinished attempt comes back, else the best board, else (none saved) the starting board; the clock goes on */
+          const a=attempt(),r=readProg()[dayKey()],fits=r&&r.v===1&&r.lv===lv&&r.d===diff&&r.e>=0&&r.s!==undefined;
+          let from=null;
+          try{if(fits&&cfg.restore(r.s)!==false){from='progress';elapsed=r.e|0}
+            else if(a&&a.board&&cfg.restore(a.board)!==false)from='best'}catch(e){dropProg();if(a)a.board=null;save(cfg.key,st);wantReview=true;return api.go(lvl,isDaily,given,want,true)}
+          if(from!=='progress')elapsed=a&&a.clock>=0?a.clock|0:sv.t|0;
+          waiting=false;started=true;$('stage').classList.remove('waiting');$('startVeil').hidden=true;show();
+          api.say(from==='best'?'Your best board is loaded. Reset starts over.':from==='progress'?'Your unfinished board is back. Reset starts over.':'This is the starting board: your best board was not saved.')}
+        else if(sv&&rv){review=true;waiting=false;started=true;$('stage').classList.remove('waiting');$('startVeil').hidden=true;$('label').textContent+=' · Review';show();showHints()}
+        else if(sv){$('startVeil').hidden=true;showSaved(sv,lvl.name);if(!improving)dropProg()}
         else if(isDaily&&canSave&&!rv&&!fresh){
           /* a daily left unfinished comes back as it was, paused behind Resume; Start over discards it */
           const r=readProg()[dayKey()];

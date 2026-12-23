@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.9.4] - 2026-12-22
+
+### Added
+- Jumble Gym: a submitted daily can be tried again with **Try again**, starting from your best board. Your highest score is kept. Other games keep first-take results. Build pp-v1.4.87.
+
 ## [0.9.3] - 2026-12-22
 
 ### Changed

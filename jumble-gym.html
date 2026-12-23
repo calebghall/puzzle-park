@@ -85,7 +85,7 @@ J.init(window.JG_DICT, window.JG_DICT_X);
 let LIVE=true,LV=null,BASE=null;
 try{const o=(localStorage.getItem('jumble-gym-opts')||'').split(',');LIVE=!o.includes('nolive')}catch(e){}
 /* TEMPORARY calibration aid: the Copy debug details button copies one JSON block about the puzzle on screen, including the best legal score reached this session (SESS). Set DEBUG_TOOLS to false, or delete DEBUG_TOOLS, BUILD, SESS, track, secs, gridRows, rackText, debugObj, debugText and copyDebug, once the medal rule is settled. See docs/jumble-gym-medals.md. */
-const DEBUG_TOOLS=true,BUILD='pp-v1.4.86';
+const DEBUG_TOOLS=true,BUILD='pp-v1.4.87';
 /* session numbers for the debug JSON (schema 2). Rejected words are logged only when Check is pressed with them on the board, or when the debug text is made with them on the board. */
 const newSess=()=>({moves:0,legal:0,lastKey:'',first:null,peak:null,peakAt:null,peakGrid:null,submitted:null,id:Math.random().toString(36).slice(2,8),
   undos:0,redos:0,resets:0,checks:0,act:0,lastT:null,fm:null,rej:{},trace:[],medalAt:{},peakWords:null,submitAt:null,resumed:false});
@@ -135,6 +135,7 @@ const C=PZ.boot({
   rules:PZ_GAME_CONTENT['jumble-gym'].rules,
   buttons:[['clear','Reset'],['submit','Submit'],['pin','Pin tiles'],['live','Hide live score']].concat(DEBUG_TOOLS?[['debug','Copy debug details']]:[]),
   noHint:true,freeCheck:true,
+  improve:true,/* a solved daily can be tried again; the highest score is kept */
   levels:J.LEVELS,
   daily:()=>WEEK[PZ.playDate().getDay()],
   week:d=>J.LEVELS[WEEK[d.getDay()]].name,
@@ -417,7 +418,7 @@ $('submit').onclick=()=>{
   if(!P.par){say('Medal targets are still being worked out. Try again in a moment.');return}
   const med=J.medalFor(S.total,P.par.best,P.par.high,P.par.mat);
   if(!med){const b=J.thresholds(P.par.best,P.par.high,P.par.mat)[0];say(`${S.total} points is below Bronze (${b.at}). Keep rebuilding.`);return}
-  sel=null;if(SESS){SESS.submitted={medal:med,points:S.total};SESS.submitAt=secs()}render();C.win(`${med} medal · ${S.total} points`);
+  sel=null;if(SESS){SESS.submitted={medal:med,points:S.total};SESS.submitAt=secs()}render();C.win(`${med} medal · ${S.total} points`,{score:S.total});
 };
 C.begin();
 }
