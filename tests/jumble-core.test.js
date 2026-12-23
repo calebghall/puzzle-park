@@ -131,4 +131,21 @@ for (let lv = 0; lv < J.LEVELS.length; lv++) {
     }
   }
 }
+/* every solver may use only the tiles the puzzle supplies (a blank stays a blank), and the anchor solver finds long plays */
+{
+  const inventory = cells => cells.filter(Boolean).reduce((m, t) => { const k = t.blank ? '?' : t.ch; m[k] = (m[k] || 0) + 1; return m; }, {});
+  const supplied = (p, cells) => { const have = inventory(p.cells.concat(p.rack)), used = inventory(cells); return Object.keys(used).every(k => used[k] <= (have[k] || 0)); };
+  /* the 2026-12-22 daily: two blanks in the rack, and a player scored 212 */
+  const kh = [...'jumble-gym'].reduce((a, c) => a * 31 + c.charCodeAt(0) | 0, 7), r = rng(20261222 * 13 + Math.abs(kh) % 9973);
+  let p = null; for (let k = 0; k < 8 && !p; k++) p = J.makePuzzle(1, r);
+  p = J.withLocks(p);
+  const found = { line: J.solve(p.cells, p.rack), wideLine: J.solve(p.cells, p.rack, { depth: 9, beam: 400, keep: 200, lifts: 3, liftDepth: 6 }), rebuild: J.rebuild(p.cells, p.rack), anchor: J.anchorSolve(p.cells, p.rack) };
+  for (const [name, s] of Object.entries(found)) {
+    ok(J.validate(s.cells).ok && supplied(p, s.cells), name + ' uses only supplied tiles');
+    ok(p.cells.every((t, i) => !t || !t.lock || (s.cells[i] && s.cells[i].ch === t.ch)), name + ' keeps locked tiles');
+    ok(J.score(p.cells, s.cells, 7, s.cells.filter(t => t && t.from === -1).length).total === s.best, name + ' score equals the real scorer');
+  }
+  ok(found.anchor.best >= 212, 'anchor solver reaches the player score: ' + found.anchor.best);
+  ok(J.anchorSolve(p.cells, p.rack).best === found.anchor.best, 'anchor solver is deterministic');
+}
 console.log('jumble-core: ' + n + ' checks passed');

@@ -293,7 +293,7 @@
           let bi = 0, bs = -1;
           for (let t = 0; t < tiles.length; t++) { const s = tiles[t].from === -1 ? 2 : tiles[t].from !== i ? 1 : 0; if (s > bs) { bs = s; bi = t; } }
           const t = tiles.splice(bi, 1)[0];
-          cells[i] = t.from === -1 ? { ch: x, blank: false, from: -1 } : t;
+          cells[i] = t.from === -1 ? { ch: x, blank: !!t.blank, from: -1 } : t;
         } else cells[i] = { ch: x, blank: true, from: -1 };
       }
     }
@@ -360,7 +360,7 @@
             const t = st.cells[i]; if (!t || t.from < 0 || t.lock) continue;
             const c2 = st.cells.slice(); c2[i] = null;
             if (!validate(c2).ok) continue;
-            const rk = st.rack.concat([{ ch: t.ch, blank: false, from: t.from, lift: true }]);
+            const rk = st.rack.concat([{ ch: t.ch, blank: !!t.blank, from: t.from, lift: true }]);
             expand({ cells: c2, rack: rk, steps: st.steps, must: 1 << (rk.length - 1), lift: i }, start, rackStart, subsetsOf(rk), out);
           }
         }
@@ -388,13 +388,17 @@
     while (b < N - 1 && grid[at(d, line, b + 1)]) b++;
     const out = []; for (let j = a; j <= b; j++) out.push(at(d, line, j)); return out;
   };
-  function rebuildOnce(start, rack, o, rnd) {
+  function rebuildOnce(start, rack, o, rnd, anchor) {
+    /* `anchor` (optional): a word laid first. o.wild lets the builder spend blanks; without it they stay in the rack. */
+    const wilds = rack.filter(t => t.blank && t.ch === '?');
+    let spare = o.wild ? wilds.length : 0;
     const boardAvail = {}, rackAvail = {}; let reqLeft = 0;
     const grid = new Array(NN).fill(null), occ = [];
     for (let i = 0; i < NN; i++) if (start[i]) { if (start[i].lock) { grid[i] = start[i]; occ.push(i); continue; } (boardAvail[start[i].ch] = boardAvail[start[i].ch] || []).push(start[i]); reqLeft++; }
     for (const t of rack) if (!(t.blank && t.ch === '?')) (rackAvail[t.ch] = rackAvail[t.ch] || []).push(t);
     const have = ch => (boardAvail[ch] ? boardAvail[ch].length : 0) + (rackAvail[ch] ? rackAvail[ch].length : 0);
     const take = (ch, sq) => {
+      if (!have(ch)) { spare--; return { ch, blank: true, from: -1 }; }
       const bl = boardAvail[ch];
       if (bl && bl.length) { let bi = 0; for (let k = 0; k < bl.length; k++) if (bl[k].from !== sq) { bi = k; break; } reqLeft--; return bl.splice(bi, 1)[0]; }
       return { ch, blank: false, from: -1, _r: rackAvail[ch].pop() };
@@ -402,11 +406,11 @@
     const pick = a => a[Math.floor(rnd() * a.length)];
     /* candidate: lay word w along (d, line) from k = a, through at least one tile already down (or the center for the seed) */
     const evalCand = (d, line, a, w, seed) => {
-      const use = {}, newIdx = []; let req = 0;
+      const use = {}, newIdx = []; let req = 0, short = 0;
       for (let j = 0; j < w.length; j++) {
         const i = at(d, line, a + j);
         if (grid[i]) { if (grid[i].ch !== w[j]) return null; continue; }
-        use[w[j]] = (use[w[j]] || 0) + 1; if (use[w[j]] > have(w[j])) return null;
+        use[w[j]] = (use[w[j]] || 0) + 1; if (use[w[j]] > have(w[j]) && ++short > spare) return null;
         if (!seed && !crossOk(grid, i, d, w[j])) return null;
         newIdx.push(i);
       }
@@ -421,7 +425,12 @@
     const commit = c => { for (const i of c.newIdx) { const t = take(c.w[(c.d === 0 ? col(i) : row(i)) - c.a], i); grid[i] = t; occ.push(i); } };
     /* seed through the center */
     let seedBest = null;
-    for (let n = 0; n < (occ.length ? 0 : o.sample); n++) {
+    if (anchor) {
+      const newIdx = [];
+      for (let j = 0; j < anchor.w.length; j++) { const i = at(anchor.d, anchor.line, anchor.a + j); if (!grid[i]) newIdx.push(i); }
+      seedBest = Object.assign({ newIdx }, anchor);
+    }
+    for (let n = 0; n < (occ.length || anchor ? 0 : o.sample); n++) {
       const len = 4 + Math.floor(rnd() * 5), w = pick(L.byLen[len]), d = rnd() < .5 ? 0 : 1, mid = N >> 1;
       if (len > N) continue;
       const lo = Math.max(0, mid - (len - 1)), hi = Math.min(mid, N - len), a = lo + Math.floor(rnd() * (hi - lo + 1));
@@ -430,8 +439,12 @@
     if (!seedBest && !occ.length) return null;
     if (seedBest) commit(seedBest);
     const lens = [2, 3, 3, 4, 4, 5, 5, 6, 7];
+    /* with an anchor, a word that joins two separate groups (the anchor and a locked word) comes first */
+    const groupsNow = () => { const seen = new Set(), of = new Map(); let g = 0; for (const s0 of occ) if (!seen.has(s0)) { const q = [s0]; seen.add(s0); while (q.length) { const x = q.pop(); of.set(x, g); for (const y of NBR[x]) if (grid[y] && !seen.has(y)) { seen.add(y); q.push(y); } } g++; } return { n: g, of }; };
+    const joins = (c, gr) => { const hit = new Set(); for (const i of c.newIdx) for (const y of NBR[i]) if (gr.of.has(y)) hit.add(gr.of.get(y)); for (let j = 0; j < c.w.length; j++) { const i = at(c.d, c.line, c.a + j); if (gr.of.has(i)) hit.add(gr.of.get(i)); } return hit.size > 1; };
     for (let iter = 0; iter < o.iters; iter++) {
       let bc = null;
+      const gr = anchor ? groupsNow() : null;
       for (let n = 0; n < o.sample; n++) {
         const an = pick(occ), ch = grid[an].ch, d = rnd() < .5 ? 0 : 1, line = d === 0 ? row(an) : col(an), ak = d === 0 ? col(an) : row(an);
         if ((ak > 0 && grid[at(d, line, ak - 1)]) || (ak < N - 1 && grid[at(d, line, ak + 1)])) continue;
@@ -439,7 +452,7 @@
         const w = pick(list), ps = []; for (let j = 0; j < len; j++) if (w[j] === ch) ps.push(j);
         const a = ak - pick(ps); if (a < 0 || a + len > N) continue;
         if ((a > 0 && grid[at(d, line, a - 1)]) || (a + len < N && grid[at(d, line, a + len)])) continue;
-        const c = evalCand(d, line, a, w, false); if (c && (!bc || c.score > bc.score)) bc = c;
+        const c = evalCand(d, line, a, w, false); if (c && gr && gr.n > 1 && joins(c, gr)) c.score += 1000; if (c && (!bc || c.score > bc.score)) bc = c;
       }
       if (!bc) break;
       commit(bc);
@@ -447,6 +460,8 @@
     for (const i of occ) if (grid[i]._r) { grid[i] = { ch: grid[i].ch, blank: false, from: -1 }; }
     const rackLeft = []; for (const ch in rackAvail) for (const t of rackAvail[ch]) rackLeft.push(t);
     const boardLeft = []; for (const ch in boardAvail) for (const t of boardAvail[ch]) boardLeft.push(t);
+    /* blanks still unspent go to the repair search too */
+    if (o.wild) rackLeft.push(...wilds.slice(wilds.length - spare));
     const finish = cells => {
       if (!validate(cells).ok) return null;
       const played = cells.filter(t => t && t.from === -1).length;
@@ -475,6 +490,83 @@
     let best = null, ok = 0;
     for (let k = 0; k < o.tries; k++) { const r = rebuildOnce(start, rack, o, rnd); if (r) { ok++; if (!best || r.score > best.score) best = r; } }
     return best ? { best: best.score, cells: best.cells, used: best.played, ok } : null;
+  }
+
+  /* ---- anchor solver: lay one long, high-scoring word first, then build the other board tiles around it ----
+     Works from the torn-down board (locked tiles stay). Every word of 6 to 9 letters that the movable board tiles, the rack and
+     the blanks can spell is tried on every line; the best o.keep placements each get o.tries runs of the rebuild builder, and the
+     rack tiles still unused are then placed by a short line-rewrite beam. Deterministic (seeded from the board). */
+  function anchorPlacements(start, rack, o) {
+    const have = {}; let wild = 0;
+    for (const t of rack) if (t.blank) wild++; else have[t.ch] = (have[t.ch] || 0) + 1;
+    for (const t of start) if (t && !t.lock) { if (t.blank) wild++; else have[t.ch] = (have[t.ch] || 0) + 1; }
+    const lockedCh = {}; for (const t of start) if (t && t.lock) lockedCh[t.ch] = (lockedCh[t.ch] || 0) + 1;
+    const spellable = w => { const u = {}; let short = 0; for (const c of w) { u[c] = (u[c] || 0) + 1; if (u[c] > (have[c] || 0) + (lockedCh[c] || 0) && ++short > wild) return false; } return true; };
+    const words = [];
+    for (const w of (o.common ? [6, 7, 8].flatMap(n => L.byLen[n] || []) : L.set)) if (w.length >= 6 && w.length <= N && spellable(w)) words.push(w);
+    const found = new Map();
+    for (let d = 0; d < 2; d++) for (let line = 0; line < N; line++) for (let len = 6; len <= N; len++) for (let a = 0; a + len <= N; a++) {
+      const sq = []; for (let j = 0; j < len; j++) sq.push(at(d, line, a + j));
+      if ((a > 0 && start[at(d, line, a - 1)] && start[at(d, line, a - 1)].lock) || (a + len < N && start[at(d, line, a + len)] && start[at(d, line, a + len)].lock)) continue;
+      const fixed = sq.map(i => start[i] && start[i].lock ? start[i] : null);
+      if (fixed.every(Boolean)) continue;
+      const grid = start.map(t => t && t.lock ? t : null);
+      let wm = 1; for (let j = 0; j < len; j++) if (!fixed[j]) wm *= MUL[sq[j]][1];
+      if (wm < 2) continue;
+      for (const w of words) {
+        if (w.length !== len) continue;
+        const u = {}, short = []; let ok = true, pts = 0;
+        for (let j = 0; j < len && ok; j++) {
+          const c = w[j];
+          if (fixed[j]) { ok = fixed[j].ch === c; pts += fixed[j].blank ? 0 : VAL[c]; continue; }
+          u[c] = (u[c] || 0) + 1; pts += VAL[c] * MUL[sq[j]][0];
+          if (u[c] > (have[c] || 0)) short.push(c);
+          if (short.length > wild) ok = false;
+          else ok = crossOk(grid, sq[j], d, c);
+        }
+        if (!ok) continue;
+        /* a blank goes where its letter is worth least */
+        for (const c of short) { let low = Infinity; for (let j = 0; j < len; j++) if (!fixed[j] && w[j] === c) low = Math.min(low, VAL[c] * MUL[sq[j]][0]); pts -= low; }
+        const est = pts * wm, prev = found.get(w);
+        if (!prev || est > prev.est) found.set(w, { d, line, a, w, est });
+      }
+    }
+    return [...found.values()].sort((x, y) => y.est - x.est || (x.w < y.w ? -1 : 1)).slice(0, o.keep);
+  }
+  function extend(start, rack, built, o) {
+    const onBoard = built.cells.filter(t => t && t.from === -1);
+    const left = rack.slice();
+    for (const t of onBoard) { const k = left.findIndex(u => t.blank ? u.blank : !u.blank && u.ch === t.ch); if (k >= 0) left.splice(k, 1); }
+    let front = [{ cells: built.cells, rack: left, score: built.score, ev: built.score, steps: [] }], best = built;
+    for (let dd = 0; dd < o.depth && front.length; dd++) {
+      const next = [], seen = new Set();
+      for (const st of front) {
+        const out = []; expand(st, start, rack.length, subsetsOf(st.rack), out);
+        out.sort((x, y) => y.ev - x.ev);
+        for (const x of out.slice(0, o.beam)) { const k = keyOf(x.cells); if (!seen.has(k)) { seen.add(k); next.push(x); } }
+      }
+      next.sort((x, y) => y.ev - x.ev);
+      for (const x of next) if (x.score > best.score) best = x;
+      front = next.slice(0, o.beam);
+    }
+    return { score: best.score, cells: best.cells };
+  }
+  function anchorSolve(start, rack, opts) {
+    /* Late Game boards (22+ start tiles) take far longer per build, so they get a smaller budget */
+    const late = start.filter(Boolean).length >= 22;
+    const o = Object.assign({ common: true, keep: late ? 16 : 50, tries: late ? 3 : 4, sample: 120, repairMax: 10, repairBeam: 8, iters: 40, wild: true, polish: 8, depth: 4, beam: 6 }, opts || {});
+    let hsh = 2166136261; for (const ch of keyOf(start) + rack.map(t => t.ch).join('')) hsh = Math.imul(hsh ^ ch.charCodeAt(0), 16777619) >>> 0;
+    const rnd = () => { hsh = (hsh + 0x6D2B79F5) >>> 0; let t = hsh; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    const built = [];
+    for (const an of anchorPlacements(start, rack, o)) {
+      let top = null;
+      for (let k = 0; k < o.tries; k++) { const r = rebuildOnce(start, rack, o, rnd, an); if (r && (!top || r.score > top.score)) top = r; }
+      if (top) built.push(Object.assign(top, { anchor: an.w }));
+    }
+    built.sort((x, y) => y.score - x.score);
+    let best = null;
+    for (const b of built.slice(0, o.polish)) { const x = extend(start, rack, b, o); if (!best || x.score > best.score) best = Object.assign(x, { anchor: b.anchor }); }
+    return best ? { best: best.score, cells: best.cells, anchor: best.anchor, built: built.length } : null;
   }
 
   /* ---- locked words (optional mode) ----
@@ -507,10 +599,10 @@
     }
     return Object.assign({}, p, { locked: [], locks: 0, par: null });
   }
-  /* both solvers: `best` is the beam-search score, `high` the best of that and the rebuild score; `steps` is the beam line used for hints */
+  /* all three solvers: `best` is the beam-search score, `high` the best of that, the rebuild score and the anchor score; `steps` is the beam line used for hints */
   function analyze(start, rack) {
-    const a = solve(start, rack) || { best: 1, steps: [], cells: null, used: 0 }, b = rebuild(start, rack);
-    return { best: a.best, high: Math.max(a.best, b ? b.best : 0), rb: b ? b.best : 0, mat: material(start, rack), steps: a.steps, cells: a.cells, rebuilt: b ? b.cells : null };
+    const a = solve(start, rack) || { best: 1, steps: [], cells: null, used: 0 }, b = rebuild(start, rack), c = anchorSolve(start, rack);
+    return { best: a.best, high: Math.max(a.best, b ? b.best : 0, c ? c.best : 0), rb: b ? b.best : 0, an: c ? c.best : 0, mat: material(start, rack), steps: a.steps, cells: a.cells, rebuilt: b ? b.cells : null };
   }
-  return { get lexSize() { return L.set.size; }, get N() { return N; }, get NN() { return NN; }, get CENTER() { return CENTER; }, get MUL() { return MUL; }, get PREMIUM() { return PREMIUM; }, get NBR() { return NBR; }, setBoard, material, BRONZE_K, VAL, DIST, LEVELS, BANDS, MEDALS, TWO_LIST, init, isWord, at, row, col, runs, validate, changed, score, isLive, thresholds, medalFor, buildBoard, drawRack, metrics, classOf, makePuzzle, lockWords, withLocks, solve, rebuild, analyze, mkTile, LETTERS, VOWELS, HARD };
+  return { anchorSolve, get lexSize() { return L.set.size; }, get N() { return N; }, get NN() { return NN; }, get CENTER() { return CENTER; }, get MUL() { return MUL; }, get PREMIUM() { return PREMIUM; }, get NBR() { return NBR; }, setBoard, material, BRONZE_K, VAL, DIST, LEVELS, BANDS, MEDALS, TWO_LIST, init, isWord, at, row, col, runs, validate, changed, score, isLive, thresholds, medalFor, buildBoard, drawRack, metrics, classOf, makePuzzle, lockWords, withLocks, solve, rebuild, analyze, mkTile, LETTERS, VOWELS, HARD };
 });

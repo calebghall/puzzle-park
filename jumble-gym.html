@@ -42,6 +42,7 @@ html:not(.day){--jc:#2a2350;--jc-edge:#3a3166;--jtw:#a8403e;--jdw:#8e4a63;--jtl:
 .rs{position:relative;aspect-ratio:1;border-radius:8px;background:var(--cell);border:1px dashed var(--edge2);container-type:inline-size}
 .rs .t{inset:0;font-size:50cqw;border-radius:8px}
 .rs .t sub{font-size:20cqw}
+.rs .t.blank.unset{background:var(--jt-live);border:0}
 .jpick{display:flex;flex-wrap:wrap;gap:4px;margin-top:10px;padding:8px;border-radius:12px;background:var(--bg2);border:1px solid var(--accent);align-items:center}
 .jpick span{flex:1 0 100%;font-size:13px;color:var(--mute)}
 .jpick button{min-height:34px;min-width:34px;padding:0;font-weight:800}
@@ -84,7 +85,7 @@ J.init(window.JG_DICT, window.JG_DICT_X);
 let LIVE=true,LV=null,BASE=null;
 try{const o=(localStorage.getItem('jumble-gym-opts')||'').split(',');LIVE=!o.includes('nolive')}catch(e){}
 /* TEMPORARY calibration aid: the Copy debug details button copies one JSON block about the puzzle on screen, including the best legal score reached this session (SESS). Set DEBUG_TOOLS to false, or delete DEBUG_TOOLS, BUILD, SESS, track, secs, gridRows, rackText, debugObj, debugText and copyDebug, once the medal rule is settled. See docs/jumble-gym-medals.md. */
-const DEBUG_TOOLS=true,BUILD='pp-v1.4.84';
+const DEBUG_TOOLS=true,BUILD='pp-v1.4.86';
 /* session numbers for the debug JSON (schema 2). Rejected words are logged only when Check is pressed with them on the board, or when the debug text is made with them on the board. */
 const newSess=()=>({moves:0,legal:0,lastKey:'',first:null,peak:null,peakAt:null,peakGrid:null,submitted:null,id:Math.random().toString(36).slice(2,8),
   undos:0,redos:0,resets:0,checks:0,act:0,lastT:null,fm:null,rej:{},trace:[],medalAt:{},peakWords:null,submitAt:null,resumed:false});
@@ -143,9 +144,36 @@ const C=PZ.boot({
   start:(lvl,r)=>load(J.makePuzzle(J.LEVELS.indexOf(lvl),r))
 });
 
+/* Medal targets take seconds to work out, so a worker does it while the player starts; P.par stays empty until then.
+   Without a worker (or if it fails) the page does the same work itself. The result is the same either way. */
+let WK=null,jobId=0;const JOBS=new Map();
+/* Finished targets are kept (the latest TIER_KEEP puzzles) so a puzzle opened again shows them at once. The key holds BUILD, so a new solver recalculates. */
+const TIER_KEY='jumble-gym-tiers',TIER_KEEP=30;
+const tierKey=q=>BUILD+':'+q.cells.map(t=>t?t.ch+(t.lock?'*':''):'.').join('')+':'+q.rack.map(t=>t.ch).join('');
+const readTiers=()=>{try{const o=JSON.parse(localStorage.getItem(TIER_KEY));return Array.isArray(o)?o:[]}catch(e){return[]}};
+const cachedTiers=q=>{const k=tierKey(q),hit=readTiers().find(x=>x&&x.k===k),p=hit&&hit.par;return p&&['best','high','rb','an','mat'].every(n=>Number.isFinite(p[n]))?Object.assign({},p):null};
+const saveTiers=q=>{try{const k=tierKey(q),o=readTiers().filter(x=>x&&x.k!==k);o.push({k,par:q.par});localStorage.setItem(TIER_KEY,JSON.stringify(o.slice(-TIER_KEEP)))}catch(e){}};
+function targets(q){
+  if(q.par||q.pending)return;
+  const c=cachedTiers(q);if(c){q.par=c;return}
+  q.pending=true;
+  const id=++jobId,t0=performance.now();
+  const done=par=>{if(!JOBS.delete(id))return;q.par=par;q.par.ms=Math.round(performance.now()-t0);q.pending=false;saveTiers(q);if(q===P)render()};
+  const here=()=>setTimeout(()=>{J.setBoard(q.n||15);done(J.analyze(q.cells,q.rack))},100);
+  JOBS.set(id,{done,here});
+  try{
+    if(!WK){
+      WK=new Worker('js/jumble-worker.js');
+      WK.onmessage=e=>{const j=JOBS.get(e.data.id);if(!j)return;e.data.par?j.done(e.data.par):j.here()};
+      WK.onerror=()=>{WK=null;JOBS.forEach(j=>j.here())};
+    }
+    WK.postMessage({id,n:q.n||15,cells:q.cells,rack:q.rack});
+  }catch(e){here()}
+}
+
 function load(p){
   BASE=p;P=(J.LEVELS[p.lv].locks||0)>0?(p.lk||(p.lk=J.withLocks(p))):p;
-  if(!P.par){const t0=performance.now();P.par=J.analyze(P.cells,P.rack);P.par.ms=Math.round(performance.now()-t0)}p=P;
+  targets(P);p=P;
   T=[];p.cells.forEach((t,i)=>{if(t)T.push({ch:t.ch,blank:false,from:i,pos:i,slot:-1,pin:t.lock?1:0,lock:!!t.lock})});
   p.rack.forEach((t,j)=>T.push({ch:t.ch,blank:t.blank,from:-1,pos:-1,slot:j,home:j,pin:0}));
   J.setBoard(p.n||15);hist=[];redo=[];sel=null;cur=J.CENTER;pinMode=false;SESS=newSess();
@@ -302,7 +330,7 @@ function track(){
   const key=T.map(t=>t.pos+t.ch).join(',');
   const now=secs();
   if(key!==SESS.lastKey){SESS.lastKey=key;SESS.legal++;if(SESS.first==null)SESS.first=now;SESS.trace.push([now,S.total]);if(SESS.trace.length>60)SESS.trace.splice(30,1)}
-  for(const m of J.thresholds(P.par.best,P.par.high,P.par.mat))if(S.total>=m.at&&SESS.medalAt[m.name]==null)SESS.medalAt[m.name]=now;
+  if(P.par)for(const m of J.thresholds(P.par.best,P.par.high,P.par.mat))if(S.total>=m.at&&SESS.medalAt[m.name]==null)SESS.medalAt[m.name]=now;
   if(SESS.peak==null||S.total>SESS.peak){SESS.peak=S.total;SESS.peakAt=now;SESS.peakGrid=gridRows(cellsNow());SESS.peakWords=S.words.map(w=>[w.word.toUpperCase(),w.pts])}
 }
 function debugObj(){
@@ -313,11 +341,11 @@ function debugObj(){
   const rejected=SESS?Object.entries(SESS.rej).map(([word,checks])=>({word,checks,onBoardNow:bad.includes(word)})):[];
   const ma=SESS?SESS.medalAt:{},gap=v=>+v.toFixed(2);
   return {
-    schema:2,build:BUILD,lexicon:J.lexSize,playId:SESS?SESS.id:null,at:new Date().toISOString(),
+    schema:3,build:BUILD,lexicon:J.lexSize,playId:SESS?SESS.id:null,at:new Date().toISOString(),
     puzzle:{label:$('label').textContent,mode:R?(R.daily?'daily':'custom'):null,requestedDifficulty:R&&R.asked!=null?DN[R.asked]:null,closestUsed:R?(R.asked!=null&&R.got!==R.asked):null,
       boardSize:P.level,difficulty:DN[P.diff],rawRating:+P.metrics.raw.toFixed(2),rating:{depth:+P.metrics.depth.toFixed(3),friction:+P.metrics.friction.toFixed(2),access:+P.metrics.access.toFixed(2)},
       startTiles:P.metrics.tiles,lockedTiles:(P.locked||[]).length,lockedWords:P.locks||0},
-    M:P.par.mat,lineSolverBest:P.par.best,rebuildBest:P.par.rb,master:P.par.high,analysisMs:P.par.ms==null?null:P.par.ms,
+    M:P.par.mat,lineSolverBest:P.par.best,rebuildBest:P.par.rb,anchorBest:P.par.an,master:P.par.high,analysisMs:P.par.ms==null?null:P.par.ms,
     masterOver2_5M:gap(P.par.high/(2.5*P.par.mat)),masterOverLine:gap(P.par.high/P.par.best),
     bronzeRule:'min(2.5*M, lineSolverBest, 0.6*master)',medalTargets:th.map(t=>t.at),
     play:{timer:$('timer').textContent,secs:secs(),activeSecs:SESS?Math.round(SESS.act):null,firstMoveAtSecs:SESS?SESS.fm:null,resumed:SESS?SESS.resumed:null,
@@ -338,16 +366,17 @@ function debugObj(){
 }
 const debugText=()=>'Jumble Gym debug details. Paste as is; you can type a note inside the "note" field.\n```json\n{\n'+Object.entries(debugObj()).map(([k,v])=>'  '+JSON.stringify(k)+': '+JSON.stringify(v)).join(',\n')+'\n}\n```';
 async function copyDebug(){
+  if(!P.par){say('Medal targets are still being worked out. Try again in a moment.');return}
   const t=debugText();let ok=false;
   try{await navigator.clipboard.writeText(t);ok=true}catch(e){}
   if(!ok){try{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();ok=document.execCommand('copy');a.remove()}catch(e){}}
   say(ok?'Debug details copied. Paste them into a message.':'Could not copy automatically.');
 }
 function status(act){
-  const th=J.thresholds(P.par.best,P.par.high,P.par.mat),pts=S?S.total:null;
+  const th=P.par?J.thresholds(P.par.best,P.par.high,P.par.mat):[],pts=S?S.total:null;
   $('jscore').classList.toggle('tent',!S&&!!TS);
   $('jscore').innerHTML=S?pts+'<small>points</small>':TS?TS.total+'<small>tentative: board not legal yet</small>':'–<small>'+(act?'not a legal board yet':'no changes yet')+'</small>';
-  $('jmed').innerHTML=th.map(t=>`<span class="${pts!=null&&pts>=t.at?'got':''}">${t.name} ${t.at}</span>`).join('');
+  $('jmed').innerHTML=th.map(t=>`<span class="${pts!=null&&pts>=t.at?'got':''}">${t.name} ${t.at}</span>`).join('')||'<span>Setting medal targets…</span>';
   const issues=[];
   if(V.centerEmpty)issues.push('The center star is empty.');
   if(V.bad.length)issues.push(`Not a word: ${[...new Set(V.bad.map(r=>r.word.toUpperCase()))].slice(0,4).join(', ')}${V.bad.length>4?'…':''}.`);
@@ -356,7 +385,7 @@ function status(act){
   if(!issues.length&&!act)issues.push('Play a tile or change a word to score.');
   const m=$('jmsg');m.classList.toggle('bad',!!issues.length&&!V.ok);
   const nx=pts==null?th[0]:th.find(t=>pts<t.at);
-  m.textContent=issues.length?issues.join(' '):nx?`${nx.at-pts} more for ${nx.name}.`:'Master reached. Beyond the solver.';
+  m.textContent=issues.length?issues.join(' '):!th.length?'':nx?`${nx.at-pts} more for ${nx.name}.`:'Master reached. Beyond the solver.';
   const lv=$('jlive');lv.hidden=!LV;
   if(LV)lv.innerHTML=(LV.act?`Tentative score <b>${LV.total}</b>${V.ok?'':' <span class="off">(board not legal yet)</span>'}`:'Tentative score <b>0</b> (no changes yet)')+(LV.cut?` · Not connected: <b>${LV.cut}</b> tile${LV.cut>1?'s':''}, <b>${LV.discVal}</b> pts of letters`:'');
   const SW=S||TS;
@@ -385,6 +414,7 @@ $('check').onclick=()=>{
 $('submit').onclick=()=>{
   if(C.locked())return;
   if(!S){say(V.ok?'Play a tile or change a word first.':'The board is not legal yet. Check shows what is wrong.');return}
+  if(!P.par){say('Medal targets are still being worked out. Try again in a moment.');return}
   const med=J.medalFor(S.total,P.par.best,P.par.high,P.par.mat);
   if(!med){const b=J.thresholds(P.par.best,P.par.high,P.par.mat)[0];say(`${S.total} points is below Bronze (${b.at}). Keep rebuilding.`);return}
   sel=null;if(SESS){SESS.submitted={medal:med,points:S.total};SESS.submitAt=secs()}render();C.win(`${med} medal · ${S.total} points`);

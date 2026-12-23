@@ -47,3 +47,14 @@ After finishing, or after giving up, press **Copy debug details** and paste the 
 
 ## Re-measuring (Node)
 `node tests/jumble-core.test.js` (about 4 s with `--quick`). The scripts used for the analysis (daily puzzles for two years, ratio of rebuild to line solver, medal ladders) are not kept in the repo; each calls `makePuzzle`, `withLocks`, `analyze` and `thresholds` per day with the seed `dayNumber * 13 + hash % 9973` used by `PZ.boot`.
+
+## Player samples and the anchor solver (2026-12-22)
+
+| Daily | Master then | Player scores | Notes |
+|---|---|---|---|
+| 2026-12-21 (old word list) | 168 | 117 (Silver) | 2:42, first legal board at 156 s |
+| 2026-12-22 | 133 | 175, 188, 212 | two blanks in the rack |
+
+The 212 (verified against the scorer): DETOXING 140, OX 24, DAG 18, GRAPE 13, REARS 10, NO 3, NO 2, AA 2; 8:04, first legal board at 227 s (177 points).
+Neither earlier solver came close, so `anchorSolve` was added: Master for that daily is now 243. The medal formula has not been recalibrated against these higher Masters.
+

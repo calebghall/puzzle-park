@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.9.3] - 2026-12-22
+
+### Changed
+- Jumble Gym medal targets are much higher: a third solver looks for a long high-scoring word first and builds the board around it. In a 102-puzzle sample Master rose by a median of 42%. Boards, racks and codes are unchanged. Targets are now worked out in the background. Build pp-v1.4.85.
+- Jumble Gym: a blank tile in the rack is now a solid yellow tile instead of a faint outline. Build pp-v1.4.86.
+
+### Fixed
+- Jumble Gym: the solver could turn a blank it had already placed into a real letter and count its points.
+
 ## [0.9.2] - 2026-12-21
 
 ### Changed
