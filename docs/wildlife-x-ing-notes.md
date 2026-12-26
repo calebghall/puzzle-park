@@ -30,8 +30,8 @@ One move is one animal slid any distance in one direction. Difficulty depends on
 
 | | Classic | Burrows | Doves |
 |---|---|---|---|
-| Fox row (from top) | 3rd | 2nd to 5th | 2nd to 5th |
-| Exit | Right edge | Top or bottom, via a burrow | Top or bottom, via a burrow |
+| Fox starting row (from top) | 3rd | 2nd to 5th | 2nd to 5th |
+| Exit | Right edge | Via the mounds: top or bottom, or right edge on another row | Same as Burrows |
 | Animals, including fox | Up to 12 | Up to 10 | Up to 8, plus 2 doves |
 | Rush Hour convention | Fox on the third row, as standard | Fox row varies | Fox row varies |
 | Rocks | 1–2 | 1–2 | 1–2 |
@@ -39,7 +39,7 @@ One move is one animal slid any distance in one direction. Difficulty depends on
 
 - **Classic:** standard Rush Hour with rocks.
 - **Burrows:** an animal entering one mouth comes out of the paired burrow, turning if the mouths face different ways. It can be partly on each side and can be pushed or pulled by either part.
-- **Doves:** two one-square birds move together or not at all, each relative to the way it faces. A board is kept only if the solution moves the doves and removing them would shorten the solution. On Stroll a burrow must also turn one of them. The doves start facing the same way, in different rows and columns. A burrow turns a dove that goes through it.
+- **Doves:** two one-square birds move together or not at all, each relative to the way it faces. A board is kept only if the solution moves the doves and removing them would shorten the solution. On Stroll the solution must also send a dove through the burrow. The doves start facing the same way, in different rows and columns. A burrow turns a dove that goes through it.
 
 The daily puzzle is Burrows.
 
@@ -55,8 +55,16 @@ Doves is Burrows plus the doves. Every Walk and Jog board in both modes has a st
 
 A dove counts as another animal.
 
-- About 2 in 3 boards need a dove to go through a burrow: with the doves kept out, the fox cannot get out in as few moves. The solution turns one of them. An animal can also get through the stumps after some moves, and may or may not have to.
+- About 2 in 3 boards need a dove to go through a burrow: with the doves kept out, the fox cannot get out in as few moves. An animal can also get through the stumps after some moves, and may or may not have to.
 - On the other third an animal other than the fox has to go through the stumps. The burrows are a trap for the doves: the fewest moves can be matched without them, and somewhere along the solution a dove can go in at the cost of extra moves.
+
+## Burrow types
+
+- **Straight:** the two mouths face opposite ways, so whatever goes through keeps its heading. Marked with two chevrons.
+- **Turning:** any other arrangement, a quarter turn or back the way it came. Marked with a curled arrow.
+- Each pair, mounds or stumps, is either type at even odds, settled once per puzzle.
+- With straight mounds the fox moves to another row and leaves by the right edge. With turning mounds it leaves by the top or bottom.
+- Only a turning pair changes how the two doves move relative to each other. A straight pair moves a dove without turning it.
 
 ## Known limit
 
@@ -68,10 +76,10 @@ Node on a test computer. Phones are untested.
 
 | Mode and level | Boards timed | Mean | 95th percentile | Slowest |
 |---|---|---|---|---|
-| Burrows Walk | 150 | 0.03 s | 0.09 s | 0.15 s |
-| Burrows Jog | 150 | 0.25 s | 0.88 s | 1.4 s |
-| Doves Walk | 90 | 0.24 s | 0.98 s | 2.0 s |
-| Doves Jog | 90 | 0.68 s | 3.1 s | 5.4 s |
+| Burrows Walk | 90 | 0.04 s | 0.12 s | 0.17 s |
+| Burrows Jog | 90 | 0.21 s | 0.67 s | 1.2 s |
+| Doves Walk | 90 | 0.25 s | 0.96 s | 2.3 s |
+| Doves Jog | 90 | 0.51 s | 2.3 s | 5.8 s |
 
 ## Visual style
 

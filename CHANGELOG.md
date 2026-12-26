@@ -4,9 +4,11 @@
 
 ### Changed
 - Wildlife X-ing: every Burrows and Doves board on Walk and Jog now has a pair of stumps with two animals on their track, and on about two in three of
-  them another animal has to go through. Existing Burrows and Doves Walk and Jog codes give different puzzles. Stroll and Classic codes are unchanged. The
+  them another animal has to go through. Existing Burrows and Doves Walk and Jog codes give different puzzles. The
   Burrows daily now draws Stroll, Walk or Jog evenly. On Doves Walk and Jog, about two boards in three need a dove to go through a burrow; on the rest
-  an animal has to, and a dove can only at the cost of extra moves. Faster solver. Build pp-v1.4.91.
+  an animal has to, and a dove can only at the cost of extra moves. Faster solver. Build pp-v1.4.92.
+- Wildlife X-ing: burrow pairs are now straight or turning, marked on the board, for mounds and stumps alike. With straight mounds the fox leaves by the
+  right edge on another row. All Burrows and Doves codes, Stroll included, give different puzzles; Classic is unchanged.
 
 ## [0.10.0] - 2026-12-24
 

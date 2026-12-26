@@ -20,9 +20,10 @@ for(let lv=0;lv<C.LEVELS.length;lv++)for(let want=0;want<3;want++)for(let k=1;k<
     s=t}
   assert(C.won(g,s),'the solution reaches the exit');
   const cells=C.cellsOf(g,0,s[0]),upright=Math.abs(cells[0]-cells[1])===6;
-  assert.strictEqual(upright,!!mode.burrows,'the fox leaves flat in Classic and upright after a burrow');
+  assert.strictEqual(upright,!!mode.burrows&&!C.straight(p.burrows[0]),'the fox leaves upright only after a turning pair');
   const end=cells[cells.length-1],x=end%6,y=Math.floor(end/6);
   assert(upright?y===0||y===5:x===5,'the exit is on the edge of the board');
+  if(mode.burrows&&C.straight(p.burrows[0]))assert(y!==p.animals[0].y,'straight mounds move the fox to another row');
 }
 /* Burrows and Doves: Walk and Jog have stumps that other animals use, needed on most boards. Stroll has none */
 for(let lv=1;lv<2;lv++){let needed=0,total=0;
@@ -66,6 +67,10 @@ for(let lv=1;lv<2;lv++){let needed=0,total=0;
   }
   assert(dived/total>.5&&dived/total<.85,'doves need a burrow on about two boards in three');
   console.log(`  Doves: a dove burrow is needed on ${dived} of ${total} sampled boards, an animal's on the rest`);}
+/* both kinds of pair turn up, for the mounds and for the stumps, in every mix */
+for(let lv=1;lv<3;lv++){const mix=new Set(),mound=new Set();
+  for(let k=1;k<=40;k++){const p=C.make(lv,rng(k*9973+5),1+k%2);mix.add(p.burrows.map(C.straight).join());mound.add(C.straight(C.make(lv,rng(k*9973+5),0).burrows[0]))}
+  assert.strictEqual(mix.size,4,'every mix of pairs');assert.strictEqual(mound.size,2,'both kinds on Stroll')}
 /* with no difficulty asked for, Burrows draws all three, also across the close seeds of consecutive dailies */
 {const seen=new Set();for(let day=20261201;day<=20261220;day++)seen.add(C.rate(C.make(1,rng(day*13+4321),null)));assert.strictEqual(seen.size,3)}
 /* a burrow carries a lane to the other mouth and turns it; its other sides are solid */

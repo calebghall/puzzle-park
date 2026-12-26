@@ -63,7 +63,8 @@ window.PZ_GAME_CONTENT = {
       'Drag an animal, or select it and use the arrow keys. It moves only forward or back along its own lane and cannot pass through anything.',
       'Rocks never move.',
       'Moving one animal any distance one way counts as one move.',
-      'Burrows and Doves: each burrow has one mouth and is paired with a matching burrow. An animal going into a mouth comes out of the other, heading the way that mouth opens, so it can turn. The other sides are solid.',
+      'Burrows and Doves: each burrow has one mouth and is paired with a matching burrow. An animal going into a mouth comes out of the other, heading the way that mouth opens. The other sides are solid.',
+      'Two chevrons mark a straight pair: you come out heading the same way. A curled arrow marks a turning pair: you come out heading a different way.',
       'An animal goes through a burrow one square at a time, so it can be partly on each side, and it can back out. Drag either part to push or pull it.',
       'Doves: the two turtle doves move together or not at all, one square each, in any of four directions, relative to the way each faces. A burrow can turn one dove and change how the pair moves.'
     ]

@@ -93,6 +93,9 @@ const HOLLOW=F('M30 20C40 14 50 17 56 18C60 12 66 6 79 2C76 9 72 13 72 19C80 22 
   +F('M36 36L52 29L68 35L70 58L58 72L40 69L33 54Z','#c99e64')+F('M42 43L53 38L61 46L57 60L44 61Z','#e9c891')
   +T('98,30 73,35 65,48 71,66 98,72','#1d140d');
 const BURROWS=[['mound',MOUND],['hollow stump',HOLLOW]];
+/* the kind of a pair, marked on both its burrows: two chevrons for straight, a curled arrow for turning */
+const mark=d=>`<path d="${d}" fill="none" stroke="#1d140d" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="#fff4e4" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>`;
+const STRAIGHT=mark('M30 37L43 50L30 63M47 37L60 50L47 63'),TURNING=mark('M55 45A14 14 0 1 0 53 61M57 32L56 46L42 44');
 const turnOf=c=>{let h=c+1;for(const a of P.animals)h=(h*31+a.x*7+a.y)%3600;return h%360};
 const doveAt=k=>{const n=P.animals.length;return {cell:s[n+2*k],h:s[n+2*k+1]}};
 const squaresOf=i=>isDove(i)?[doveAt(i-P.animals.length).cell]:Core.cellsOf(G,i,s[i]);
@@ -121,8 +124,8 @@ function render(){
   {const t=G.lanes[0],end=t.cells[t.cells.length-1],dir=(t.rdirs[t.cells.length-1]+2)%4,[x,y]=at(end);
     h+=`<path d="M592 ${y+20}L626 ${y+50}L592 ${y+80}Z" transform="rotate(${(dir-1)*90} ${x+50} ${y+50}) translate(${x-500} 0)" style="fill:var(--exit)"/>`}
   for(const c of P.walls||[]){const [x,y]=at(c);h+=`<g transform="translate(${x} ${y}) rotate(${turnOf(c)} 50 50)" aria-label="rock">${ROCK}</g>`}
-  (P.burrows||[]).forEach((pair,k)=>{const [name,art]=BURROWS[k];
-    for(const m of pair)h+=`<g aria-label="${name}" transform="translate(${m.x*100} ${m.y*100}) rotate(${(m.side-1)*90} 50 50)">${art}</g>`});
+  (P.burrows||[]).forEach((pair,k)=>{const [kind,art]=BURROWS[k],flat=Core.straight(pair),name=`${flat?'straight':'turning'} ${kind}`;
+    for(const m of pair)h+=`<g aria-label="${name}" transform="translate(${m.x*100} ${m.y*100}) rotate(${(m.side-1)*90} 50 50)">${art}${flat?STRAIGHT:TURNING}</g>`});
   P.animals.forEach((animal,i)=>{
     const cells=Core.cellsOf(G,i,s[i]),squares=(style,inset)=>cells.map(c=>{const [x,y]=at(c);return `<rect x="${x+inset}" y="${y+inset}" width="${100-2*inset}" height="${100-2*inset}" rx="12" ${style}/>`}).join('');
     h+=`<g class="animal" data-i="${i}" aria-label="${kindOf(i)}">${squares('class="pad"',0)}${i===sel?squares('style="fill:none;stroke:var(--pick);stroke-width:6"',3):''}${creature(i)}</g>`});
