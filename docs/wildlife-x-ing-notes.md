@@ -1,6 +1,6 @@
 # Wildlife X-ing: design notes
 
-As of 2026-12-24. This file describes the game as built. Ideas that are not built are in `wildlife-x-ing-improvements.md`. Code: `wildlife-x-ing.html` (page and art), `js/wildlife-x-ing-core.js` (rules, solver, generator), `tests/wildlife-x-ing-core.test.js`.
+As of 2026-12-26. This file describes the game as built. Ideas that are not built are in `wildlife-x-ing-improvements.md`. Code: `wildlife-x-ing.html` (page and art), `js/wildlife-x-ing-core.js` (rules, solver, generator), `tests/wildlife-x-ing-core.test.js`.
 
 ## Generators
 
@@ -12,7 +12,9 @@ Puzzles are built in the browser from a seed. No pre-made puzzle bank is used.
 
 The same seed always rebuilds the same puzzle, which is how XING codes work. Changing the generator changes what existing codes produce.
 
-Rules every board follows: the fox can reach the exit, rocks are off the fox's route, and no other animal is placed where it would block the fox permanently. The solver stops after 25,000 positions on a board and moves to the next.
+Rules every board follows: the fox can reach the exit, rocks are off the fox's route, and no other animal is placed where it would block the fox permanently. The solver stops after 25,000 positions on a board and moves to the next. The search packs each position into one number and visits positions in the same order as the plain search.
+
+Burrows and Doves on Walk and Jog have their own layout rule (see Stump pairs). Doves is Burrows plus the doves. With no difficulty asked for, as in the daily, both first draw one of the three.
 
 ## Difficulty levels
 
@@ -33,23 +35,43 @@ One move is one animal slid any distance in one direction. Difficulty depends on
 | Animals, including fox | Up to 12 | Up to 10 | Up to 8, plus 2 doves |
 | Rush Hour convention | Fox on the third row, as standard | Fox row varies | Fox row varies |
 | Rocks | 1–2 | 1–2 | 1–2 |
-| Burrow pairs | None | 1, sometimes 2 on Jog | 1, or 2 on about a third of Walk and Jog |
+| Burrow pairs | None | 1 on Stroll, 2 on Walk and Jog | 1 on Stroll, 2 on Walk and Jog |
 
 - **Classic:** standard Rush Hour with rocks.
 - **Burrows:** an animal entering one mouth comes out of the paired burrow, turning if the mouths face different ways. It can be partly on each side and can be pushed or pulled by either part.
-- **Doves:** two one-square birds move together or not at all, each relative to the way it faces. A board is kept only if the solution moves the doves, a burrow turns one of them, and removing them would shorten the solution. The doves start facing the same way, in different rows and columns. A burrow turns a dove that goes through it.
+- **Doves:** two one-square birds move together or not at all, each relative to the way it faces. A board is kept only if the solution moves the doves and removing them would shorten the solution. On Stroll a burrow must also turn one of them. The doves start facing the same way, in different rows and columns. A burrow turns a dove that goes through it.
 
 The daily puzzle is Burrows.
 
 ## Stump pairs (the second burrow pair)
 
-- **Burrows:** tried on half of Jog layouts and kept only if the squares in front of both stumps are on another animal's track. Few boards end up with one (5 of 40 sampled). Stroll and Walk have none.
-- **Doves:** about one Walk or Jog board in three. It is kept only if a dove or an animal can go through after some moves. Stroll has none.
-- **Use in Doves:** of 53 sampled stump boards, the solution used the stumps on 47, including 39 where a dove did. The rest offer a possible wrong turn.
+Doves is Burrows plus the doves. Every Walk and Jog board in both modes has a stump pair; Stroll has none.
+
+- A mouth has one square in front of it, so all tracks through the stumps are the same line, and one animal starts on each end of it. The two cannot pass each other.
+- No animal can go into a stump at the start. The fox's way out uses the mounds only.
+- In Burrows, about 2 in 3 boards need the stumps: with animals kept out of them, the fox cannot get out in as few moves. On the other third an animal can go through after some moves but does not have to. Doves has its own shares (below).
+
+## Doves and burrows (Walk and Jog)
+
+A dove counts as another animal.
+
+- About 2 in 3 boards need a dove to go through a burrow: with the doves kept out, the fox cannot get out in as few moves. The solution turns one of them. An animal can also get through the stumps after some moves, and may or may not have to.
+- On the other third an animal other than the fox has to go through the stumps. The burrows are a trap for the doves: the fewest moves can be matched without them, and somewhere along the solution a dove can go in at the cost of extra moves.
 
 ## Known limit
 
-With one burrow pair, only the fox (and, in Doves, the doves) can use it. A check of 89 single-pair Burrows boards found no other animal able to go through.
+Stroll boards have one burrow pair, which only the fox (and, in Doves, the doves) can use.
+
+## Generation time
+
+Node on a test computer. Phones are untested.
+
+| Mode and level | Boards timed | Mean | 95th percentile | Slowest |
+|---|---|---|---|---|
+| Burrows Walk | 150 | 0.03 s | 0.09 s | 0.15 s |
+| Burrows Jog | 150 | 0.25 s | 0.88 s | 1.4 s |
+| Doves Walk | 90 | 0.24 s | 0.98 s | 2.0 s |
+| Doves Jog | 90 | 0.68 s | 3.1 s | 5.4 s |
 
 ## Visual style
 

@@ -64,7 +64,7 @@ function fly(g,c,h,d){
   if(!inB(x,y))return null;
   const b=burrowAt(g.p,x,y);
   if(!b)return [y*N+x,h];
-  const [mouth,far]=b;if(mouth.side!==(d+2)%4)return null;
+  const [mouth,far]=b;if(g.grounded||mouth.side!==(d+2)%4)return null;
   x=far.x+DIRS[far.side][0];y=far.y+DIRS[far.side][1];
   if(!inB(x,y)||burrowAt(g.p,x,y))return null;
   return [y*N+x,(h+far.side-d+4)%4];
@@ -110,11 +110,12 @@ function steer(g,s,i,d,cell){
 }
 
 /* breadth first over moves (one animal, any distance, one way). Returns [{i,delta,count}], or null when there is no
-   solution or more than cap positions would be needed */
-function solve(g,from,cap=200000){
+   solution within depth moves or more than cap positions would be needed */
+function solve(g,from,cap=200000,depth=Infinity){
   const first=from||start(g);if(won(g,first))return [];
+  if(g.masks.reduce((a,m)=>a*m.length,doved(g)?DOVES*DOVES:1)<=Number.MAX_SAFE_INTEGER)return sweep(g,first,cap,depth);
   const key=s=>String.fromCharCode.apply(null,s),prev=new Map([[key(first),null]]);let q=[first];
-  while(q.length){const next=[];
+  for(let d=0;q.length&&d<depth;d++){const next=[];
     for(const s of q){const sk=key(s);
       const n=g.masks.length;
       for(let i=0;i<n+(doved(g)?1:0);i++)for(const delta of i<n?[1,-1]:[0,1,2,3]){
@@ -127,6 +128,50 @@ function solve(g,from,cap=200000){
       }
       if(prev.size>cap)return null}
     q=next}
+  return null;
+}
+
+/* the same search, much faster: a position is one number, one mixed radix digit per animal and one for each dove
+   (square and heading). It visits positions in the same order as the search above, so both give the same answer */
+const DOVES=N*N*4;
+function sweep(g,first,cap,depth){
+  const M=g.masks,n=M.length,birds=doved(g),place=[];let size=1;
+  for(let i=0;i<n;i++){place.push(size);size*=M[i].length}
+  const goal=M[0].length-1,perch=(a,h,b,j)=>(a*4+h+(b*4+j)*DOVES)*size;
+  const from=first.slice(0,n).reduce((a,o,i)=>a+o*place[i],0)+(birds?perch(...first.slice(n)):0);
+  const keys=[from],back=[-1],how=[0],prev=new Set(keys),s=first.slice(),rocky=[0,0];
+  for(const c of g.p.walls||[])rocky[c<18?0:1]|=1<<(c%18);
+  /* every hop a lone dove could make, worked out once: hop[(square*4+heading)*4+command] */
+  const hop=[];if(birds)for(let v=0;v<DOVES;v++)for(let rel=0;rel<4;rel++)hop.push(fly(g,v>>2,v&3,((v&3)+rel)%4));
+  const add=(k,head,i,delta,count)=>{prev.add(k);keys.push(k);back.push(head);how.push({i,delta,count})};
+  const trace=()=>{const path=[];for(let e=keys.length-1;e;e=back[e])path.push(how[e]);return path.reverse()};
+  for(let d=0,head=0;head<keys.length&&d<depth;d++){
+    for(const end=keys.length;head<end;head++){
+      const key=keys[head];let lo=0,hi=0,rest=key;
+      for(let i=0;i<n;i++){const o=rest%M[i].length;rest=(rest-o)/M[i].length;s[i]=o;lo|=M[i][o][0];hi|=M[i][o][1]}
+      let u=0,v=0,dlo=0,dhi=0;
+      if(birds){u=rest%DOVES;v=(rest-u)/DOVES;for(const c of [u>>2,v>>2])if(c<18)dlo|=1<<c;else dhi|=1<<(c-18)}
+      for(let i=0;i<n;i++){
+        const at=s[i],ol=lo^M[i][at][0]|dlo,oh=hi^M[i][at][1]|dhi;
+        for(let delta=1;delta>=-1;delta-=2)for(let o=at+delta,count=1;o>=0&&o<M[i].length;o+=delta,count++){
+          const m=M[i][o];if(!m||ol&m[0]||oh&m[1])break;
+          const k=key+(o-at)*place[i];if(prev.has(k))continue;
+          add(k,head,i,delta,count);
+          if(!i&&o===goal)return trace();
+        }
+      }
+      if(birds){const bl=lo|rocky[0],bh=hi|rocky[1],free=c=>!((c<18?bl:bh)&(1<<(c%18)));
+        for(let rel=0;rel<4;rel++){let a=u,b=v;
+          for(let count=1;count<=36;count++){
+            const x=hop[a*4+rel],y=hop[b*4+rel];
+            if(!x||!y||x[0]===y[0]||(x[0]===b>>2&&y[0]===a>>2)||!free(x[0])||!free(y[0]))break;
+            a=x[0]*4+x[1];b=y[0]*4+y[1];
+            const k=key%size+(a+b*DOVES)*size;if(!prev.has(k))add(k,head,n,rel,count);
+          }
+        }
+      }
+      if(prev.size>cap)return null}
+  }
   return null;
 }
 
@@ -158,74 +203,157 @@ function classic(r){
   fill(r,animals,used,9+int(r,4),(x,y,axis)=>axis==='h'&&y===hr);
   return {n:N,animals,walls};
 }
-/* true if, after some moves, a dove or an animal can go through the second burrow pair */
+/* true if, after some moves, an animal can go through the second burrow pair */
 function usable(g,cap=4000){
-  const pair=g.p.burrows[1],n=g.masks.length,front=m=>(m.y+DIRS[m.side][1])*N+m.x+DIRS[m.side][0],[a,b]=pair.map(front);
-  const first=start(g),seen=new Set([first.join()]),queue=[first];
+  const n=g.masks.length,first=start(g),seen=new Set([first.join()]),queue=[first];
   for(let q=0;q<queue.length&&seen.size<cap;q++){const s=queue[q];
     for(let i=0;i<n+(doved(g)?1:0);i++)for(const delta of i<n?[1,-1]:[0,1,2,3]){
       const t=slide(g,s,i,delta);if(!t)continue;
-      if(i<n){const c=cellsOf(g,i,t[i]);if(c.some((v,k)=>(v===a&&c[k+1]===b)||(v===b&&c[k+1]===a)))return true}
-      else for(const k of [n,n+2]){const d=(s[k+1]+delta)%4,x=s[k]%N+DIRS[d][0],y=Math.floor(s[k]/N)+DIRS[d][1];
-        if(pair.some(m=>m.x===x&&m.y===y))return true}
+      if(i&&i<n&&astride(g,i,t[i]))return true;
       const key=t.join();if(!seen.has(key)){seen.add(key);queue.push(t)}
     }
   }
   return false;
 }
 
-/* Burrows and Doves: the fox's row runs into a mouth, and the other mouth sends it up or down a column to the exit */
-function burrowed(r,want,dove,stumps){
-  const hr=1+int(r,4),mx=3+int(r,3),pairs=dove?(stumps?2:1):want===2&&r()<.5?2:1;
-  const animals=[{x:int(r,2),y:hr,axis:'h',len:2}],used=new Set(span(animals[0].x,hr,'h',2)),burrows=[];
-  const dig=(x,y,side)=>{const fx=x+DIRS[side][0],fy=y+DIRS[side][1];
-    if(!inB(x,y)||!inB(fx,fy)||used.has(y*N+x)||burrowAt({burrows},x,y)||burrowAt({burrows},fx,fy))return null;
-    if(burrows.some(pair=>pair.some(m=>m.x+DIRS[m.side][0]===x&&m.y+DIRS[m.side][1]===y)))return null;
-    return {x,y,side}};
-  const front=m=>(m.y+DIRS[m.side][1])*N+m.x+DIRS[m.side][0];
-  const pair=(a,b)=>{if(!a||!b||(a.x===b.x&&a.y===b.y))return false;
-    burrows.push([a,b]);if([a,b].some(m=>burrowAt({burrows},front(m)%N,Math.floor(front(m)/N)))){burrows.pop();return false}
-    used.add(a.y*N+a.x);used.add(b.y*N+b.x);return true};
-  const up=r()<.5,col=int(r,N),row=up?2+int(r,4):int(r,4);
-  if(row===hr||!pair(dig(mx,hr,3),dig(col,row,up?0:2)))return null;
-  if(pairs===2&&!pair(dig(int(r,N),int(r,N),int(r,4)),dig(int(r,N),int(r,N),int(r,4))))return null;
-  const road=lane({burrows},animals[0]);
-  if(!leaves(road))return null;
-  /* on Doves boards, rocks also stay off the squares in front of the stumps */
-  const keep=new Set(road.cells);if(dove&&stumps)burrows[1].forEach(m=>keep.add(front(m)));
-  const walls=rocks(r,used,keep,pairs===2?1:1+int(r,2));
-  fill(r,animals,used,dove?6+int(r,3):7+int(r,4),(x,y,axis)=>(axis==='v'&&x===col)||(axis==='h'&&y===hr));
-  const p={n:N,animals,burrows,walls};
-  /* in Burrows a second pair has to be on some animal's way. In Doves the birds can use it too */
-  if(!dove&&pairs===2&&!animals.slice(1).some(a=>{const c=lane(p,a).cells;return burrows[1].every(m=>c.includes(front(m)))}))return null;
-  if(!dove)return p;
-  /* two doves facing the same way, in different rows and different columns */
+/* the square in front of a mouth */
+const front=m=>(m.y+DIRS[m.side][1])*N+m.x+DIRS[m.side][0];
+/* a burrow at (x,y) with its mouth on side, or null if it does not fit among those already dug */
+function dig(burrows,used,x,y,side){
+  const fx=x+DIRS[side][0],fy=y+DIRS[side][1];
+  if(!inB(x,y)||!inB(fx,fy)||used.has(y*N+x)||burrowAt({burrows},x,y)||burrowAt({burrows},fx,fy))return null;
+  if(burrows.some(pair=>pair.some(m=>front(m)===y*N+x)))return null;
+  return {x,y,side};
+}
+/* adds burrows a and b as a pair, unless either is missing or one mouth faces straight into the other burrow */
+function join(burrows,used,a,b){
+  if(!a||!b||(a.x===b.x&&a.y===b.y))return false;
+  burrows.push([a,b]);
+  if([a,b].some(m=>burrowAt({burrows},front(m)%N,Math.floor(front(m)/N)))){burrows.pop();return false}
+  used.add(a.y*N+a.x);used.add(b.y*N+b.x);return true;
+}
+
+/* two doves facing the same way, in different rows and different columns. Null if there is no room */
+function roost(r,p,used){
   const free=[];for(let c=0;c<N*N;c++)if(!used.has(c))free.push(c);
   const a=free[int(r,free.length)],far=free.filter(c=>c%N!==a%N&&Math.floor(c/N)!==Math.floor(a/N));if(!far.length)return null;
   const h=int(r,4);
   p.doves=[a,far[int(r,far.length)]].map(c=>({x:c%N,y:Math.floor(c/N),h}));
   return p;
 }
-const layout=(lv,r,want,stumps)=>LEVELS[lv].burrows?burrowed(r,want,!!LEVELS[lv].doves,stumps):classic(r);
+
+/* Burrows and Doves: the fox's row runs into a mouth, and the other mouth sends it up or down a column to the exit */
+function burrowed(r,dove){
+  const hr=1+int(r,4),mx=3+int(r,3);
+  const animals=[{x:int(r,2),y:hr,axis:'h',len:2}],used=new Set(span(animals[0].x,hr,'h',2)),burrows=[];
+  const up=r()<.5,col=int(r,N),row=up?2+int(r,4):int(r,4);
+  if(row===hr||!join(burrows,used,dig(burrows,used,mx,hr,3),dig(burrows,used,col,row,up?0:2)))return null;
+  const road=lane({burrows},animals[0]);
+  if(!leaves(road))return null;
+  const walls=rocks(r,used,new Set(road.cells),1+int(r,2));
+  fill(r,animals,used,dove?6+int(r,3):7+int(r,4),(x,y,axis)=>(axis==='v'&&x===col)||(axis==='h'&&y===hr));
+  const p={n:N,animals,burrows,walls};
+  return dove?roost(r,p,used):p;
+}
+/* Burrows on Walk and Jog: the fox's mounds plus a pair of stumps that other animals use. A mouth has one square in
+   front of it, so every track through the stumps is the same line: one animal starts on each end of it */
+function stumped(r,dove){
+  const hr=1+int(r,4),mx=3+int(r,3),animals=[{x:int(r,2),y:hr,axis:'h',len:2}],used=new Set(span(animals[0].x,hr,'h',2)),burrows=[];
+  const up=r()<.5,col=int(r,N),row=up?2+int(r,4):int(r,4);
+  if(row===hr||!join(burrows,used,dig(burrows,used,mx,hr,3),dig(burrows,used,col,row,up?0:2)))return null;
+  if(!join(burrows,used,dig(burrows,used,int(r,N),int(r,N),int(r,4)),dig(burrows,used,int(r,N),int(r,N),int(r,4))))return null;
+  /* squares side by side would let an animal pass between them without the stumps */
+  const [a,b]=burrows[1].map(front);
+  if(Math.abs(a%N-b%N)+Math.abs(Math.floor(a/N)-Math.floor(b/N))<2)return null;
+  /* the fox's way out is the mounds alone */
+  const road=lane({burrows},animals[0]);
+  if(!leaves(road)||road.cells.join()!==lane({burrows:[burrows[0]]},animals[0]).cells.join())return null;
+  const banned=(x,y,axis)=>(axis==='v'&&x===col)||(axis==='h'&&y===hr);
+  for(const m of burrows[1]){
+    const axis=m.side%2?'h':'v',len=r()<.75?2:3,gap=1+int(r,3);
+    const x=m.x+DIRS[m.side][0]*gap-(m.side===3?len-1:0),y=m.y+DIRS[m.side][1]*gap-(m.side===0?len-1:0);
+    const cs=span(x,y,axis,len);
+    if(banned(x,y,axis)||!cs||cs.some(c=>used.has(c)))return null;
+    cs.forEach(c=>used.add(c));animals.push({x,y,axis,len});
+  }
+  const walls=rocks(r,used,new Set([...road.cells,a,b]),1);
+  fill(r,animals,used,dove?6+int(r,3):7+int(r,4),banned);
+  const p={n:N,animals,burrows,walls};
+  return dove?roost(r,p,used):p;
+}
+/* true if animal i at offset o is partly through the second burrow pair */
+function astride(g,i,o){
+  const [a,b]=g.p.burrows[1].map(front),c=cellsOf(g,i,o);
+  return c.some((v,k)=>(v===a&&c[k+1]===b)||(v===b&&c[k+1]===a));
+}
 const rate=p=>p.opt<=BANDS[0][1]?0:p.opt<=BANDS[1][1]?1:2;
+/* A Burrows or Doves board for Walk (want 1) or Jog (2). No animal can go into a stump at the start.
+   Burrows: when needed, the fewest moves cannot be matched unless an animal other than the fox goes through the stumps.
+   Otherwise one can after some moves but does not have to.
+   Doves: a dove counts as another animal. When dive, the fewest moves cannot be matched with the doves kept out of the
+   burrows. Otherwise they can, going in along the way costs moves, and an animal has to go through the stumps */
+function makeStumped(r,lv,want){
+  const [lo,hi]=BANDS[want],dove=!!LEVELS[lv].doves,share=r()<2/3,dive=dove&&r()<2/3;
+  /* whether an animal has to go through, and whether it only has to be able to */
+  const needed=dove?!dive:share;
+  for(let t=0;t<2000000;t++){
+    const p=stumped(r,dove);if(!p)continue;
+    const g=compile(p),s=start(g),[a,b]=p.burrows[1].map(front);
+    if(g.lanes.filter((l,i)=>i&&l.cells.includes(a)&&l.cells.includes(b)).length<2)continue;
+    if(p.animals.some((v,i)=>i&&[1,-1].some(d=>{const q=slide(g,s,i,d);return q&&astride(g,i,q[i])})))continue;
+    const sol=solve(g,null,25000);
+    if(!sol||sol.length<lo||sol.length>hi)continue;
+    if(dove&&!(dive?flew(g,sol):sol.some(m=>m.i===p.animals.length)))continue;
+    /* animals kept out of the stumps; doves may still use them. */
+    if(needed&&solve({...g,masks:g.masks.map((m,i)=>i?m.map((v,o)=>astride(g,i,o)?null:v):m)},null,Infinity,sol.length))continue;
+    if(!needed&&!dove&&!solve({...g,masks:g.masks.map((m,i)=>i?m.map((v,o)=>astride(g,i,o)?null:v):m)},null,Infinity,sol.length))continue;
+    if(!needed&&!usable(g))continue;
+    if(dove){
+      if(dive===!!solve({...g,grounded:true},null,Infinity,sol.length))continue;
+      if(!dive&&!trap(g,sol))continue;
+      if(!helped(p,sol))continue;
+    }
+    return {...p,lv,opt:sol.length};
+  }
+  return null;
+}
+/* a Doves solution has to move the doves, and a burrow has to turn one of them */
+function flew(g,sol){
+  if(!sol.some(m=>m.i===g.masks.length))return false;
+  let q=start(g),turned=false;
+  for(const m of sol)for(let k=0;k<m.count;k++){q=slide(g,q,m.i,m.delta);turned=turned||q[q.length-3]!==q[q.length-1]}
+  return turned;
+}
+/* true if, somewhere along the solution, the doves can be sent so that one goes into a burrow and the exit ends up
+   further off than it was */
+function trap(g,sol){
+  const n=g.masks.length,dry={...g,grounded:true};
+  let s=start(g),left=sol.length;
+  for(const m of sol){
+    for(let rel=0;rel<4;rel++){const t=flock(g,s,rel);
+      if(t&&!flock(dry,s,rel)&&!won(g,t)&&!solve(g,t,200000,left-1))return true}
+    for(let k=0;k<m.count;k++)s=slide(g,s,m.i,m.delta);
+    left--;
+  }
+  return false;
+}
+/* and without the doves the fox would get out sooner */
+function helped(p,sol){const bare=solve(compile({...p,doves:undefined}),null,25000);return !!bare&&bare.length<sol.length}
 /* want: 0..2, or null for any. Depends only on (lv, r, want), so a code always rebuilds its puzzle. */
+const layout=(lv,r)=>LEVELS[lv].burrows?burrowed(r,!!LEVELS[lv].doves):classic(r);
 function make(lv,r,want){
+  if(LEVELS[lv].burrows){
+    /* with no difficulty asked for (the daily), one is drawn first. Daily seeds are close together and the first draw
+       from them hardly differs, so it is thrown away */
+    if(want==null||want<0){r();want=int(r,3)}
+    if(want)return makeStumped(r,lv,want);
+  }
   const [lo,hi]=want==null||want<0?[BANDS[0][0],BANDS[2][1]]:BANDS[want];
-  /* one Doves board in three, Walk and up, gets the stump pair. Settled once, so rejected layouts do not thin it out */
-  const stumps=!!LEVELS[lv].doves&&want!==0&&r()<1/3;
-  for(let t=0;t<(stumps?40000:4000);t++){
-    const p=layout(lv,r,want,stumps);if(!p)continue;
+  for(let t=0;t<4000;t++){
+    const p=layout(lv,r);if(!p)continue;
     const g=compile(p),sol=solve(g,null,25000);
     if(!sol||sol.length<lo||sol.length>hi)continue;
-    if(p.doves){
-      /* the doves have to be moved, one of them has to be turned by the burrow, and without them the fox gets out sooner */
-      if(!sol.some(m=>m.i===p.animals.length))continue;
-      let q=start(g),turned=false;
-      for(const m of sol)for(let k=0;k<m.count;k++){q=slide(g,q,m.i,m.delta);turned=turned||q[q.length-3]!==q[q.length-1]}
-      if(!turned)continue;
-      const bare=solve(compile({...p,doves:undefined}),null,25000);if(!bare||bare.length>=sol.length)continue;
-      if(stumps&&!usable(g))continue;
-    }
+    if(p.doves&&!(flew(g,sol)&&helped(p,sol)))continue;
     return {...p,lv,opt:sol.length};
   }
   return null;

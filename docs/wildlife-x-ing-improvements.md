@@ -1,12 +1,11 @@
 # Wildlife X-ing: improvement notes
 
-As of 2026-12-24. None of these are implemented. These are not decided upon.
+As of 2026-12-26. None of these are implemented. These are not decided upon.
 
-**Largest gap:** with one burrow pair, the placement rules mean only the fox (and, in Doves, the doves) can use it. A check of 89 single-pair Burrows boards found none where another animal could go through. Burrows currently work mostly as a fixed bend in the fox's path.
+Item 1 (make burrows matter to other animals) is built for Burrows and Doves on Walk and Jog; see Stump pairs in `wildlife-x-ing-notes.md`. The other item numbers are unchanged.
 
 ## Puzzle quality
 
-1. **Make burrows matter to other animals.** Require that another animal goes through one in the solution, at least on Walk and Jog. This needs a new layout rule, likely a second pair on most of those boards.
 2. **Check difficulty by playtest.** Keep move count as the main measure for now (see Difficulty research below).
 3. **Build a checked bank for Jog.** Pre-made boards allow longer generation runs and manual rejection of weak ones. Before reusing Michael Fogleman's puzzle database, confirm its data license with him (the code is listed as MIT).
 
@@ -23,31 +22,13 @@ As of 2026-12-24. None of these are implemented. These are not decided upon.
 9. **Review the rules wording,** which is still marked for review in the code.
 10. **Add the game to the hub, daily set and print page** once it leaves Test puzzles.
 
-Items 1, 4 and 6 are predicted to have the most effect.
+Items 4 and 6 are predicted to have the most effect.
 
-## Proposed stump rules for Burrows
+## Stump follow-ups
 
-| Rule | Stroll | Walk | Jog |
-|---|---|---|---|
-| Stump pair | None | Yes | Yes |
-| Animals with a track through the stumps | - | 2 or more | 2 or more |
-| Animals able to go into a stump at the start | - | None | None |
-| Boards where the stumps are needed | - | 2 in 3 | 2 in 3 |
-| Boards where the stumps are only tempting, but usable after some moves | - | 1 in 3 | 1 in 3 |
-
-- Build the pair around a chosen animal: place one stump ahead of it, then the other so its track continues.
-- Animals on opposite ends of a stump track share it and cannot pass each other.
-- The 2 in 3 share is a starting guess.
-
-Prototype results (throwaway code, test computer):
-
-| Test | Walk | Jog |
-|---|---|---|
-| Built around an animal, solution uses stumps (40 boards), mean | 0.11 s | 1.28 s |
-| With all of: two tracks, none enter at start, stumps needed (20 boards), mean | 3 s | 11 s |
-| Same, 95th percentile | 10 s | 42 s |
-
-The prototype's two-track check was too loose and needs tightening. Tempting boards were not tested. The stricter rules call for generating boards ahead of time.
+- The 2 in 3 shares (Burrows stumps needed, Doves dove burrow needed) are starting guesses.
+- Doves Jog is the slowest to generate. If it is too slow on phones, build it in a Web Worker or from a pre-built bank.
+- The stump track is always one straight line through the pair with one animal on each end. Playtest whether this becomes predictable.
 
 ## Proposed challenge rules (untested)
 
