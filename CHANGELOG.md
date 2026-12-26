@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.10.0] - 2026-12-24
+
+### Added
+- Wildlife X-ing, a test puzzle listed under Test puzzles: a 6×6 sliding-block puzzle with blocky woodland animals. It has three modes. Classic is standard
+  sliding-block rules with fixed rocks. Burrows adds paired one-mouth burrows on the board squares, which carry an animal across and can turn it. Doves has
+  burrows and two linked turtle doves that move relative to the way each faces; a burrow can turn one and change the link. Some Burrows and Doves boards have a second burrow pair. Puzzles are built in the browser from the
+  seed, with XING codes, Stroll / Walk / Jog by fewest moves, Check (moves to the exit) and Hint. It is not in the daily set, the
+  hub or the print page. Build pp-v1.4.88.
+
 ## [0.9.4] - 2026-12-22
 
 ### Added

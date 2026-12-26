@@ -48,6 +48,26 @@ window.PZ_GAME_CONTENT = {
       'Tip: write each merge as an arrow and number your moves.'
     ]
   },
+  'wildlife-x-ing': { //TODO: review and revise wording
+    name: 'Wildlife X-ing',
+    winTitle: 'Safely across.',
+    hubDescription: 'Shuffle woodland animals aside and get the fox across.',
+    sub: 'Get the fox to the exit.',
+    keys: '<kbd>←↑↓→</kbd> move the outlined animal · <kbd>Space</kbd> next animal',
+    intro: 'Check tells you how many moves the exit is from here.',
+    levelTip: 'Classic is sliding animals around rocks. Burrows adds paired burrows that carry animals across the board. Doves has burrows and a linked pair of turtle doves.',
+    levelLabel: 'Mode',
+    diffTip: 'Difficulty is the fewest moves needed: Stroll 5 to 7, Walk 8 to 11, Jog 12 or more.',
+    rules: [
+      'Get the fox (orange, white-tipped tail) out at the yellow arrow.',
+      'Drag an animal, or select it and use the arrow keys. It moves only forward or back along its own lane and cannot pass through anything.',
+      'Rocks never move.',
+      'Moving one animal any distance one way counts as one move.',
+      'Burrows and Doves: each burrow has one mouth and is paired with a matching burrow. An animal going into a mouth comes out of the other, heading the way that mouth opens, so it can turn. The other sides are solid.',
+      'An animal goes through a burrow one square at a time, so it can be partly on each side, and it can back out. Drag either part to push or pull it.',
+      'Doves: the two turtle doves move together or not at all, one square each, in any of four directions, relative to the way each faces. A burrow can turn one dove and change how the pair moves.'
+    ]
+  },
   'campsite-control': { //TODO: review and revise wording
     name: 'Campsite Control',
     winTitle: 'Under control.',

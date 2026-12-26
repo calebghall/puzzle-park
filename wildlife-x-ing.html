@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="icon" href="images/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="images/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="images/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#17132b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Puzzle Park"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Wildlife X-ing</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,800&family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/common.css">
+<style>
+.board svg{display:block;width:100%;height:100%;--hero:#ff7a33;--slot:#2c4a3c;--exit:#ffd23f;--pick:#ffd23f}
+html.day .board svg{--hero:#e8641c;--slot:#d5e6c8;--exit:#b37400;--pick:#a35000}
+.animal{cursor:grab}.pad{fill:transparent}
+.moves{text-align:center;margin:12px 0 0;color:var(--mute);font-variant-numeric:tabular-nums}
+</style></head>
+<body>
+<script src="js/common.js"></script>
+<script src="js/game-content.js"></script>
+<script src="js/wildlife-x-ing-core.js"></script>
+<script>
+{
+const Core=WildlifeXingCore,$=PZ.$,WAY=['up','right','down','left'];
+let P,G,s,sel=0,hist=[],fut=[],drag=null;
+
+const C=PZ.boot({
+  key:'wildlife-x-ing',
+  snapshot:()=>({o:s,s:sel,h:hist.length?hist[hist.length-1].n:0}),
+  restore:v=>{if(!v||!PZ.fit(v.o,P.animals.length+(P.doves?4:0),0,35)||!Core.legal(G,v.o)||!Number.isInteger(v.s)||v.s<0||v.s>=pieces()||!Number.isInteger(v.h)||v.h<0)return false;
+    s=v.o.slice();sel=v.s;base=v.h;hist=[];fut=[];render()},
+  stage:'<div class="board" id="grid" role="application" aria-label="Wildlife X-ing board"></div>',
+  below:'<p class="moves" id="moves" aria-live="polite"></p>',
+  rules:PZ_GAME_CONTENT['wildlife-x-ing'].rules,
+  buttons:[['undo','Undo'],['clear','Clear'],['hint','Hint']],
+  levels:Core.LEVELS,
+  daily:()=>1,
+  make:(lvl,r,want)=>Core.make(Core.LEVELS.indexOf(lvl),r,want),
+  rate:Core.rate,
+  use:p=>usePuzzle(p),
+  start:(lvl,r)=>usePuzzle(Core.make(Core.LEVELS.indexOf(lvl),r,null))
+});
+/* moves already made before a resumed game: history itself is not saved */
+let base=0;
+const pieces=()=>P.animals.length+(P.doves?2:0),isDove=i=>i>=P.animals.length;
+const moveCount=()=>hist.length?hist[hist.length-1].n:base;
+function usePuzzle(p){P=p;G=Core.compile(p);s=Core.start(G);sel=0;hist=[];fut=[];base=0;drag=null;render()}
+
+const at=c=>[(c%6)*100,Math.floor(c/6)*100];
+/* blocky woodland animals seen from above. Each square is drawn facing right, then turned to the lane's heading there,
+   so an animal bends and turns as it goes through a burrow. b body, d dark, l light; head(), mid and tail() per square. */
+const R=(x,y,w,h,f)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="5" fill="${f}"/>`;
+const T=(pts,f)=>`<polygon points="${pts}" fill="${f}"/>`;
+const eyes=(x,f='#1b1626')=>R(x,33,8,8,f)+R(x,59,8,8,f);
+const SPECIES={
+  fox:{b:'var(--hero)',head:(b)=>R(6,24,46,52,b)+R(44,22,30,56,b)+T('46,26 52,4 68,24',b)+T('46,74 52,96 68,76',b)+T('68,26 96,50 68,74','#fff4e4')+R(86,43,12,14,'#2b1a12')+eyes(58),
+    tail:(b)=>R(58,24,36,52,b)+T('64,34 34,22 34,78 64,66',b)+T('38,23 6,50 38,77','#fff4e4')},
+  rabbit:{b:'#cbb8a6',head:(b)=>R(6,24,48,52,b)+R(46,26,40,48,b)+R(12,26,46,17,b)+R(12,57,46,17,b)+R(18,31,34,7,'#e99aa8')+R(18,62,34,7,'#e99aa8')+eyes(66)+R(82,44,10,12,'#e99aa8'),
+    tail:(b)=>R(34,22,60,56,b)+R(12,36,28,28,'#fffaf2')},
+  raccoon:{b:'#8b8f9c',head:(b)=>R(6,24,46,52,b)+R(44,20,36,60,b)+T('46,22 46,4 66,20',b)+T('46,78 46,96 66,80',b)+R(60,24,16,52,'#2e2c38')+eyes(64,'#fff')+T('78,30 96,50 78,70','#e8e6ee')+R(88,45,9,10,'#1b1626'),
+    tail:(b)=>R(52,24,42,52,b)+R(40,36,14,28,'#2e2c38')+R(27,36,14,28,b)+R(14,36,14,28,'#2e2c38')+R(5,40,10,20,b)},
+  badger:{b:'#59566a',head:(b)=>R(6,20,48,60,b)+R(44,26,40,48,'#f3efe6')+T('78,32 97,50 78,68','#f3efe6')+R(44,30,44,12,'#211e2b')+R(44,58,44,12,'#211e2b')+R(46,18,14,12,b)+R(46,70,14,12,b)+eyes(66,'#fff')+R(89,44,9,12,'#211e2b'),
+    tail:(b)=>R(26,20,68,60,b)+R(10,40,18,20,'#f3efe6')},
+  bear:{b:'#8a5a38',head:(b)=>R(6,14,50,72,b)+R(42,20,38,60,b)+R(44,6,18,20,b)+R(44,74,18,20,b)+R(74,34,22,32,'#d9b48a')+R(87,42,11,16,'#2b1a12')+eyes(62),
+    tail:(b)=>R(20,14,74,72,b)+R(8,40,16,20,b)}
+};
+const SMALL=['rabbit','raccoon','badger'];
+/* every three-square animal is a bear. The coats (brown, dark, honey) keep neighbouring bears apart */
+const COATS=['#8a5a38','#4d3a34','#a8825a'];
+const coatOf=i=>COATS[P.animals.slice(0,i).filter(a=>a.len===3).length%COATS.length];
+/* the dove, traced from the supplied drawing (1024px, facing up), then turned to face right and scaled to a square */
+const F=(d,f)=>`<path d="${d}" fill="${f}"/>`;
+const WING=F('M310 430Q310 409 331 409H372C399 411 421 434 421 461V500C421 560 395 615 372 640C355 662 335 680 310 696Z','#6b7283')
+  +F('M310 430Q310 409 331 409H372C399 411 421 434 421 461V500C405 555 365 600 310 617Z','#6f798b');
+const DOVE='<g transform="translate(50 50) rotate(90) scale(.126) translate(-512 -527)">'
+  +F('M457 766H566L586 858Q590 876 573 881L553 887H470L451 881Q434 876 438 858Z','#a39289')
+  +F('M483 766H542L555 888Q556 907 536 907H488Q468 907 470 888Z','#ab9a90')
+  +F('M482 212L504 152Q511 140 519 152L542 212Z','#2b2a2c')
+  +'<rect x="322" y="255" width="379" height="514" rx="55" fill="#a89589"/>'
+  +F('M409 310C409 252 455 205 512 205S614 252 614 310V325C615 358 624 378 633 395C647 425 649 520 649 635C649 708 588 768 512 768S375 708 375 635C375 520 377 425 391 395C401 376 409 356 409 325Z','#b7a395')
+  +WING+'<g transform="translate(1024 0) scale(-1 1)">'+WING+'</g>'
+  +'<circle cx="439" cy="276" r="15" fill="#000"/><circle cx="584" cy="276" r="15" fill="#000"/></g>';
+/* fixed obstacles, flat and seen from above */
+const ROCK=T('22,14 62,8 90,34 86,72 60,92 24,86 8,56','#8d9299')+T('22,14 62,8 70,38 38,48','#a9aeb5')+T('70,38 90,34 86,72 62,64','#767b83');
+/* an earth mound seen from above, its mouth drawn facing right and turned to the side it opens on */
+const MOUND=T('4,26 22,6 58,3 90,14 97,32 97,68 90,86 58,97 22,94 4,74','#8a6b4a')+T('18,30 34,18 58,18 66,32 66,68 58,82 34,82 18,70','#a3825c')+T('97,26 72,32 64,50 72,68 97,74','#1d140d');
+/* the second burrow: a hollow stump with uneven roots, its mouth facing right like the mound's */
+const HOLLOW=F('M30 20C40 14 50 17 56 18C60 12 66 6 79 2C76 9 72 13 72 19C80 22 87 28 90 36L90 66C86 75 80 80 74 82C78 87 80 92 88 96C74 96 66 90 60 84C52 86 44 86 38 82C30 84 24 94 4 98C12 89 17 83 21 70C18 64 17 60 18 55C12 54 8 55 1 50C9 46 15 44 19 40C19 32 23 25 30 20Z','#6f4a24')
+  +F('M31 27L52 21L74 26L84 42L81 67L66 80L43 79L27 66L24 44Z','#e9c891')
+  +F('M36 36L52 29L68 35L70 58L58 72L40 69L33 54Z','#c99e64')+F('M42 43L53 38L61 46L57 60L44 61Z','#e9c891')
+  +T('98,30 73,35 65,48 71,66 98,72','#1d140d');
+const BURROWS=[['mound',MOUND],['hollow stump',HOLLOW]];
+const turnOf=c=>{let h=c+1;for(const a of P.animals)h=(h*31+a.x*7+a.y)%3600;return h%360};
+const doveAt=k=>{const n=P.animals.length;return {cell:s[n+2*k],h:s[n+2*k+1]}};
+const squaresOf=i=>isDove(i)?[doveAt(i-P.animals.length).cell]:Core.cellsOf(G,i,s[i]);
+const kindOf=i=>!i?'fox':P.animals[i].len===3?'bear':SMALL[i%SMALL.length];
+const widthOf=i=>({bear:72,badger:60})[kindOf(i)]||52;
+function creature(i){
+  const t=G.lanes[i],cells=Core.cellsOf(G,i,s[i]),sp=SPECIES[kindOf(i)],coat=kindOf(i)==='bear'?coatOf(i):sp.b;
+  let o='';
+  /* the body between two squares that touch; squares split by a burrow are left apart */
+  cells.forEach((c,k)=>{const q=cells[k+1];if(q===undefined)return;const [a,b]=at(Math.min(c,q));
+    const w=widthOf(i),pad=(100-w)/2;
+    const d=t.dirs[s[i]+k],next=c+[-6,1,6,-1][d];
+    if(q!==next)return;
+    if(Math.abs(c-q)===1&&Math.floor(c/6)===Math.floor(q/6))o+=R(a+50,b+pad,100,w,coat);
+    else if(Math.abs(c-q)===6)o+=R(a+pad,b+50,w,100,coat)});
+  cells.forEach((c,k)=>{const [x,y]=at(c),v=t.dirs[s[i]+k],dir=v===undefined?(t.rdirs[s[i]+k]+2)%4:v;
+    const w=widthOf(i);
+    const art=k===cells.length-1?sp.head(coat):k===0?sp.tail(coat):R(0,(100-w)/2,100,w,coat);
+    o+=`<g transform="translate(${x} ${y}) rotate(${(dir-1)*90} 50 50)">${art}</g>`});
+  return o;
+}
+function render(){
+  let h='';
+  for(let c=0;c<36;c++){const [x,y]=at(c);h+=`<rect x="${x+3}" y="${y+3}" width="94" height="94" rx="8" style="fill:var(--slot)"/>`}
+  /* the exit: an arrow just past the far end of the hero's lane */
+  {const t=G.lanes[0],end=t.cells[t.cells.length-1],dir=(t.rdirs[t.cells.length-1]+2)%4,[x,y]=at(end);
+    h+=`<path d="M592 ${y+20}L626 ${y+50}L592 ${y+80}Z" transform="rotate(${(dir-1)*90} ${x+50} ${y+50}) translate(${x-500} 0)" style="fill:var(--exit)"/>`}
+  for(const c of P.walls||[]){const [x,y]=at(c);h+=`<g transform="translate(${x} ${y}) rotate(${turnOf(c)} 50 50)" aria-label="rock">${ROCK}</g>`}
+  (P.burrows||[]).forEach((pair,k)=>{const [name,art]=BURROWS[k];
+    for(const m of pair)h+=`<g aria-label="${name}" transform="translate(${m.x*100} ${m.y*100}) rotate(${(m.side-1)*90} 50 50)">${art}</g>`});
+  P.animals.forEach((animal,i)=>{
+    const cells=Core.cellsOf(G,i,s[i]),squares=(style,inset)=>cells.map(c=>{const [x,y]=at(c);return `<rect x="${x+inset}" y="${y+inset}" width="${100-2*inset}" height="${100-2*inset}" rx="12" ${style}/>`}).join('');
+    h+=`<g class="animal" data-i="${i}" aria-label="${kindOf(i)}">${squares('class="pad"',0)}${i===sel?squares('style="fill:none;stroke:var(--pick);stroke-width:6"',3):''}${creature(i)}</g>`});
+  if(P.doves)for(let k=0;k<2;k++){const i=P.animals.length+k,d=doveAt(k),[x,y]=at(d.cell),on=isDove(sel);
+    h+=`<g class="animal" data-i="${i}" aria-label="turtle dove"><rect class="pad" x="${x}" y="${y}" width="100" height="100"/>${on?`<rect x="${x+3}" y="${y+3}" width="94" height="94" rx="12" style="fill:none;stroke:var(--pick);stroke-width:6${i===sel?'':';stroke-dasharray:14 10'}"/>`:''}<g transform="translate(${x} ${y}) rotate(${(d.h-1)*90} 50 50)">${DOVE}</g></g>`}
+  $('grid').innerHTML=`<svg viewBox="-36 -36 672 672">${h}</svg>`;
+  let link='';
+  if(isDove(sel)){const k=sel-P.animals.length,me=doveAt(k).h,turn=(doveAt(1-k).h-me+4)%4;
+    link=` · when this dove hops up, the other hops ${WAY[turn]}`}
+  $('moves').textContent=`Moves: ${moveCount()} · fewest possible: ${P.opt}${link}`;
+  $('undo').disabled=!hist.length;$('redo').disabled=!fut.length;
+}
+/* one square of animal i, or one wingbeat of both doves. Repeating it the same way stays one move. */
+function move(i,delta){
+  if(C.locked())return false;
+  const t=Core.slide(G,s,i,delta);if(!t)return false;
+  const who=Math.min(i,P.animals.length),last=hist[hist.length-1],same=last&&last.i===who&&last.delta===delta;
+  hist.push({s,i:who,delta,n:moveCount()+(same?0:1)});fut=[];s=t;sel=i;PZ.unflash();C.touch();render();
+  if(Core.won(G,s))C.win();
+  return true;
+}
+/* arrow keys and drags name a screen direction; an animal turns that into a way along its lane, a dove into a
+   command relative to the way it faces, which its partner follows relative to its own */
+const along=(i,d,cell)=>{if(isDove(i))return move(i,(d-doveAt(i-P.animals.length).h+4)%4);
+  const delta=Core.steer(G,s,i,d,cell);return !!delta&&move(i,delta)};
+/* the board square under a pointer; the drawing runs from -36 to 636 */
+const squareAt=(px,py)=>{const b=$('grid').querySelector('svg').getBoundingClientRect(),n=v=>Math.floor((v*672-36)/100),
+  x=n((px-b.left)/b.width),y=n((py-b.top)/b.height);return x>=0&&y>=0&&x<6&&y<6?y*6+x:-1};
+$('grid').addEventListener('pointerdown',e=>{const g=e.target.closest('.animal');if(!g||C.locked())return;
+  sel=+g.dataset.i;drag={x:e.clientX,y:e.clientY};$('grid').setPointerCapture(e.pointerId);render()});
+$('grid').addEventListener('pointermove',e=>{if(!drag||C.locked())return;
+  const u=$('grid').clientWidth*100/672,dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+  if(Math.max(Math.abs(dx),Math.abs(dy))<u*.6)return;
+  const d=Math.abs(dx)>Math.abs(dy)?(dx>0?1:3):(dy>0?2:0);
+  if(along(sel,d,squareAt(drag.x,drag.y))){drag.x+=d===1?u:d===3?-u:0;drag.y+=d===2?u:d===0?-u:0}else drag={x:e.clientX,y:e.clientY}});
+const drop=()=>{drag=null};
+$('grid').addEventListener('pointerup',drop);$('grid').addEventListener('pointercancel',drop);
+document.addEventListener('keydown',e=>{
+  if(C.locked()||e.metaKey||e.ctrlKey||e.altKey||e.target.closest('input'))return;
+  const d={ArrowUp:0,ArrowRight:1,ArrowDown:2,ArrowLeft:3}[e.key];
+  if(d!==undefined){e.preventDefault();along(sel,d)}
+  else if(e.key===' '&&!e.target.closest('button,summary')){e.preventDefault();sel=(sel+(e.shiftKey?pieces()-1:1))%pieces();render()}
+});
+$('undo').onclick=()=>{if(C.locked()||!hist.length)return;const n=moveCount();
+  while(hist.length&&moveCount()===n){const h=hist.pop();fut.push({...h,to:s});s=h.s;sel=h.i}PZ.unflash();C.touch();render()};
+$('redo').onclick=()=>{if(C.locked()||!fut.length)return;let n;
+  do{const h=fut.pop();n=h.n;hist.push({s,i:h.i,delta:h.delta,n});s=h.to;sel=h.i}while(fut.length&&fut[fut.length-1].n===n);
+  PZ.unflash();C.touch();render();if(Core.won(G,s))C.win()};
+$('clear').onclick=()=>{if(C.locked())return;s=Core.start(G);sel=0;hist=[];fut=[];base=0;PZ.unflash();C.touch();render()};
+const geo=()=>({el:$('grid'),n:6,box:[36/672,36/672,636/672,636/672]});
+/* Check: how far the exit is from here */
+$('check').onclick=()=>{if(C.locked())return;const path=Core.solve(G,s);
+  C.checked([],geo(),path?`The exit is ${path.length} move${path.length===1?'':'s'} away at best.`:'No way out was found from here. Undo or Clear.')};
+$('hint').onclick=()=>{
+  if(C.locked())return;const path=Core.solve(G,s);
+  if(!path){C.hint({msg:'No way out was found from here. Undo or Clear.',target:[]},geo());return}
+  const m=path[0];if(!m)return;
+  sel=m.i;render();
+  const what=isDove(m.i)?'outlined dove':'outlined animal';
+  C.hint({msg:`Move the ${what} ${m.count} square${m.count>1?'s':''}, starting ${WAY[Core.dirOf(G,s,m.i,m.delta)]}.`,key:s.join()+':'+m.i,target:squaresOf(m.i)},geo());
+};
+C.begin();
+}
+</script>
+<script src="js/legal.js"></script>
+<script src="js/pwa.js"></script>
+</body></html>
