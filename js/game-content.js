@@ -847,7 +847,7 @@ window.PZ_GAME_CONTENT = {
       'One pipe runs from the inlet on the left to the drain on the bottom, never branching or crossing itself. Shaded squares hold fixed pieces, and the pipe ends leading out of them are laid for you.',
       'Each number says how many squares in that row or column hold pipe. Water fills every piece joined to the inlet. Once a number turns gold, tap it to cross out the rest of its line.',
       'Drag across squares to lay pipe. Start a drag on an existing joint to lift pipe instead.',
-      'Tap near a square’s edge to lay a single pipe end there, handy for guesses. Tap the middle of a square to join it to pipe ends pointing at it, or to cycle × (no pipe), ● (pipe here) and blank. Tap the middle again to clear its pipe. An amber band marks an open end that still needs a partner.'
+      'Tap near a square’s edge to lay a single pipe end there, handy for guesses. Tap a piece of pipe to remove it. Tap the middle of an empty square to join it to pipe ends pointing at it, or to cycle × (no pipe), ● (pipe here) and blank. An amber band marks an open end that still needs a partner.'
     ],
     printRules: [
       'Draw one pipe from the arrow on the left to the arrow at the bottom, joining square centers.',

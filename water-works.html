@@ -238,16 +238,23 @@ function settle(){
       if(inc.length&&deg(H[c])+inc.length<=2){inc.forEach(d=>setHalf(c,d,true));any=again=true}}}
   return any;
 }
+/* take a square's pipe out, with the neighbouring ends that lead into it, so auto-join has nothing to put back */
+function clearSq(c){
+  if(H[c]===FH[c])return false;
+  for(let d=0;d<4;d++){setHalf(c,d,false);const j=nbr(c,d);if(j>=0)setHalf(j,(d+2)%4,false)}
+  mark.delete(c);return true;
+}
+/* a tap on pipe removes it; a tap near an edge with no pipe lays an end to that edge */
 function tap(p){
   const {c,u,v}=p;if(R.given.has(c))return false;
   const du=u-.5,dv=v-.5;
   if(Math.max(Math.abs(du),Math.abs(dv))>.3){
     const d=Math.abs(du)>Math.abs(dv)?(du>0?1:3):(dv>0?2:0);
-    if(hasHalf(c,d)){if(!canRemove(c,d))return false;setHalf(c,d,false);return true}
+    if(hasHalf(c,d))return clearSq(c);
     if(canAdd(c,d)){setHalf(c,d,true);joinIncoming(c);return true}
     return false;
   }
-  if(H[c]!==FH[c]){H[c]=FH[c];return true}
+  if(clearSq(c))return true;
   /* the middle of a square with open ends pointing into it joins them */
   if(joinIncoming(c))return true;
   if(FH[c])return false;
