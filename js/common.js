@@ -196,7 +196,7 @@ window.PZ=(()=>{
           <div class="panel"><div class="btns">${[['check','Check'],...cfg.buttons.filter(b=>!['undo','redo','clear','reset','check'].includes(b[0]))].map(([id,l])=>`<button id="${id}">${l}</button>`).join('')}</div><p class="hint" id="msg"></p></div>
           ${cfg.extra||''}
           ${fold('week','This week',weekBody(cfg))}
-          ${fold('rules','How to play',`<ol class="rules">${cfg.rules.map(r=>`<li>${r}</li>`).join('')}</ol>`+(gameContent(cfg.key).walkthrough?`<div class="rules-foot"><button type="button" id="introOpen">Visual walkthrough</button></div>`:''))}
+          ${fold('rules','How to play',`${gameContent(cfg.key).goal?`<p class="rule-goal"><strong>Goal:</strong> ${esc(gameContent(cfg.key).goal)}</p>`:''}`+(gameContent(cfg.key).walkthrough?`<div class="rules-foot"><button type="button" id="introOpen">Visual walkthrough</button></div>`:'')+`<ol class="rules">${cfg.rules.map(r=>`<li>${r}</li>`).join('')}</ol>`)}
           ${fold('keys','Keyboard',shortcuts(cfg.keys,cfg.noHint))}
           ${fold('new','New puzzle','<div class="sizes" id="sizes"></div>')}
           ${fold('stats','Stats','<div class="stats" id="stats"></div>')}
