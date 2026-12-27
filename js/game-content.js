@@ -64,7 +64,7 @@ window.PZ_GAME_CONTENT = {
       'Rocks never move.',
       'Moving one animal any distance one way counts as one move.',
       'Burrows and Doves: each burrow has one mouth and is paired with a matching burrow. An animal going into a mouth comes out of the other, heading the way that mouth opens. The other sides are solid.',
-      'Two chevrons mark a straight pair: you come out heading the same way. A curled arrow marks a turning pair: you come out heading a different way.',
+      'When two paired mouths face opposite ways, you come out heading the same way. Otherwise you come out heading a different way.',
       'An animal goes through a burrow one square at a time, so it can be partly on each side, and it can back out. Drag either part to push or pull it.',
       'Doves: the two turtle doves move together or not at all, one square each, in any of four directions, relative to the way each faces. A burrow can turn one dove and change how the pair moves.'
     ]
@@ -919,13 +919,13 @@ window.PZ_GAME_CONTENT = {
       },
       {
         title: 'Two kinds of burrow',
-        text: 'In <b>Burrows</b> and <b>Doves</b>, going into one mouth brings an animal out of the paired burrow. <b>Two chevrons</b> mean it comes out heading the same way. A <b>curled arrow</b> means it comes out heading a different way.',
+        text: 'In <b>Burrows</b> and <b>Doves</b>, going into one mouth brings an animal out of the paired burrow. If the mouths face <b>opposite ways</b>, it keeps its heading. Otherwise it <b>turns</b>.',
         svg: S(
-          [[34, 'M30 37L43 50L30 63M47 37L60 50L47 63'], [134, 'M55 45A14 14 0 1 0 53 61M57 32L56 46L42 44']].map(([x, d]) =>
-            R(x, 18, 52, 52, '#8a6b4a', 'rx="12"') +
-            `<path d="${d}" transform="translate(${x + 3} 21) scale(.52)" fill="none" stroke="#fff4e4" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>`
+          [[16, 'R'], [66, 'L'], [118, 'R'], [168, 'U']].map(([x, side]) =>
+            R(x, 30, 36, 36, '#8a6b4a', 'rx="10"') +
+            (side === 'R' ? R(x + 24, 38, 12, 20, '#1d140d') : side === 'L' ? R(x, 38, 12, 20, '#1d140d') : R(x + 8, 30, 20, 12, '#1d140d'))
           ).join('') +
-          T(60, 94, 'Straight', 12) + T(160, 94, 'Turning', 12) +
+          T(59, 90, 'Straight', 12) + T(161, 90, 'Turning', 12) +
           T(110, 116, 'Each burrow has one open side', 11, 'var(--mute)')
         )
       },
