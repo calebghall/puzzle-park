@@ -29,7 +29,6 @@ html:not(.day){--jc:#2a2350;--jc-edge:#3a3166;--jtw:#a8403e;--jdw:#8e4a63;--jtl:
 .t.blank.unset{background:transparent;border:2px dashed var(--accent);color:var(--accent)}
 .t.sel{outline:3px solid var(--accent);outline-offset:1px;z-index:3}
 .t.bad{outline:3px solid var(--jbad);outline-offset:-1px}
-.t.dis{opacity:.6}
 .t.pin::after{content:'';position:absolute;left:9%;top:9%;width:26%;height:26%;border-radius:50%;background:var(--jt-dead-ink);opacity:.75;box-shadow:0 0 0 1.5px var(--jt-dead)}
 .t.lock{box-shadow:inset 0 0 0 2.5px var(--jt-dead-ink);cursor:not-allowed}
 .t.lock::after{left:8%;top:8%;bottom:auto;width:30%;height:30%;border-radius:0;background:var(--jt-dead-ink);opacity:.9;box-shadow:none;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 10V7.5a5 5 0 0 1 10 0V10h.5A1.5 1.5 0 0 1 19 11.5v8a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 19.5v-8A1.5 1.5 0 0 1 6.5 10H7zm2 0h6V7.5a3 3 0 0 0-6 0V10z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 10V7.5a5 5 0 0 1 10 0V10h.5A1.5 1.5 0 0 1 19 11.5v8a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 19.5v-8A1.5 1.5 0 0 1 6.5 10H7zm2 0h6V7.5a3 3 0 0 0-6 0V10z'/%3E%3C/svg%3E") center/contain no-repeat}
@@ -59,7 +58,6 @@ html:not(.day){--jc:#2a2350;--jc-edge:#3a3166;--jtw:#a8403e;--jdw:#8e4a63;--jtl:
 .jwords{margin:0;font-size:13px;color:var(--mute)}
 .jwords b{color:var(--ink)}
 .t u.bd{position:absolute;right:3%;top:3%;text-decoration:none;font:800 clamp(6px,calc(var(--u,6.67cqw)*.24),11px)/1 Figtree,sans-serif;background:#1d1a33;color:#fff;border-radius:999px;padding:.14em .38em;z-index:4;pointer-events:none;font-variant-numeric:tabular-nums;box-shadow:0 0 0 1px #fff8}
-.t u.bd.off{background:transparent;color:var(--jt-live-ink);box-shadow:0 0 0 1.5px #1d1a33;background:#fff9}
 .t u.bd.b2{top:auto;right:auto;left:3%;bottom:3%}
 html.day .t u.bd{background:#3a2a8a}
 .jlive{margin:0;font-size:14px;color:var(--ink);font-variant-numeric:tabular-nums}
@@ -286,26 +284,20 @@ function render(){
   const played=T.filter(t=>t.from===-1&&t.pos>=0).length,act=J.changed(P.cells,c,played);
   S=V.ok&&act?J.score(P.cells,c,7,played):null;
   TS=null;track();if(act&&!V.ok&&V.count>0){const q=J.score(P.cells,c,7,played),w=q.words.filter(x=>J.isWord(x.word));TS={total:w.reduce((a,x)=>a+x.pts,0),words:w}}
-  const bad=new Set([...V.badCells,...V.unassigned,...V.lone]),dis=new Set(V.disc);
+  const dis=new Set(V.disc),bad=new Set([...V.badCells,...V.unassigned,...V.lone].filter(i=>!dis.has(i)));
   LV=null;const bd=new Map();
   if(LIVE){
-    /* main group = the one holding the center star, else the largest; every other tile is cut off */
-    const seen=new Uint8Array(J.NN),groups=[];
-    for(let i=0;i<J.NN;i++)if(c[i]&&!seen[i]){const g=[],q=[i];seen[i]=1;while(q.length){const a=q.pop();g.push(a);for(const b of J.NBR[a])if(c[b]&&!seen[b]){seen[b]=1;q.push(b)}}groups.push(g)}
-    let main=groups.find(g=>g.includes(J.CENTER));if(!main)main=groups.slice().sort((a,b)=>b.length-a.length)[0];
-    const cut=new Set();for(const g of groups)if(g!==main)for(const i of g)cut.add(i);
-    let total=0,discVal=0;
-    if(act&&main){for(const w of J.score(P.cells,c,7,played).words){if(!J.isWord(w.word))continue;const off=w.cells.some(i=>cut.has(i));if(!off)total+=w.pts;const e=w.cells[w.cells.length-1];(bd.get(e)||bd.set(e,[]).get(e)).push({v:w.pts,off})}}
-    for(const i of cut)discVal+=c[i].blank?0:J.VAL[c[i].ch];
-    LV={total,cut:cut.size,discVal,act};
+    let total=0;
+    if(act){for(const w of J.score(P.cells,c,7,played).words){if(!J.isWord(w.word))continue;const off=w.cells.some(i=>dis.has(i));if(!off)total+=w.pts;const e=w.cells[w.cells.length-1];(bd.get(e)||bd.set(e,[]).get(e)).push({v:w.pts})}}
+    LV={total,act};
   }
   let h='';
   for(let i=0;i<J.NN;i++){
     const pm=premium(i),ti=o[i],t=ti>=0?T[ti]:null;
     let inner='';
     if(t){
-      const live=J.isLive(P.cells,t,i),cls=['t',live?'live':'',t.blank?'blank':'',t.blank&&t.ch==='?'?'unset':'',sel===ti?'sel':'',bad.has(i)?'bad':'',dis.has(i)?'dis':'',t.pin?'pin':'',t.lock?'lock':''].join(' ');
-      inner=`<b class="${cls}" data-i="${ti}" role="img" aria-label="${t.ch==='?'?'blank':t.ch.toUpperCase()}${live?', live':', unmoved'}${t.lock?', locked':t.pin?', pinned':''}">${t.ch==='?'?'':t.ch.toUpperCase()}<sub>${val(t)||''}</sub>${pm&&!t.lock?`<i class="${live?'on':'off'}">${pm}</i>`:''}${(bd.get(i)||[]).map((x,k)=>`<u class="bd${k?' b2':''}${x.off?' off':''}">${x.v}</u>`).join('')}</b>`;
+      const live=J.isLive(P.cells,t,i),cls=['t',live?'live':'',t.blank?'blank':'',t.blank&&t.ch==='?'?'unset':'',sel===ti?'sel':'',bad.has(i)?'bad':'',t.pin?'pin':'',t.lock?'lock':''].join(' ');
+      inner=`<b class="${cls}" data-i="${ti}" role="img" aria-label="${t.ch==='?'?'blank':t.ch.toUpperCase()}${live?', live':', unmoved'}${t.lock?', locked':t.pin?', pinned':''}">${t.ch==='?'?'':t.ch.toUpperCase()}<sub>${val(t)||''}</sub>${pm&&!t.lock?`<i class="${live?'on':'off'}">${pm}</i>`:''}${(bd.get(i)||[]).map((x,k)=>`<u class="bd${k?' b2':''}">${x.v}</u>`).join('')}</b>`;
     }else if(i===J.CENTER)inner='★';
     else inner=pm;
     h+=`<div class="c ${pm.toLowerCase()} ${i===cur?'cur':''}" data-c="${i}">${inner}</div>`;
@@ -378,6 +370,8 @@ function status(act){
   $('jscore').classList.toggle('tent',!S&&!!TS);
   $('jscore').innerHTML=S?pts+'<small>points</small>':TS?TS.total+'<small>tentative: board not legal yet</small>':'–<small>'+(act?'not a legal board yet':'no changes yet')+'</small>';
   $('jmed').innerHTML=th.map(t=>`<span class="${pts!=null&&pts>=t.at?'got':''}">${t.name} ${t.at}</span>`).join('')||'<span>Setting medal targets…</span>';
+  const off=TS?TS.words.filter(w=>w.cells.some(i=>V.disc.includes(i))).reduce((a,w)=>a+w.pts,0):0,offNote=off?` · ${off} pts from disconnected words`:'';
+  $('jscore').querySelector('small').append(offNote);
   const issues=[];
   if(V.centerEmpty)issues.push('The center star is empty.');
   if(V.bad.length)issues.push(`Not a word: ${[...new Set(V.bad.map(r=>r.word.toUpperCase()))].slice(0,4).join(', ')}${V.bad.length>4?'…':''}.`);
@@ -388,7 +382,7 @@ function status(act){
   const nx=pts==null?th[0]:th.find(t=>pts<t.at);
   m.textContent=issues.length?issues.join(' '):!th.length?'':nx?`${nx.at-pts} more for ${nx.name}.`:'Master reached. Beyond the solver.';
   const lv=$('jlive');lv.hidden=!LV;
-  if(LV)lv.innerHTML=(LV.act?`Tentative score <b>${LV.total}</b>${V.ok?'':' <span class="off">(board not legal yet)</span>'}`:'Tentative score <b>0</b> (no changes yet)')+(LV.cut?` · Not connected: <b>${LV.cut}</b> tile${LV.cut>1?'s':''}, <b>${LV.discVal}</b> pts of letters`:'');
+  if(LV)lv.innerHTML=(LV.act?`Tentative score <b>${LV.total}</b>${V.ok?'':' <span class="off">(board not legal yet)</span>'}`:'Tentative score <b>0</b> (no changes yet)')+offNote;
   const SW=S||TS;
   $('jwords').innerHTML=SW&&SW.words.length?(S?'Scoring: ':'Scoring so far: ')+SW.words.map(w=>`<b>${w.word.toUpperCase()}</b> ${w.pts}`).join(' · '):'';
 }

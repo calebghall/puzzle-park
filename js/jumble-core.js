@@ -92,17 +92,20 @@
   /* the live validator: every rule of the end-of-turn check */
   function validate(cells) {
     const rs = runs(cells), bad = [], inRun = new Uint8Array(NN), unassigned = [];
-    let count = 0, first = -1;
-    for (let i = 0; i < NN; i++) if (cells[i]) { count++; if (first < 0) first = i; if (cells[i].ch === '?') unassigned.push(i); }
+    let count = 0;
+    for (let i = 0; i < NN; i++) if (cells[i]) { count++; if (cells[i].ch === '?') unassigned.push(i); }
     for (const r of rs) { for (const i of r.cells) inRun[i] = 1; if (!isWord(r.word)) bad.push(r); }
     const lone = [];
     for (let i = 0; i < NN; i++) if (cells[i] && !inRun[i]) lone.push(i);
-    const disc = [];
-    if (first >= 0) {
-      const seen = new Uint8Array(NN), q = [first]; seen[first] = 1;
-      while (q.length) { const i = q.pop(); for (const j of NBR[i]) if (cells[j] && !seen[j]) { seen[j] = 1; q.push(j); } }
-      for (let i = 0; i < NN; i++) if (cells[i] && !seen[i]) disc.push(i);
+    /* main group = the one holding the center square, else the largest; every other tile is disconnected */
+    const seen = new Uint8Array(NN), groups = [];
+    for (let s = 0; s < NN; s++) if (cells[s] && !seen[s]) {
+      const g = [], q = [s]; seen[s] = 1;
+      while (q.length) { const i = q.pop(); g.push(i); for (const j of NBR[i]) if (cells[j] && !seen[j]) { seen[j] = 1; q.push(j); } }
+      groups.push(g);
     }
+    const main = groups.find(g => g.includes(CENTER)) || groups.slice().sort((a, b) => b.length - a.length)[0];
+    const disc = groups.filter(g => g !== main).flat().sort((a, b) => a - b);
     const centerEmpty = !cells[CENTER];
     const badCells = new Set(); for (const r of bad) for (const i of r.cells) badCells.add(i);
     return { ok: count > 0 && !centerEmpty && !bad.length && !disc.length && !lone.length && !unassigned.length, count, bad, badCells, disc, lone, unassigned, centerEmpty };

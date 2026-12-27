@@ -44,6 +44,8 @@ ok(J.isLive(start, T('h', -1), 7 * 15 + 7) === false && J.isLive(start, T('h', -
 const bad = row7('hix', true); ok(!J.validate(bad).ok && J.validate(bad).bad.length === 1, 'invalid word found');
 const off = row7('hi', true); off[0] = T('a', 0); off[1] = T('a', 1);
 ok(J.validate(off).disc.length === 2, 'disconnected tiles found');
+/* a stray tile earlier in reading order than the main group must not become the anchor */
+ok(J.validate(off).disc.join() === '0,1', 'the group on the center is the main group, not the first tile');
 const nocenter = new Array(225).fill(null); nocenter[0] = T('a', 0); nocenter[1] = T('h', 1);
 ok(J.validate(nocenter).centerEmpty, 'center must be covered');
 ok(J.medalFor(54, 90) === 'Bronze' && J.medalFor(53, 90) === null && J.medalFor(90, 90) === 'Master' && J.medalFor(77, 90) === 'Gold' && J.medalFor(64, 90) === 'Silver' && J.medalFor(95, 90) === 'Master' && J.medalFor(135, 90, 200) === 'Silver' && J.medalFor(180, 90, 200) === 'Gold', 'medals');

@@ -305,7 +305,7 @@ window.PZ_GAME_CONTENT = {
       "Master is the best score either of two solvers found; one improves the board line by line, the other tears the whole board down and rebuilds it, so Master asks for a bold full remeld. Master can be beaten. Bronze is the line solver's best, but never more than 60% of Master. Silver and Gold sit between them, each step the same factor. Press Submit once you reach a medal.",
       'Pin freezes board tiles so you can experiment elsewhere. Blank tiles take any letter: select one and choose its letter.',
       'Mid Game starts with one word locked in place and Late Game with two. A locked tile shows a padlock, cannot be moved, swapped or unpinned, and has no bonus square. The medal targets are measured with the locks in place.',
-      'Live score (optional, remembered) shows a badge on the last tile of every word that scores, and a running tentative score. Tiles cut off from the main group are not counted; their letter values are listed separately (their words still get a lighter badge).'
+      'Live score (optional, remembered) shows a badge on the last tile of every word that scores, and a running tentative score. Tiles cut off from the main group are not counted; points from their words are noted separately (those words still show a badge).'
     ],
     walkthrough: [
       {
