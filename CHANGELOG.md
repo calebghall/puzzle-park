@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.10.2] - 2026-12-26
+
+- Added game walkthroughs and blocked double-tap zoom on boards. Build pp-v1.4.94.
+
 ## [0.10.1] - 2026-12-26
 
 ### Changed

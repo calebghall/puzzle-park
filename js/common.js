@@ -47,6 +47,7 @@ window.PZ=(()=>{
   /* the shared keys: undo, redo, hint and check. Board keys (arrows, space) belong to each game. */
   const shortcuts=(board,noHint)=>`<p class="keys"><kbd>${MOD}Z</kbd> undo · <kbd>${MOD}⇧Z</kbd> redo · ${noHint?'':'<kbd>H</kbd> hint · '}<kbd>C</kbd> check${board?' · '+board:''}</p>`;
   const bindKeys=()=>document.addEventListener('keydown',e=>{
+    if(document.querySelector('dialog[open]'))return;
     const t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.isContentEditable))return;
     const click=id=>{const b=document.getElementById(id);if(b&&!b.hidden&&!b.disabled){e.preventDefault();b.click()}};
     const k=e.key.toLowerCase();
@@ -195,7 +196,7 @@ window.PZ=(()=>{
           <div class="panel"><div class="btns">${[['check','Check'],...cfg.buttons.filter(b=>!['undo','redo','clear','reset','check'].includes(b[0]))].map(([id,l])=>`<button id="${id}">${l}</button>`).join('')}</div><p class="hint" id="msg"></p></div>
           ${cfg.extra||''}
           ${fold('week','This week',weekBody(cfg))}
-          ${fold('rules','How to play',`<ol class="rules">${cfg.rules.map(r=>`<li>${r}</li>`).join('')}</ol>`)}
+          ${fold('rules','How to play',`<ol class="rules">${cfg.rules.map(r=>`<li>${r}</li>`).join('')}</ol>`+(gameContent(cfg.key).walkthrough?`<div class="rules-foot"><button type="button" id="introOpen">Visual walkthrough</button></div>`:''))}
           ${fold('keys','Keyboard',shortcuts(cfg.keys,cfg.noHint))}
           ${fold('new','New puzzle','<div class="sizes" id="sizes"></div>')}
           ${fold('stats','Stats','<div class="stats" id="stats"></div>')}
@@ -417,6 +418,79 @@ window.PZ=(()=>{
     $('startOver').onclick=()=>{dropProg();api.go(dailyLvl(),true,null,null,true)};
     document.addEventListener('visibilitychange',()=>{if(document.hidden){persist();if(started&&!solved&&!waiting)api.setPaused(true)}});
     window.addEventListener('pagehide',persist);
+    /* ---- no double-tap zoom on a board ----
+       touch-action alone has not stopped it on iPad, so the second of two quick taps has its default cancelled. That also
+       drops its click, which is sent again by hand. The listener goes on the touched node itself because a page may
+       redraw the board, detaching it, before the finger lifts. */
+    let lastTap=0;
+    addEventListener('pointerdown',e=>{
+      if(e.pointerType!=='touch'||!e.isPrimary||!e.target.closest('.boardbox,.board'))return;
+      const node=e.target,x=e.clientX,y=e.clientY;
+      node.addEventListener('touchend',t=>{
+        const p=t.changedTouches[0];
+        if(t.touches.length||Math.hypot(p.clientX-x,p.clientY-y)>10)return;/* a drag or a pinch */
+        const now=Date.now(),quick=now-lastTap<500;lastTap=now;
+        if(!quick||!t.cancelable)return;
+        t.preventDefault();
+        const at=node.isConnected?node:document.elementFromPoint(p.clientX,p.clientY);
+        if(at)at.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));
+      },{once:true,passive:false});
+    },true);
+
+    /* ---- newcomer walkthrough ---- */
+    const INTRO_KEY='pp-intros',slides=content.walkthrough;
+    if(slides&&slides.length){
+      const dlg=document.createElement('dialog');
+      dlg.className='pz-intro';dlg.id='pz-intro';dlg.setAttribute('aria-labelledby','pz-intro-t');
+      dlg.innerHTML=`<div class="pz-intro-head"><div><h2 id="pz-intro-t">${esc(cfg.title)}</h2><p id="pz-intro-sub"></p></div><button class="pz-intro-x" type="button" aria-label="Skip walkthrough">✕</button></div>
+        <div class="pz-intro-body" tabindex="0"><div class="pz-intro-art" id="pz-intro-art"></div><h3 id="pz-intro-h"></h3><p id="pz-intro-p"></p></div>
+        <div class="pz-intro-foot"><button type="button" id="pz-intro-skip">Skip</button><div class="pz-intro-dots" id="pz-intro-dots"></div><div class="pz-intro-nav"><button type="button" id="pz-intro-prev">Back</button><button type="button" class="primary" id="pz-intro-next">Next</button></div></div>`;
+      document.body.appendChild(dlg);
+      let idx=0,introPaused=false,firstRun=false;
+      const markSeen=()=>{const o=load(INTRO_KEY);if(!o[cfg.key]){o[cfg.key]=1;save(INTRO_KEY,o)}};
+      const drawSlide=()=>{
+        const s=slides[idx],last=idx===slides.length-1;
+        $('pz-intro-sub').textContent=`Quick guide · ${idx+1} of ${slides.length}`;
+        $('pz-intro-art').innerHTML=s.svg||'';
+        $('pz-intro-h').textContent=s.title;
+        $('pz-intro-p').innerHTML=s.text;
+        $('pz-intro-dots').innerHTML=slides.map((_,i)=>`<i class="${i===idx?'on':''}"></i>`).join('');
+        $('pz-intro-prev').hidden=idx===0;
+        $('pz-intro-skip').hidden=last;
+        $('pz-intro-next').textContent=last?(firstRun?'Got it':'Done'):'Next';
+        const b=dlg.querySelector('.pz-intro-body');if(b)b.scrollTop=0;
+      };
+      const openIntro=auto=>{
+        firstRun=!!auto;idx=0;
+        if(started&&!paused&&!solved&&!waiting&&!review){introPaused=true;api.setPaused(true)}
+        drawSlide();
+        if(!dlg.open)dlg.showModal();
+      };
+      const closeIntro=()=>{markSeen();if(dlg.open)dlg.close()};
+      dlg.addEventListener('close',()=>{
+        markSeen();
+        if(introPaused){introPaused=false;api.setPaused(false)}
+      });
+      dlg.addEventListener('click',e=>{if(e.target===dlg||e.target.closest('.pz-intro-x'))closeIntro()});
+      /* every game page has its own board keys on the document, so no key leaves the dialog. Escape and Tab keep their defaults */
+      dlg.addEventListener('keydown',e=>{
+        e.stopPropagation();
+        if(e.key==='ArrowRight'){e.preventDefault();if(idx<slides.length-1){idx++;drawSlide()}}
+        else if(e.key==='ArrowLeft'){e.preventDefault();if(idx>0){idx--;drawSlide()}}
+      });
+      $('pz-intro-skip').onclick=closeIntro;
+      $('pz-intro-prev').onclick=()=>{if(idx>0){idx--;drawSlide()}};
+      $('pz-intro-next').onclick=()=>{if(idx<slides.length-1){idx++;drawSlide()}else closeIntro()};
+      const ob=$('introOpen');if(ob)ob.onclick=()=>openIntro(false);
+      /* wrap api.begin so first-time visitors (never played this game, not ?batch=1) see the intro over the waiting screen */
+      const origBegin=api.begin;
+      api.begin=()=>{
+        origBegin();
+        if(queryValue('batch'))return;
+        const hasPlayed=!!(st.solved||st.daily||(st.past&&Object.keys(st.past).length)||(st.best&&Object.keys(st.best).length)||(canSave&&Object.keys(readProg()).length));
+        if(!load(INTRO_KEY)[cfg.key]&&!hasPlayed)openIntro(true);
+      };
+    }
     return api;
   }
 

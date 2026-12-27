@@ -353,3 +353,599 @@ window.PZ_GAME_CONTENT = {
     ]
   }
 };
+
+/* ---- Newcomer visual walkthroughs (attached to PZ_GAME_CONTENT[id].walkthrough) ---- */
+(() => {
+  const S = (b, w = 220, h = 132) => `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true">${b}</svg>`;
+  const R = (x, y, w, h, f, ex = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" ${ex}/>`;
+  const T = (x, y, t, sz = 13, f = 'var(--ink)', ex = '') => `<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" font-family="Figtree,sans-serif" font-weight="800" font-size="${sz}" fill="${f}" ${ex}>${t}</text>`;
+  const badge = (x, y, ok) => `<circle cx="${x}" cy="${y}" r="8" fill="${ok ? '#1f7a3d' : '#c92238'}"/><text x="${x}" y="${y + 0.5}" text-anchor="middle" dominant-baseline="central" font-family="Figtree,sans-serif" font-weight="800" font-size="11" fill="#fff">${ok ? '✓' : '✕'}</text>`;
+  const grid = (ox, oy, n, s, fill = 'var(--cell)', stroke = 'var(--line)') => {
+    let o = R(ox, oy, n * s, n * s, fill, `rx="4" stroke="${stroke}" stroke-width="2"`);
+    for (let i = 1; i < n; i++) o += `<path d="M${ox + i * s} ${oy}v${n * s}M${ox} ${oy + i * s}h${n * s}" stroke="${stroke}" stroke-width="1"/>`;
+    return o;
+  };
+  const arrow = (x1, y1, x2, y2, c = 'var(--amber)') => {
+    const a = Math.atan2(y2 - y1, x2 - x1), p = d => `${(x2 - 6 * Math.cos(a + d)).toFixed(1)} ${(y2 - 6 * Math.sin(a + d)).toFixed(1)}`;
+    return `<path d="M${x1} ${y1}L${x2} ${y2}M${p(0.65)}L${x2} ${y2}L${p(-0.65)}" fill="none" stroke="${c}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+  };
+
+  const W = {
+    'lanterns': [
+      {
+        title: 'One lantern per row, column & plot',
+        text: 'Place exactly <b>one lantern</b> in every row, every column, and every coloured garden plot.',
+        svg: S(
+          R(18, 12, 48, 48, '#86acdf', 'rx="4"') + R(66, 12, 48, 48, '#e8a0b8', 'rx="4"') +
+          R(18, 60, 48, 48, '#97cd9d', 'rx="4"') + R(66, 60, 48, 48, '#c6a8ea', 'rx="4"') +
+          grid(18, 12, 4, 24, 'none', '#17132b') +
+          [[0, 1], [1, 3], [2, 0], [3, 2]].map(([r, c]) => `<circle cx="${30 + c * 24}" cy="${24 + r * 24}" r="7" fill="#ffc35a" stroke="#17132b" stroke-width="1.5"/>`).join('') +
+          T(168, 40, '1 per row', 12) + T(168, 60, '1 per column', 12) + T(168, 80, '1 per plot', 12)
+        )
+      },
+      {
+        title: 'Lanterns never touch',
+        text: 'No two lanterns may touch—not side-by-side and <b>not even at a corner</b>.',
+        svg: S(
+          grid(20, 16, 3, 26, '#e8a0b8') +
+          `<circle cx="33" cy="29" r="7" fill="#ffc35a" stroke="#17132b" stroke-width="1.5"/>` +
+          `<circle cx="85" cy="55" r="7" fill="#ffc35a" stroke="#17132b" stroke-width="1.5"/>` +
+          badge(59, 108, true) +
+          grid(122, 16, 3, 26, '#97cd9d') +
+          `<circle cx="135" cy="29" r="7" fill="#ffc35a" stroke="#17132b" stroke-width="1.5"/>` +
+          `<circle cx="161" cy="55" r="7" fill="#ffc35a" stroke="#17132b" stroke-width="1.5"/>` +
+          `<path d="M141 35l14 14" stroke="#c92238" stroke-width="2.5" stroke-dasharray="3 2"/>` +
+          badge(161, 108, false)
+        )
+      },
+      {
+        title: 'Controls & helper marks',
+        text: 'Tap a square to cycle <b>empty → × → lantern</b>. Drag across empty squares to paint <b>×</b> marks quickly. <b>Check</b> is free and flags mistakes.',
+        svg: S(
+          R(22, 34, 44, 44, 'var(--cell)', 'rx="7" stroke="var(--edge2)" stroke-width="2"') +
+          R(88, 34, 44, 44, 'var(--cell)', 'rx="7" stroke="var(--edge2)" stroke-width="2"') +
+          R(154, 34, 44, 44, '#86acdf', 'rx="7" stroke="var(--edge2)" stroke-width="2"') +
+          `<path d="M103 49l14 14m0-14l-14 14" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/>` +
+          `<circle cx="176" cy="56" r="11" fill="#ffc35a" stroke="#17132b" stroke-width="2"/>` +
+          arrow(70, 56, 84, 56) + arrow(136, 56, 150, 56) +
+          T(44, 96, '1. Empty', 11, 'var(--mute)') + T(110, 96, '2. Mark ×', 11, 'var(--mute)') + T(176, 96, '3. Lantern', 11, 'var(--mute)')
+        )
+      }
+    ],
+
+    'path': [
+      {
+        title: 'Visit every square in order',
+        text: 'Draw <b>one unbroken line</b> through every square on the board. Start on <b>1</b>, hit the numbers in order, and finish on the highest number.',
+        svg: S(
+          grid(58, 12, 4, 26) +
+          `<path d="M71 25H149V51H71V77H149V103H71" fill="none" stroke="var(--amber)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>` +
+          [[71, 25, 1, 1], [97, 51, 2, 1], [123, 77, 3, 1], [71, 103, 4, 0]].map(([x, y, v, on]) =>
+            `<circle cx="${x}" cy="${y}" r="9" fill="${on ? 'var(--amber)' : 'var(--bg)'}" stroke="var(--amber)" stroke-width="2"/>` +
+            T(x, y, v, 11, on ? '#17132b' : 'var(--ink)')
+          ).join('')
+        )
+      },
+      {
+        title: 'No skipping, crossing, or walls',
+        text: 'Move up, down, left, or right only. The line cannot cross itself, leave empty squares, or pass through a <b>thick wall</b>.',
+        svg: S(
+          grid(20, 18, 3, 26) +
+          `<path d="M33 31H85V57" fill="none" stroke="var(--amber)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>` +
+          `<path d="M46 44V70" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/>` +
+          badge(59, 110, true) +
+          grid(122, 18, 3, 26) +
+          `<path d="M135 31H161V57H135" fill="none" stroke="var(--amber)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>` +
+          `<path d="M148 18V44" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/>` +
+          T(161, 31, '✕', 14, '#c92238') +
+          badge(161, 110, false)
+        )
+      },
+      {
+        title: 'Drag to draw or rewind',
+        text: 'Drag from the end of your line to extend it. Drag back over any square already in your line to <b>rewind</b> to that spot.',
+        svg: S(
+          grid(42, 16, 3, 30) +
+          `<path d="M57 31H117V61H87" fill="none" stroke="var(--amber)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>` +
+          `<circle cx="57" cy="31" r="10" fill="var(--amber)"/>` + T(57, 31, '1', 12, '#17132b') +
+          `<circle cx="87" cy="61" r="7" fill="#fff1c9"/>` +
+          T(174, 52, 'Tap/drag back', 11, 'var(--mute)') + T(174, 68, 'to rewind', 11, 'var(--mute)')
+        )
+      }
+    ],
+
+    'flower-patch': [
+      {
+        title: 'Tile the bed into rectangles',
+        text: 'Cover every square with rectangular patches. Each patch must contain <b>exactly one clue</b>.',
+        svg: S(
+          grid(26, 14, 4, 25) +
+          R(28, 16, 46, 46, '#86acdf', 'rx="5"') + R(78, 16, 46, 46, '#e8a0b8', 'rx="5"') +
+          R(28, 66, 21, 46, '#97cd9d', 'rx="5"') +
+          R(53, 66, 71, 46, '#f1c787', 'rx="5"') +
+          [[51, 39, '4'], [101, 39, '4'], [38, 89, '2'], [88, 89, '6']].map(([x, y, v]) =>
+            `<circle cx="${x}" cy="${y}" r="8" fill="#f6efe2" stroke="#17132b" stroke-width="1.5"/>` + T(x, y, v, 10, '#17132b')
+          ).join('') +
+          T(174, 52, '1 clue per', 12) + T(174, 68, 'rectangle', 12)
+        )
+      },
+      {
+        title: 'Read the clue shapes',
+        text: 'The outline tells you the shape: <b>square</b>, <b>wide</b>, <b>tall</b>, or a <b>circle</b> (any rectangle fits). A blank clue can be any size matching its shape.',
+        svg: S(
+          [[28, 4, 'Square'], [78, 1, 'Wide'], [128, 2, 'Tall'], [178, 3, 'Any']].map(([cx, k, lbl]) => {
+            const sh = k === 4 ? R(cx - 13, 31, 26, 26, '#f6efe2', 'rx="4" stroke="#17132b" stroke-width="2"')
+              : k === 1 ? R(cx - 17, 37, 34, 14, '#f6efe2', 'rx="4" stroke="#17132b" stroke-width="2"')
+              : k === 2 ? R(cx - 10, 27, 20, 34, '#f6efe2', 'rx="4" stroke="#17132b" stroke-width="2"')
+              : `<circle cx="${cx}" cy="44" r="14" fill="#f6efe2" stroke="#17132b" stroke-width="2"/>`;
+            return sh + T(cx, 44, k === 1 ? '' : k === 3 ? '6' : '4', 12, '#17132b') + T(cx, 82, lbl, 11, 'var(--mute)');
+          }).join('') +
+          T(110, 102, 'Numbers = area in squares', 11, 'var(--mute)') + T(110, 118, 'Blank = any size', 11, 'var(--mute)')
+        )
+      },
+      {
+        title: 'Drag to plant, tap to lift',
+        text: 'Drag from corner to corner to plant a patch. Tap an existing patch to remove it. Overlapping an old patch replaces it.',
+        svg: S(
+          grid(55, 16, 4, 25) +
+          R(57, 18, 71, 46, 'rgba(255,195,90,.22)', 'rx="6" stroke="var(--accent)" stroke-width="2.5" stroke-dasharray="5 3"') +
+          T(92, 41, '3×2 = 6', 12, 'var(--accent)')
+        )
+      }
+    ],
+
+    'acorn-stash': [
+      {
+        title: 'Merge down to one acorn',
+        text: 'Merge matching numbers directly next to each other (up, down, left, or right) until <b>only one number</b> remains.',
+        svg: S(
+          grid(20, 20, 3, 28) +
+          R(23, 23, 22, 22, '#e3e06a', 'rx="5"') + T(34, 34, '4', 12, '#2b1a0c') +
+          R(51, 23, 22, 22, '#e3e06a', 'rx="5"') + T(62, 34, '4', 12, '#2b1a0c') +
+          R(51, 51, 22, 22, '#f2c94c', 'rx="5"') + T(62, 62, '8', 12, '#2b1a0c') +
+          arrow(112, 62, 130, 62) +
+          grid(134, 20, 3, 28) +
+          R(165, 23, 22, 22, '#f2c94c', 'rx="5"') + T(176, 34, '8', 12, '#2b1a0c') +
+          R(165, 51, 22, 22, '#f2c94c', 'rx="5"') + T(176, 62, '8', 12, '#2b1a0c')
+        )
+      },
+      {
+        title: 'Direction matters',
+        text: 'The combined number stays in the <b>destination</b> square while its old square empties. Merging the wrong way can strand a tile!',
+        svg: S(
+          grid(22, 18, 3, 24) +
+          R(48, 20, 20, 20, '#c3df73', 'rx="4"') + T(58, 30, '2', 11, '#2b1a0c') +
+          R(72, 20, 20, 20, '#c3df73', 'rx="4"') + T(82, 30, '2', 11, '#2b1a0c') +
+          R(48, 44, 20, 20, '#e3e06a', 'rx="4"') + T(58, 54, '4', 11, '#2b1a0c') +
+          arrow(77, 30, 63, 30, '#1f7a3d') + badge(58, 106, true) +
+          grid(126, 18, 3, 24) +
+          R(176, 20, 20, 20, '#e3e06a', 'rx="4"') + T(186, 30, '4', 11, '#2b1a0c') +
+          R(152, 44, 20, 20, '#e3e06a', 'rx="4"') + T(162, 54, '4', 11, '#2b1a0c') +
+          T(174, 42, '✕', 13, '#c92238') + badge(162, 106, false)
+        )
+      },
+      {
+        title: 'Controls & hints',
+        text: 'Drag a tile onto a matching neighbour, or tap one then tap its partner. Use <b>Undo</b> or <b>Check</b> anytime to make sure the stash is still finishable.',
+        svg: S(
+          R(44, 34, 48, 48, '#e3e06a', 'rx="9" stroke="#fff" stroke-width="2.5"') + T(68, 58, '4', 20, '#2b1a0c') +
+          R(128, 34, 48, 48, '#e3e06a', 'rx="9" stroke="#fff" stroke-width="2.5" stroke-dasharray="5 3"') + T(152, 58, '4', 20, '#2b1a0c') +
+          arrow(96, 58, 124, 58) + T(110, 104, 'Drag or tap → tap to merge', 11, 'var(--mute)')
+        )
+      }
+    ],
+
+    'word-garden': [
+      {
+        title: 'Trace words to fill the grid',
+        text: 'Connect neighbouring letters (up, down, left, or right) to spell the hidden words. Together they use <b>every letter</b> once.',
+        svg: S(
+          grid(20, 14, 4, 25, '#f3ecdf', '#17132b') +
+          R(22, 16, 21, 21, '#86acdf', 'rx="4"') + R(47, 16, 21, 21, '#86acdf', 'rx="4"') +
+          R(72, 16, 21, 21, '#86acdf', 'rx="4"') + R(97, 16, 21, 21, '#86acdf', 'rx="4"') +
+          'FERNMOSSREEDLILY'.split('').map((ch, i) => T(32 + (i % 4) * 25, 26 + Math.floor(i / 4) * 25, ch, 12, '#17132b')).join('') +
+          `<path d="M32 26H107" stroke="#17132b" stroke-width="3" opacity=".45" stroke-linecap="round"/>` +
+          T(172, 46, 'No diagonals', 11) + T(172, 66, 'Bigger grids', 11, 'var(--mute)') + T(172, 80, 'have walls', 11, 'var(--mute)')
+        )
+      },
+      {
+        title: 'Watch the word lengths',
+        text: 'The row boxes under <b>Hidden words</b> show every word’s length and fill in live as you drag through letters.',
+        svg: S(
+          [0, 1, 2, 3].map(i => R(34 + i * 30, 32, 26, 30, 'var(--amber)', 'rx="5"') + T(47 + i * 30, 47, 'FERN'[i], 14, '#17132b')).join('') +
+          [0, 1, 2, 3, 4].map(i => R(34 + i * 30, 74, 26, 30, 'var(--cell)', 'rx="5" stroke="var(--edge2)"')).join('') +
+          T(110, 18, 'Live match as you trace', 11, 'var(--mute)')
+        )
+      },
+      {
+        title: 'Tap a found word to release it',
+        text: 'If a word uses letters needed elsewhere, <b>tap any square of that coloured word</b> to release it back to the board.',
+        svg: S(
+          [0, 1, 2, 3].map(i => R(50 + i * 30, 42, 26, 26, '#e8a0b8', 'rx="5"') + T(63 + i * 30, 55, 'MOSS'[i], 13, '#17132b')).join('') +
+          T(110, 92, 'Tap any letter of a found word to undo it', 11, 'var(--mute)')
+        )
+      }
+    ],
+
+    'number-playground': [
+      {
+        title: '1 to 6 in every row, column & box',
+        text: 'Fill the 6×6 grid so the numbers <b>1 through 6</b> appear once in every row, every column, and every outlined <b>2×3 box</b>.',
+        svg: S(
+          R(56, 12, 108, 108, '#f3ecdf', 'rx="4" stroke="#17132b" stroke-width="2"') +
+          `<path d="M110 12V120M56 48H164M56 84H164" stroke="#17132b" stroke-width="2.5"/>` +
+          `<path d="M74 12V120M92 12V120M128 12V120M146 12V120M56 30H164M56 66H164M56 102H164" stroke="#b9ad96" stroke-width=".8"/>` +
+          R(56, 12, 54, 36, 'rgba(255,195,90,.28)') +
+          T(65, 21, '1', 10, '#17132b') + T(83, 21, '4', 10, '#17132b') + T(101, 21, '6', 10, '#17132b') +
+          T(65, 39, '2', 10, '#17132b') + T(83, 39, '5', 10, '#17132b') + T(101, 39, '3', 10, '#17132b')
+        )
+      },
+      {
+        title: 'Use Notes for candidates',
+        text: 'Tap <b>Notes off → Notes on</b> (or press <b>N</b>) to pencil small candidate numbers into empty squares. Placing a number clears matching notes automatically.',
+        svg: S(
+          R(40, 26, 56, 56, '#f3ecdf', 'rx="6" stroke="var(--amber)" stroke-width="3"') +
+          T(52, 42, '2', 11, '#574f73') + T(68, 42, '5', 11, '#574f73') + T(84, 68, '6', 11, '#574f73') +
+          arrow(104, 54, 124, 54) +
+          R(132, 26, 56, 56, '#e2d9c6', 'rx="6" stroke="#17132b" stroke-width="2"') + T(160, 54, '5', 24, '#17132b') +
+          T(68, 102, 'Notes mode', 11, 'var(--mute)') + T(160, 102, 'Placed number', 11, 'var(--mute)')
+        )
+      },
+      {
+        title: 'Stuck? Check & Hint explain why',
+        text: '<b>Check</b> is free and marks wrong numbers in red. <b>Hint</b> finds the next logical deduction and highlights the squares it used.',
+        svg: S(
+          R(48, 36, 56, 36, 'var(--btn)', 'rx="8" stroke="var(--edge2)"') + T(76, 54, 'Check', 12) +
+          R(116, 36, 56, 36, 'var(--amber)', 'rx="8"') + T(144, 54, 'Hint', 12, '#2a1b05') +
+          T(110, 98, 'A hint explains its logic', 11, 'var(--mute)')
+        )
+      }
+    ],
+
+    'water-works': [
+      {
+        title: 'Connect inlet to drain',
+        text: 'Run <b>one continuous pipe</b> from the inlet on the left to the drain at the bottom. No branches, closed loops, or dead ends.',
+        svg: S(
+          grid(42, 16, 4, 24) +
+          `<path d="M32 52H54Q66 52 66 64V76Q66 88 78 88H102Q114 88 114 100V120" fill="none" stroke="#3aa6e0" stroke-width="7" stroke-linecap="round"/>` +
+          R(30, 44, 6, 16, 'var(--amber)', 'rx="2"') + R(106, 114, 16, 6, 'var(--amber)', 'rx="2"') +
+          T(174, 48, 'Inlet → Drain', 12) + T(174, 68, '1 unbroken path', 11, 'var(--mute)')
+        )
+      },
+      {
+        title: 'Row & column counts',
+        text: 'The numbers along the top and left count how many squares hold pipe in each row or column. Tap a <b>gold number</b> to cross out the remaining empty squares.',
+        svg: S(
+          T(66, 22, '1', 12) + T(90, 22, '1', 12) + T(114, 22, '3', 12, 'var(--accent)') +
+          T(34, 44, '3', 12, 'var(--accent)') + T(34, 68, '1', 12) + T(34, 92, '1', 12) +
+          grid(54, 32, 3, 24) +
+          `<path d="M44 44H114V108" fill="none" stroke="#3aa6e0" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>` +
+          T(168, 56, '3 pipe squares', 11) + T(168, 72, 'in top row ✓', 11, 'var(--accent)')
+        )
+      },
+      {
+        title: 'Drag, mark, or lay guess ends',
+        text: 'Drag across squares to lay or lift pipe. Tap near a square’s <b>edge</b> to lay a single pipe end, or tap its <b>center</b> to cycle × / ● / clear.',
+        svg: S(
+          R(26, 32, 42, 42, 'var(--cell)', 'rx="7" stroke="var(--edge2)"') + `<path d="M47 53H68" stroke="#8d86b4" stroke-width="7"/>` + R(63, 42, 4, 22, 'var(--amber)', 'rx="1"') +
+          R(88, 32, 42, 42, 'var(--cell)', 'rx="7" stroke="var(--edge2)"') + `<path d="M103 47l12 12m0-12l-12 12" stroke="var(--mute)" stroke-width="2.5" stroke-linecap="round"/>` +
+          R(150, 32, 42, 42, 'var(--cell)', 'rx="7" stroke="var(--edge2)"') + `<circle cx="171" cy="53" r="6" fill="none" stroke="var(--ink)" stroke-width="2.5"/>` +
+          T(47, 94, 'Edge: open end', 10.5, 'var(--mute)') + T(109, 94, 'No pipe', 10.5, 'var(--mute)') + T(171, 94, 'Pipe here', 10.5, 'var(--mute)')
+        )
+      }
+    ],
+
+    'pigeon-plotter': [
+      {
+        title: 'Balance the pigeons',
+        text: 'Place <b>3 pigeons</b> in every row, every column, and every thick-bordered region on 9×9 boards, and <b>2</b> on smaller ones.',
+        svg: S(
+          R(65, 6, 90, 90, '#efe8d8', 'rx="4" stroke="#17132b" stroke-width="2"') +
+          `<path d="M110 6V96M65 36H155M65 66H155" stroke="#17132b" stroke-width="2.5"/>` +
+          `<path d="M80 6V96M95 6V96M125 6V96M140 6V96M65 21H155M65 51H155M65 81H155" stroke="#b9ad96" stroke-width=".8"/>` +
+          [[0, 0], [0, 3], [1, 2], [1, 5], [2, 1], [2, 4], [3, 0], [3, 3], [4, 2], [4, 5], [5, 1], [5, 4]].map(([r, c]) =>
+            `<circle cx="${72.5 + c * 15}" cy="${13.5 + r * 15}" r="5" fill="#7f8ba6" stroke="#17132b" stroke-width="1"/>`
+          ).join('') +
+          T(110, 116, '6×6: 2 per row, column & region', 10.5, 'var(--mute)')
+        )
+      },
+      {
+        title: 'Number clues count all 8 neighbours',
+        text: 'A number counts pigeons in the <b>8 squares around it</b> (diagonals included). <b>Numbered squares never hold a pigeon.</b>',
+        svg: S(
+          R(34, 18, 84, 84, '#efe8d8', 'rx="4" stroke="#17132b" stroke-width="2"') +
+          `<path d="M62 18V102M90 18V102M34 46H118M34 74H118" stroke="#b9ad96" stroke-width="1"/>` +
+          R(62, 46, 28, 28, '#d6ccb6') + T(76, 60, '3', 15, '#17132b') +
+          [[48, 32], [104, 32], [48, 88]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="7" fill="#7f8ba6" stroke="#17132b" stroke-width="1.2"/>`).join('') +
+          T(168, 46, '3 pigeons in', 11) + T(168, 62, 'surrounding 8', 11) + T(168, 78, '(incl. corners)', 10.5, 'var(--mute)')
+        )
+      },
+      {
+        title: 'Tap, drag dots & variants',
+        text: 'Tap once for a <b>dot</b> (no pigeon), twice for a <b>pigeon</b>. Tap a satisfied clue number to dot its empty neighbours. Variants add Diagonal, Shaded, Centers, or Pieces.',
+        svg: S(
+          R(26, 32, 42, 42, '#efe8d8', 'rx="6"') + `<circle cx="47" cy="53" r="4" fill="#8f86a8"/>` +
+          R(88, 32, 42, 42, '#efe8d8', 'rx="6"') + `<circle cx="109" cy="53" r="10" fill="#7f8ba6" stroke="#17132b" stroke-width="1.5"/>` +
+          R(150, 32, 42, 42, '#dccbe9', 'rx="6" stroke="#17132b" stroke-width="1.5"') + T(171, 53, '2', 16, '#17132b') +
+          T(47, 94, '1. Dot (empty)', 10.5, 'var(--mute)') + T(109, 94, '2. Pigeon', 10.5, 'var(--mute)') + T(171, 94, 'Tap met clue', 10.5, 'var(--mute)')
+        )
+      }
+    ],
+
+    'pond-boats': [
+      {
+        title: 'Find the hidden fleet',
+        text: 'Place the listed boats in straight lines (across or down). Row and column numbers count how many <b>boat squares</b> belong in each line.',
+        svg: S(
+          T(66, 18, '1', 12) + T(90, 18, '1', 12) + T(114, 18, '0', 12) + T(138, 18, '3', 12, 'var(--accent)') +
+          T(38, 40, '2', 12, 'var(--accent)') + T(38, 64, '1', 12) + T(38, 88, '1', 12) + T(38, 112, '1', 12) +
+          grid(54, 28, 4, 24) +
+          R(58, 32, 40, 16, 'var(--amber)', 'rx="8"') +
+          R(130, 56, 16, 64, 'var(--ink)', 'rx="8"') +
+          T(186, 62, '2-boat &', 11) + T(186, 78, '3-boat', 11)
+        )
+      },
+      {
+        title: 'Boats never touch',
+        text: 'No two boats may touch each other—not side-by-side and <b>not even at a corner</b>.',
+        svg: S(
+          grid(20, 18, 3, 24) + R(24, 22, 40, 16, 'var(--ink)', 'rx="8"') + `<circle cx="80" cy="78" r="7" fill="var(--ink)"/>` + badge(56, 108, true) +
+          grid(124, 18, 3, 24) + R(128, 22, 40, 16, 'var(--ink)', 'rx="8"') + `<circle cx="184" cy="54" r="7" fill="var(--ink)"/>` + T(172, 42, '✕', 13, '#c92238') + badge(160, 108, false)
+        )
+      },
+      {
+        title: 'Read the given shapes',
+        text: '<b>Circle</b> = 1-square boat · <b>Rounded end</b> = flat side continues · <b>Square</b> = middle piece · <b>Small square</b> = boat, direction unknown. Tap a gold count to fill water.',
+        svg: S(
+          `<circle cx="38" cy="46" r="10" fill="var(--amber)"/>` + T(38, 76, '1-boat', 10.5, 'var(--mute)') +
+          R(72, 36, 18, 20, 'var(--amber)', 'rx="9"') + R(81, 36, 12, 20, 'var(--amber)') + T(84, 76, 'End', 10.5, 'var(--mute)') +
+          R(122, 36, 20, 20, 'var(--amber)', 'rx="2"') + T(132, 76, 'Middle', 10.5, 'var(--mute)') +
+          R(170, 40, 12, 12, 'var(--amber)', 'rx="1"') + T(176, 76, 'Unknown', 10.5, 'var(--mute)')
+        )
+      }
+    ],
+
+    'pollinator-parade': [
+      {
+        title: 'No repeats on any hex line',
+        text: 'Fill every open hex with <b>1–5</b> (Garden) or <b>1–7</b> (Meadow). Digits cannot repeat along any straight line in all three directions (<b>—, \\, /</b>).',
+        svg: S(
+          `<polygon points="110,16 146,36 146,76 110,96 74,76 74,36" fill="var(--cell)" stroke="var(--edge2)" stroke-width="2"/>` +
+          `<path d="M54 56H166M82 22L138 90M138 22L82 90" stroke="#7aa4ff" stroke-width="2" stroke-dasharray="4 3"/>` +
+          `<circle cx="110" cy="56" r="13" fill="var(--bg)" stroke="var(--accent)" stroke-width="2"/>` + T(110, 56, '3', 14, 'var(--accent)') +
+          T(110, 114, 'Unique along all 3 line directions', 11, 'var(--mute)')
+        )
+      },
+      {
+        title: 'Golden flight trails (±1)',
+        text: 'Touching hexes whose numbers differ by <b>1</b> (like 2–3–4 or 3–2–3) automatically link into a golden flight trail.',
+        svg: S(
+          [[52, 56, 2], [90, 56, 3], [128, 56, 4], [166, 56, 3]].map(([x, y, v]) =>
+            `<polygon points="${x},${y - 20} ${x + 17},${y - 10} ${x + 17},${y + 10} ${x},${y + 20} ${x - 17},${y + 10} ${x - 17},${y - 10}" fill="var(--cell)" stroke="var(--edge2)" stroke-width="2"/>`
+          ).join('') +
+          `<path d="M52 56H166" stroke="var(--amber)" stroke-width="5" stroke-linecap="round"/>` +
+          [[52, 56, 2], [90, 56, 3], [128, 56, 4], [166, 56, 3]].map(([x, y, v]) =>
+            `<circle cx="${x}" cy="${y}" r="10" fill="var(--bg)"/>` + T(x, y, v, 12, 'var(--accent)')
+          ).join('') +
+          T(110, 102, 'Consecutive neighbours (±1) form trails', 11, 'var(--mute)')
+        )
+      },
+      {
+        title: 'Pollinate every flower bed',
+        text: 'Coloured <b>flower beds</b> hold no numbers. Tap a flower bed (or its side card) to see its goal and highlight the trails or ring of 6 hexes around it.',
+        svg: S(
+          `<polygon points="74,32 94,44 94,68 74,80 54,68 54,44" fill="#d94b43" stroke="#991b1b" stroke-width="2"/>` +
+          T(74, 56, '✿', 20, '#fff') +
+          `<circle cx="94" cy="70" r="8" fill="#047857" stroke="#fff" stroke-width="1.5"/>` + T(94, 70, '✓', 10, '#fff') +
+          R(116, 28, 86, 58, 'var(--bg2)', 'rx="8" stroke="var(--accent)" stroke-width="1.5"') +
+          T(159, 46, 'Poppy Bed', 12, 'var(--ink)') +
+          T(159, 66, 'Touches a trail', 10.5, 'var(--mute)') +
+          T(159, 78, 'of Length 4+', 10.5, 'var(--accent)')
+        )
+      }
+    ],
+
+    'squirrel-tricks': [
+      {
+        title: 'Rebuild the card game',
+        text: 'Each row is a <b>trick</b> (top to bottom) and each column is a <b>player’s hand</b>. Every card in the deck is used once. <b>Andy leads T1</b>; each trick’s winner leads the next.',
+        svg: S(
+          R(22, 16, 176, 92, 'var(--bg2)', 'rx="8" stroke="var(--edge2)"') +
+          T(56, 28, 'Andy', 10.5) + T(96, 28, 'Bess', 10.5) + T(136, 28, 'Carl', 10.5) + T(176, 28, 'Dana', 10.5) +
+          T(32, 52, 'T1', 10, 'var(--mute)') + T(32, 84, 'T2', 10, 'var(--mute)') +
+          R(44, 38, 24, 26, '#f7f1e3', 'rx="4" stroke="var(--amber)" stroke-width="2"') + T(56, 51, 'Q♥', 10, '#c92238') +
+          R(84, 38, 24, 26, '#f7f1e3', 'rx="4"') + T(96, 51, 'K♥', 10, '#c92238') +
+          R(124, 38, 24, 26, '#f7f1e3', 'rx="4"') + T(136, 51, 'J♥', 10, '#c92238') +
+          R(164, 38, 24, 26, '#f7f1e3', 'rx="4"') + T(176, 51, 'A♥', 10, '#c92238') +
+          `<path d="M176 66L176 74" stroke="var(--amber)" stroke-width="2"/>` +
+          R(164, 72, 24, 26, 'var(--cell)', 'rx="4" stroke="var(--amber)" stroke-width="1.5" stroke-dasharray="3 2"') + T(176, 85, '1st', 9, 'var(--accent)')
+        )
+      },
+      {
+        title: 'Follow suit & Squirrel trump',
+        text: 'Players must <b>follow the led suit</b> if they hold it. Playing another suit proves they are <b>void</b> in the led suit! Highest <b>♠ Squirrel (trump)</b> wins; otherwise highest led suit wins.',
+        svg: S(
+          R(22, 20, 176, 48, 'var(--bg2)', 'rx="8" stroke="var(--edge2)"') +
+          T(48, 44, 'Led: ♥', 11, '#d6405a') +
+          R(78, 30, 26, 28, '#f7f1e3', 'rx="4"') + T(91, 44, 'K♥', 11, '#c92238') +
+          R(114, 30, 26, 28, '#f7f1e3', 'rx="4"') + T(127, 44, 'J♠', 11, '#1d1836') +
+          R(150, 30, 34, 28, 'var(--btn)', 'rx="4" stroke="var(--amber)"') + T(167, 44, 'Wins!', 10, 'var(--accent)') +
+          T(110, 94, 'Playing ♠ on a ♥ lead means Void ♥', 11, 'var(--mute)')
+        )
+      },
+      {
+        title: 'Hand & row clues',
+        text: '<b>Crowns</b> show who won a trick. Bottom clues show <b>Void</b> suits, exact suit counts (<b>2♠</b>), and <b>Tricks</b> won. Row clues (<b>Won w/</b>) describe the winning card.',
+        svg: S(
+          R(24, 24, 52, 28, 'var(--btn)', 'rx="6" stroke="var(--edge2)"') + T(50, 38, 'Void ♥', 11, '#d6405a') +
+          R(84, 24, 52, 28, 'var(--btn)', 'rx="6" stroke="var(--edge2)"') + T(110, 38, '2♠ 1♣', 11) +
+          R(144, 24, 52, 28, 'var(--btn)', 'rx="6" stroke="var(--edge2)"') + T(170, 38, 'Tricks: 2', 10.5) +
+          T(110, 80, 'Tap a square, then', 11, 'var(--mute)') + T(110, 96, 'a card in the deck below', 11, 'var(--mute)')
+        )
+      },
+      {
+        title: 'Special cards in 5×5 & Doe',
+        text: 'In 5×5, the <b>Buck</b> is the highest trump (♠). On the <b>5×5 Doe</b> level, the <b>Doe</b> replaces 9♠, has no suit, never wins, and can be played anytime without proving a void.',
+        svg: S(
+          R(34, 26, 62, 54, '#ffe8aa', 'rx="8" stroke="#d89c28" stroke-width="2"') +
+          T(65, 46, 'Buck', 15, '#6e3a00') + T(65, 64, 'Top ♠', 11, '#6e3a00') +
+          R(124, 26, 62, 54, '#dff1c9', 'rx="8" stroke="#7fb04f" stroke-width="2"') +
+          T(155, 46, 'Doe', 15, '#2c5b16') + T(155, 64, 'No suit', 11, '#2c5b16') +
+          T(110, 104, 'Doe never wins & proves no void', 11, 'var(--mute)')
+        )
+      }
+    ],
+
+    'campsite-control': [
+      {
+        title: 'Balance every row & column',
+        text: 'Fill every square with a <b>fire</b>, <b>tree</b>, or <b>canteen</b> so each row and column holds the same number of each (2 each on 6×6; 3 each on 9×9).',
+        svg: S(
+          R(40, 20, 140, 40, '#f3ecdf', 'rx="6" stroke="#17132b" stroke-width="2"') +
+          `<path d="M63 20v40M86 20v40M110 20v40M133 20v40M156 20v40" stroke="#b9ad96"/>` +
+          ['🔥', '🌲', '💧', '🔥', '🌲', '💧'].map((ic, i) => T(51.5 + i * 23.3, 40, ic, 15)).join('') +
+          T(110, 80, '6×6 Campsite: 2 of each', 11, 'var(--mute)') +
+          T(110, 98, '9×9 Campground: 3 of each,', 11, 'var(--mute)') + T(110, 114, 'no 3 in a row', 11, 'var(--mute)')
+        )
+      },
+      {
+        title: 'Who beats whom',
+        text: 'An <b>=</b> means the two neighbours match. An <b>arrow</b> points from winner to loser: <b>canteen</b> douses <b>fire</b>, <b>fire</b> burns <b>tree</b>, <b>tree</b> soaks up <b>canteen</b>.',
+        svg: S(
+          R(22, 34, 38, 38, '#f3ecdf', 'rx="6" stroke="#17132b" stroke-width="2"') + T(41, 53, '💧', 18) +
+          R(72, 34, 38, 38, '#f3ecdf', 'rx="6" stroke="#17132b" stroke-width="2"') + T(91, 53, '🔥', 18) +
+          `<circle cx="66" cy="53" r="8" fill="var(--bg2)" stroke="var(--accent)" stroke-width="2"/>` + T(66, 53, '▶', 9, 'var(--accent)') +
+          R(124, 34, 38, 38, '#f3ecdf', 'rx="6" stroke="#17132b" stroke-width="2"') + T(143, 53, '🌲', 18) +
+          R(174, 34, 38, 38, '#f3ecdf', 'rx="6" stroke="#17132b" stroke-width="2"') + T(193, 53, '🌲', 18) +
+          `<circle cx="168" cy="53" r="8" fill="var(--bg2)" stroke="var(--accent)" stroke-width="2"/>` + T(168, 53, '=', 11, 'var(--accent)') +
+          T(110, 98, '💧 → 🔥 → 🌲 → 💧', 13)
+        )
+      },
+      {
+        title: 'Tap, cycle & Notes',
+        text: 'Tap a square and pick an icon below (or tap a selected square again to cycle). Use <b>Notes</b> to mark candidates and <b>Hint</b> for a step-by-step deduction.',
+        svg: S(
+          R(46, 28, 36, 36, 'var(--amber)', 'rx="6"') + T(64, 46, '🔥', 18) +
+          arrow(90, 46, 114, 46) +
+          R(122, 28, 52, 36, '#f3ecdf', 'rx="6" stroke="#17132b" stroke-width="2"') + T(148, 46, '🔥 💧', 13) +
+          T(110, 92, 'Keys: 1 / 2 / 3 (or F / T / W) · N for Notes', 11, 'var(--mute)')
+        )
+      }
+    ],
+
+    'lilypad-landing': [
+      {
+        title: 'Fly across the pond with inertia',
+        text: 'Reach the ringed flower pad within the move limit. Start still at <b>(0, 0)</b>; each turn your <b>previous velocity repeats</b>, and you nudge X and Y speed by <b>−1, 0, or +1</b>.',
+        svg: S(
+          R(18, 18, 184, 96, 'var(--cell)', 'rx="10" stroke="var(--edge2)"') +
+          `<path d="M44 90L86 64L142 36" fill="none" stroke="var(--amber)" stroke-width="2" stroke-dasharray="4 3"/>` +
+          `<circle cx="44" cy="90" r="6" fill="var(--ink)"/>` +
+          `<circle cx="86" cy="64" r="5" fill="var(--accent)"/>` +
+          `<circle cx="142" cy="36" r="10" fill="#5aa878" stroke="var(--amber)" stroke-width="2" stroke-dasharray="3 2"/>` +
+          [[128, 22], [142, 22], [156, 22], [128, 36], [156, 36], [128, 50], [142, 50], [156, 50]].map(([x, y]) =>
+            `<circle cx="${x}" cy="${y}" r="3.5" fill="none" stroke="#74d4e5" stroke-width="1.5"/>`
+          ).join('') +
+          T(110, 124, 'Teal rings: where you can land', 10.5, 'var(--mute)')
+        )
+      },
+      {
+        title: 'Currents, brakes & hungry ducks',
+        text: '<b>Currents (➜)</b> add +1 to velocity before you steer. <b>Lily pads & cattails</b> slow each velocity component by 1. <b>Rocks & ducks</b> block—and a duck eats you if you stop slowly (|v| ≤ 1) beside it!',
+        svg: S(
+          R(22, 24, 38, 38, '#28485d', 'rx="6" stroke="#5aa0b8"') + T(41, 43, '➜', 18, '#b6e0e6') + T(41, 78, 'Current +1', 10, 'var(--mute)') +
+          R(90, 24, 38, 38, 'var(--cell)', 'rx="6" stroke="var(--edge2)"') + `<circle cx="109" cy="43" r="10" fill="#58a24a"/>` + T(109, 78, 'Pad slows −1', 10, 'var(--mute)') +
+          R(158, 24, 38, 38, 'var(--cell)', 'rx="6" stroke="#ff7885" stroke-width="2"') + `<circle cx="177" cy="43" r="10" fill="#efc040"/>` + T(177, 78, 'Duck danger', 10, '#d6405a')
+        )
+      },
+      {
+        title: 'Soft Landing',
+        text: 'With <b>Soft Landing</b> on, you must land right on the goal lilypad gently (<b>|vx| ≤ 1</b> and <b>|vy| ≤ 1</b>)—passing over it too fast won’t count!',
+        svg: S(
+          `<circle cx="72" cy="56" r="16" fill="#58a24a" stroke="var(--amber)" stroke-width="2.5" stroke-dasharray="4 3"/>` +
+          `<circle cx="72" cy="56" r="6" fill="var(--ink)"/>` +
+          T(152, 46, 'Goal velocity:', 11.5) + T(152, 66, '|vx| ≤ 1, |vy| ≤ 1', 13, 'var(--accent)') +
+          T(110, 98, 'Click a ring, use the 3×3 pad,', 10.5, 'var(--mute)') + T(110, 114, 'or keys QWE / ASD / ZXC', 10.5, 'var(--mute)')
+        )
+      }
+    ],
+
+    'jumble-gym': [
+      {
+        title: 'Remeld the board with your rack',
+        text: 'Rearrange the 9×9 board using your 7 rack tiles. Every tile must join into <b>one group</b> covering <b>★</b>, and every 2+ letter run across or down must be a valid word.',
+        svg: S(
+          grid(32, 16, 4, 22) +
+          R(54, 16, 22, 22, '#e8909a') + T(65, 27, '★', 11, '#fff') +
+          [[34, 18, 'C', 0], [56, 18, 'A', 1], [78, 18, 'T', 0], [56, 40, 'R', 1], [56, 62, 'E', 0]].map(([x, y, c, lv]) =>
+            R(x, y, 18, 18, lv ? '#ffc35a' : '#d8cfb6', 'rx="3"') + T(x + 9, y + 9, c, 10, '#2a1b05')
+          ).join('') +
+          T(168, 42, 'Move board tiles', 11) + T(168, 58, '+ add rack tiles', 11, 'var(--accent)') + T(168, 76, 'to score big', 11, 'var(--mute)')
+        )
+      },
+      {
+        title: 'Live (yellow) vs. Unmoved (tan)',
+        text: '<b>Yellow tiles</b> (moved or from your rack) switch bonus squares (DL, TL, DW, TW) on. <b>Tan tiles</b> left on their starting square—and <b>padlocked</b> tiles—keep bonuses off. Unchanged words score 0.',
+        svg: S(
+          R(36, 24, 52, 52, '#d8cfb6', 'rx="7"') + T(62, 50, 'T', 22, '#3a3320') + T(62, 94, 'Unmoved (off)', 10.5, 'var(--mute)') +
+          R(132, 24, 52, 52, '#ffc35a', 'rx="7"') + T(158, 50, 'T', 22, '#2a1b05') + T(144, 34, 'DW', 8, '#9a2a00') + T(158, 94, 'Live (bonus on!)', 10.5, 'var(--accent)')
+        )
+      },
+      {
+        title: 'Medals & Submit',
+        text: 'Tiles that started on the board can’t go back to the rack. Drop one tile on another to swap them. Use <b>Pin</b> to freeze tiles while experimenting. Press <b>Submit</b> once you reach Bronze or better!',
+        svg: S(
+          ['Bronze', 'Silver', 'Gold', 'Master'].map((m, i) =>
+            R(14 + i * 50, 40, 44, 30, i === 0 ? 'var(--amber)' : 'var(--btn)', 'rx="15" stroke="var(--edge2)"') +
+            T(36 + i * 50, 55, m, 10, i === 0 ? '#2a1b05' : 'var(--ink)')
+          ).join('') +
+          T(110, 96, 'Submit from Bronze up', 11, 'var(--mute)')
+        )
+      }
+    ],
+
+    'wildlife-x-ing': [
+      {
+        title: 'Get the fox to the exit',
+        text: 'Slide woodland animals forward or back along their lanes to clear a path for the <b>orange fox</b> to exit at the <b>yellow arrow</b>. Rocks never move. One animal moved any distance one way is one move.',
+        svg: S(
+          grid(62, 8, 4, 24, '#2c4a3c', '#17132b') +
+          R(66, 36, 40, 16, '#ff7a33', 'rx="4"') +
+          R(114, 12, 16, 64, '#8a5a38', 'rx="4"') +
+          `<path d="M162 36l12 8-12 8z" fill="#ffd23f"/>` +
+          T(110, 120, 'Move the bear to open the way', 11, 'var(--mute)')
+        )
+      },
+      {
+        title: 'Two kinds of burrow',
+        text: 'In <b>Burrows</b> and <b>Doves</b>, going into one mouth brings an animal out of the paired burrow. <b>Two chevrons</b> mean it comes out heading the same way. A <b>curled arrow</b> means it comes out heading a different way.',
+        svg: S(
+          [[34, 'M30 37L43 50L30 63M47 37L60 50L47 63'], [134, 'M55 45A14 14 0 1 0 53 61M57 32L56 46L42 44']].map(([x, d]) =>
+            R(x, 18, 52, 52, '#8a6b4a', 'rx="12"') +
+            `<path d="${d}" transform="translate(${x + 3} 21) scale(.52)" fill="none" stroke="#fff4e4" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>`
+          ).join('') +
+          T(60, 94, 'Straight', 12) + T(160, 94, 'Turning', 12) +
+          T(110, 116, 'Each burrow has one open side', 11, 'var(--mute)')
+        )
+      },
+      {
+        title: 'Linked turtle doves',
+        text: 'In <b>Doves</b>, the two doves move <b>together</b> (or not at all), relative to the way each faces. A turning burrow can turn one dove and change how the pair moves.',
+        svg: S(
+          R(30, 26, 62, 62, '#2c4a3c', 'rx="8" stroke="var(--amber)" stroke-width="2"') +
+          T(61, 57, '🕊️', 22) + arrow(61, 22, 61, 6) +
+          R(128, 26, 62, 62, '#2c4a3c', 'rx="8" stroke="var(--amber)" stroke-width="2" stroke-dasharray="5 3"') +
+          T(159, 57, '🕊️', 22) + arrow(194, 57, 212, 57) +
+          T(110, 104, 'Both step forward,', 11, 'var(--mute)') + T(110, 120, 'each its own way', 11, 'var(--mute)')
+        )
+      }
+    ]
+  };
+
+  for (const k in W) {
+    if (window.PZ_GAME_CONTENT && window.PZ_GAME_CONTENT[k]) {
+      window.PZ_GAME_CONTENT[k].walkthrough = W[k];
+    }
+  }
+})();
