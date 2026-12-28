@@ -53,6 +53,9 @@ html.day .cc{background:#fffbf0}html.day .cc.shade{background:#e6d9f3}html.day .
 #win:not([hidden]){animation:winin .5s ease 2.8s both}
 @keyframes winin{from{opacity:0;transform:translateY(10px)}}
 @media(prefers-reduced-motion:reduce){#pw{display:none}#cg.eating .cc svg{visibility:visible}#win:not([hidden]){animation:none!important}}
+/* the board takes every touch: render() replaces the squares mid-tap, which appears to let iPad double-tap zoom through */
+#cg{touch-action:none}
+#cg *{pointer-events:none}
 </style></head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
