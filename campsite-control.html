@@ -48,24 +48,14 @@ html.day .legend span svg{background:#fffdf6}
 @media(max-width:420px){.legend{font-size:12px}}
 </style></head>
 <body>
+<script src="js/art.js"></script>
 <script src="js/common.js"></script>
 <script src="js/game-content.js"></script>
 <script src="js/campsite-control-core.js"></script>
 <script>
 {
 const Core=CampsiteCore,$=PZ.$;
-/* ---- the three icons: a campfire over crossed logs, an evergreen tree, a water canteen. Shape first, colour second. ---- */
-const ART=[
-  /* fire */'<g fill="#8a5a2b" stroke="#4b2e12" stroke-width="3"><rect x="12" y="78" width="76" height="12" rx="6" transform="rotate(-10 50 84)"/><rect x="12" y="78" width="76" height="12" rx="6" transform="rotate(10 50 84)"/></g><path d="M50 8C54 24 76 34 76 58C76 74 65 82 50 82C35 82 24 74 24 58C24 46 31 38 37 31C38 41 43 45 47 46C43 33 43 20 50 8Z" fill="#f26a1b" stroke="#9c3a08" stroke-width="3" stroke-linejoin="round"/><path d="M50 46C54 54 63 58 63 68C63 75 58 79 50 79C42 79 37 75 37 68C37 59 46 55 50 46Z" fill="#ffd34d"/>',
-  /* tree */'<rect x="43" y="80" width="14" height="14" fill="#6b4423"/><polygon points="50,6 70,34 60,34 78,58 64,58 86,84 14,84 36,58 22,58 40,34 30,34" fill="#1f7a3d" stroke="#0e4222" stroke-width="3" stroke-linejoin="round"/>',
-  /* canteen */'<g transform="translate(2 0)"><path d="M36 12C12 3 7 31 36 23" fill="none" stroke="#33415c" stroke-width="5.5" stroke-linecap="round"/><path d="M30 26H70C76 26 80 30 80 36V87C80 91 76 93 71 93H29C24 93 20 91 20 87V36C20 30 24 26 30 26Z" fill="#3b8be0" stroke="#1b4f93" stroke-width="3.5" stroke-linejoin="round"/><rect x="32" y="9" width="36" height="17" rx="4" fill="#6b7a8f" stroke="#33415c" stroke-width="3.5"/><path d="M41 13v9M50 13v9M59 13v9" stroke="#33415c" stroke-width="3" stroke-linecap="round" opacity=".55"/><path d="M50 42C56 51 62 58 62 66a12 12 0 0 1-24 0c0-8 6-15 12-24Z" fill="#d6ecff"/><path d="M28 44V76" stroke="#8cbdf0" stroke-width="4" stroke-linecap="round"/></g>',
-];
-/* the same three in black and white for print cards (inline, because a card is lifted into the print page) */
-const BW=[
-  '<g fill="#000"><rect x="12" y="78" width="76" height="12" rx="6" transform="rotate(-10 50 84)"/><rect x="12" y="78" width="76" height="12" rx="6" transform="rotate(10 50 84)"/><path d="M50 8C54 24 76 34 76 58C76 74 65 82 50 82C35 82 24 74 24 58C24 46 31 38 37 31C38 41 43 45 47 46C43 33 43 20 50 8Z"/></g><path d="M50 46C54 54 63 58 63 68C63 75 58 79 50 79C42 79 37 75 37 68C37 59 46 55 50 46Z" fill="#fff"/>',
-  '<g fill="#000"><rect x="43" y="80" width="14" height="14"/><polygon points="50,6 70,34 60,34 78,58 64,58 86,84 14,84 36,58 22,58 40,34 30,34"/></g>',
-  '<g transform="translate(2 0)"><path d="M36 12C12 3 7 31 36 23" fill="none" stroke="#000" stroke-width="6" stroke-linecap="round"/><path d="M30 26H70C76 26 80 30 80 36V87C80 91 76 93 71 93H29C24 93 20 91 20 87V36C20 30 24 26 30 26Z" fill="#000"/><rect x="32" y="9" width="36" height="17" rx="4" fill="#000"/><path d="M41 13v9M50 13v9M59 13v9" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M50 42C56 51 62 58 62 66a12 12 0 0 1-24 0c0-8 6-15 12-24Z" fill="#fff"/></g>'
-];
+const {ICONS:ART,BW,CLUE}=PZ_ART.campsite;
 const NAME=Core.NAMES;
 document.body.insertAdjacentHTML('afterbegin',`<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>${ART.map((a,i)=>`<symbol id="cc${i}" viewBox="0 0 100 100">${a}</symbol>`).join('')}</defs></svg>`);
 const ic=(s,cls)=>`<svg class="${cls||'ic'}" viewBox="0 0 100 100" aria-hidden="true"><use href="#cc${s}"/></svg>`;
@@ -116,7 +106,7 @@ function render(pop,bad){
     h+=`<button class="${cls}" role="gridcell" data-i="${i}" aria-label="Row ${r+1} column ${c+1}, ${v<0?'empty':NAME[v]}${given?', given':''}">${v>=0?ic(v):nt}</button>`;
   });
   /* clue badges sit on the edge they describe */
-  const badge=(k,x,y,dir)=>k?`<i class="ck${k>1?' a'+(dir+(k===3?2:0))%4:''}" style="left:${x*100/n}%;top:${y*100/n}%">${k===1?'<svg viewBox="0 0 20 20"><path d="M4.5 7.5h11M4.5 12.5h11"/></svg>':'<svg viewBox="0 0 20 20"><path d="M7 4l7 6-7 6"/></svg>'}</i>`:'';
+  const badge=(k,x,y,dir)=>k?`<i class="ck${k>1?' a'+(dir+(k===3?2:0))%4:''}" style="left:${x*100/n}%;top:${y*100/n}%">${`<svg viewBox="0 0 20 20">${CLUE[k===1?0:1]}</svg>`}</i>`:'';
   for(let i=0;i<n*n;i++){
     const r=(i/n)|0,c=i%n;
     if(c<n-1)h+=badge(P.H[i],c+1,r+.5,0);      /* across: the arrow points right when the left square wins */

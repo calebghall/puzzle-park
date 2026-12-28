@@ -47,6 +47,45 @@ const arrow = (x1, y1, x2, y2, c = 'var(--amber)') => {
     return `<path d="M${x1} ${y1}L${x2} ${y2}M${p(0.65)}L${x2} ${y2}L${p(-0.65)}" fill="none" stroke="${c}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`;
 };
 
+/* ---- game pieces in slides: the art itself lives in js/art.js ----
+   Each helper takes the top-left corner (x, y) and the size of the square the piece fills. */
+const at = (x, y, size, box, body, ex = '') => `<g transform="translate(${x} ${y}) scale(${size / box})" ${ex}>${body}</g>`;
+const turn = (body, quarters) => `<g transform="rotate(${quarters * 90} 50 50)">${body}</g>`;
+/* Wildlife X-ing. Headings and mouth sides: 0 up, 1 right, 2 down, 3 left. */
+const WX = () => PZ_ART.wildlife;
+const animal = (kind, len, x, y, size, heading = 1) => {
+    const { SPECIES, WIDTHS, R: rect } = WX(), sp = SPECIES[kind], coat = sp.b, w = WIDTHS[kind] || 52;
+    let o = rect(50, (100 - w) / 2, (len - 1) * 100, w, coat);
+    for (let k = 0; k < len; k++) o += `<g transform="translate(${k * 100} 0)">${k === len - 1 ? sp.head(coat) : k === 0 ? sp.tail(coat) : ''}</g>`;
+    /* turn about the middle of the tail square, then shift so (x, y) is still the top-left square */
+    const [dx, dy] = [[0, len - 1], [0, 0], [0, 0], [len - 1, 0]][heading];
+    return at(x + dx * size, y + dy * size, size, 100, `<g transform="rotate(${(heading - 1) * 90} 50 50)">${o}</g>`);
+};
+const rock = (x, y, size) => at(x, y, size, 100, WX().ROCK);
+const burrow = (kind, side, x, y, size) => at(x, y, size, 100, turn(WX().BURROWS[kind][1], side - 1));
+const dove = (heading, x, y, size) => at(x, y, size, 100, turn(WX().DOVE, heading - 1));
+/* Campsite Control: 0 fire, 1 tree, 2 canteen. */
+const camp = (icon, x, y, size) => at(x, y, size, 100, PZ_ART.campsite.ICONS[icon]);
+const campClue = (kind, x, y) => `<circle cx="${x}" cy="${y}" r="8" fill="#17132b" stroke="var(--amber)" stroke-width="1.5"/>` +
+    at(x - 7, y - 7, 14, 20, PZ_ART.campsite.CLUE[kind], 'fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"');
+/* Squirrel Tricks suits: 0 squirrel (trump), 1 duck, 2 rabbit, 3 raccoon. */
+const suit = (n, x, y, size, color = n === 1 || n === 2 ? '#c92238' : '#1d1836') => at(x, y, size, 100, `<path d="${PZ_ART.squirrel.SUIT_PATHS[n]}" fill="${color}"/>`);
+const special = (path, x, y, size, color) => at(x, y, size, 100, `<path d="${PZ_ART.squirrel[path]}" fill="${color}"/>`);
+const pigeon = (cx, cy, size) => at(cx - size / 2, cy - size / 2, size, 40, PZ_ART.pigeon.BIRD);
+const lantern = (cx, cy, height) => at(cx - height * 20 / 48, cy - height / 2, height, 48, PZ_ART.lantern.BODY);
+const lanternDefs = () => `<defs>${PZ_ART.lantern.GRADIENTS}</defs>`;
+/* Lilypad Landing art is drawn on a canvas, so it is rendered to an image in the current day or night colours.
+   (x, y) is the centre; one board square is 32 units before scaling. */
+const pond = (x, y, scale, draw) => {
+    const c = document.createElement('canvas'), box = 48, dpr = 4;
+    c.width = c.height = box * dpr;
+    const ctx = c.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    draw(PZ_ART.lily, ctx, box / 2, box / 2, PZ_ART.lily.POND_COLORS[document.documentElement.classList.contains('day') ? 'day' : 'night']);
+    const w = box * scale;
+    return `<image x="${x - w / 2}" y="${y - w / 2}" width="${w}" height="${w}" href="${c.toDataURL()}"/>`;
+};
+
 window.PZ_GAME_CONTENT = {
   'acorn-stash': {
     name: 'Acorn Stash',
@@ -132,10 +171,9 @@ window.PZ_GAME_CONTENT = {
         title: 'Get the fox to the exit',
         text: 'Slide woodland animals forward or back along their lanes to clear a path for the <b>orange fox</b> to exit at the <b>yellow arrow</b>. Rocks never move. One animal moved any distance one way is one move.',
         svg: S(
-          grid(62, 8, 4, 24, '#2c4a3c', '#17132b') +
-          R(66, 36, 40, 16, '#ff7a33', 'rx="4"') +
-          R(114, 12, 16, 64, '#8a5a38', 'rx="4"') +
-          `<path d="M162 36l12 8-12 8z" fill="#ffd23f"/>` +
+          [0, 1, 2, 3].map(r => [0, 1, 2, 3].map(c => R(63 + c * 24, 9 + r * 24, 22, 22, 'var(--slot)', 'rx="3"')).join('')).join('') +
+          animal('fox', 2, 62, 32, 24) + animal('bear', 3, 110, 8, 24, 2) + rock(86, 80, 24) +
+          `<path d="M163 36l12 8-12 8z" fill="var(--exit)"/>` +
           T(110, 120, 'Move the bear to open the way', 11, 'var(--mute)')
         )
       },
@@ -143,10 +181,8 @@ window.PZ_GAME_CONTENT = {
         title: 'Two kinds of burrow',
         text: 'In <b>Burrows</b> and <b>Doves</b>, going into one mouth brings an animal out of the paired burrow. If the mouths face <b>opposite ways</b>, it keeps its heading. Otherwise it <b>turns</b>.',
         svg: S(
-          [[16, 'R'], [66, 'L'], [118, 'R'], [168, 'U']].map(([x, side]) =>
-            R(x, 30, 36, 36, '#8a6b4a', 'rx="10"') +
-            (side === 'R' ? R(x + 24, 38, 12, 20, '#1d140d') : side === 'L' ? R(x, 38, 12, 20, '#1d140d') : R(x + 8, 30, 20, 12, '#1d140d'))
-          ).join('') +
+          [16, 66, 118, 168].map(x => R(x, 30, 36, 36, 'var(--slot)', 'rx="4"')).join('') +
+          burrow(0, 1, 16, 30, 36) + burrow(0, 3, 66, 30, 36) + burrow(1, 1, 118, 30, 36) + burrow(1, 0, 168, 30, 36) +
           T(59, 90, 'Straight', 12) + T(161, 90, 'Turning', 12) +
           T(110, 116, 'Each burrow has one open side', 11, 'var(--mute)')
         )
@@ -155,10 +191,10 @@ window.PZ_GAME_CONTENT = {
         title: 'Linked turtle doves',
         text: 'In <b>Doves</b>, the two doves move <b>together</b> (or not at all), relative to the way each faces. A turning burrow can turn one dove and change how the pair moves.',
         svg: S(
-          R(30, 26, 62, 62, '#2c4a3c', 'rx="8" stroke="var(--amber)" stroke-width="2"') +
-          T(61, 57, '🕊️', 22) + arrow(61, 22, 61, 6) +
-          R(128, 26, 62, 62, '#2c4a3c', 'rx="8" stroke="var(--amber)" stroke-width="2" stroke-dasharray="5 3"') +
-          T(159, 57, '🕊️', 22) + arrow(194, 57, 212, 57) +
+          R(30, 26, 62, 62, 'var(--slot)', 'rx="8" stroke="var(--amber)" stroke-width="2"') +
+          dove(0, 36, 32, 50) + arrow(61, 22, 61, 6) +
+          R(128, 26, 62, 62, 'var(--slot)', 'rx="8" stroke="var(--amber)" stroke-width="2" stroke-dasharray="5 3"') +
+          dove(1, 134, 32, 50) + arrow(194, 57, 212, 57) +
           T(110, 104, 'Both step forward,', 11, 'var(--mute)') + T(110, 120, 'each its own way', 11, 'var(--mute)')
         )
       }
@@ -195,7 +231,7 @@ window.PZ_GAME_CONTENT = {
         svg: S(
           R(40, 20, 140, 40, '#f3ecdf', 'rx="6" stroke="#17132b" stroke-width="2"') +
           `<path d="M63 20v40M86 20v40M110 20v40M133 20v40M156 20v40" stroke="#b9ad96"/>` +
-          ['🔥', '🌲', '💧', '🔥', '🌲', '💧'].map((ic, i) => T(51.5 + i * 23.3, 40, ic, 15)).join('') +
+          [0, 1, 2, 0, 1, 2].map((n, i) => camp(n, 41.5 + i * 23.3, 30, 20)).join('') +
           T(110, 80, '6×6 Campsite: 2 of each', 11, 'var(--mute)') +
           T(110, 98, '9×9 Campground: 3 of each,', 11, 'var(--mute)') + T(110, 114, 'no 3 in a row', 11, 'var(--mute)')
         )
@@ -204,22 +240,23 @@ window.PZ_GAME_CONTENT = {
         title: 'Who beats whom',
         text: 'An <b>=</b> means the two neighbours match. An <b>arrow</b> points from winner to loser: <b>canteen</b> douses <b>fire</b>, <b>fire</b> burns <b>tree</b>, <b>tree</b> soaks up <b>canteen</b>.',
         svg: S(
-          R(22, 34, 38, 38, '#f3ecdf', 'rx="6" stroke="#17132b" stroke-width="2"') + T(41, 53, '💧', 18) +
-          R(72, 34, 38, 38, '#f3ecdf', 'rx="6" stroke="#17132b" stroke-width="2"') + T(91, 53, '🔥', 18) +
-          `<circle cx="66" cy="53" r="8" fill="var(--bg2)" stroke="var(--accent)" stroke-width="2"/>` + T(66, 53, '▶', 9, 'var(--accent)') +
-          R(124, 34, 38, 38, '#f3ecdf', 'rx="6" stroke="#17132b" stroke-width="2"') + T(143, 53, '🌲', 18) +
-          R(174, 34, 38, 38, '#f3ecdf', 'rx="6" stroke="#17132b" stroke-width="2"') + T(193, 53, '🌲', 18) +
-          `<circle cx="168" cy="53" r="8" fill="var(--bg2)" stroke="var(--accent)" stroke-width="2"/>` + T(168, 53, '=', 11, 'var(--accent)') +
-          T(110, 98, '💧 → 🔥 → 🌲 → 💧', 13)
+          R(22, 34, 38, 38, '#f3ecdf', 'rx="6" stroke="#17132b" stroke-width="2"') + camp(2, 26, 38, 30) +
+          R(72, 34, 38, 38, '#f3ecdf', 'rx="6" stroke="#17132b" stroke-width="2"') + camp(0, 76, 38, 30) +
+          campClue(1, 66, 53) +
+          R(124, 34, 38, 38, '#f3ecdf', 'rx="6" stroke="#17132b" stroke-width="2"') + camp(1, 128, 38, 30) +
+          R(174, 34, 38, 38, '#f3ecdf', 'rx="6" stroke="#17132b" stroke-width="2"') + camp(1, 178, 38, 30) +
+          campClue(0, 168, 53) +
+          [2, 0, 1, 2].map((n, i) => camp(n, 50 + i * 33, 87, 22)).join('') +
+          [0, 1, 2].map(i => arrow(73 + i * 33, 98, 82 + i * 33, 98)).join('')
         )
       },
       {
         title: 'Tap, cycle & Notes',
         text: 'Tap a square and pick an icon below (or tap a selected square again to cycle). Use <b>Notes</b> to mark candidates and <b>Hint</b> for a step-by-step deduction.',
         svg: S(
-          R(46, 28, 36, 36, 'var(--amber)', 'rx="6"') + T(64, 46, '🔥', 18) +
+          R(46, 28, 36, 36, 'var(--amber)', 'rx="6"') + camp(0, 49, 31, 30) +
           arrow(90, 46, 114, 46) +
-          R(122, 28, 52, 36, '#f3ecdf', 'rx="6" stroke="#17132b" stroke-width="2"') + T(148, 46, '🔥 💧', 13) +
+          R(122, 28, 52, 36, '#f3ecdf', 'rx="6" stroke="#17132b" stroke-width="2"') + camp(0, 126, 36, 20) + camp(2, 150, 36, 20) +
           T(110, 92, 'Keys: 1 / 2 / 3 (or F / T / W) · N for Notes', 11, 'var(--mute)')
         )
       }
@@ -365,10 +402,10 @@ window.PZ_GAME_CONTENT = {
         title: 'One lantern per row, column & plot',
         text: 'Place exactly <b>one lantern</b> in every row, every column, and every coloured garden plot.',
         svg: S(
-          R(18, 12, 48, 48, '#86acdf', 'rx="4"') + R(66, 12, 48, 48, '#e8a0b8', 'rx="4"') +
+          lanternDefs() + R(18, 12, 48, 48, '#86acdf', 'rx="4"') + R(66, 12, 48, 48, '#e8a0b8', 'rx="4"') +
           R(18, 60, 48, 48, '#97cd9d', 'rx="4"') + R(66, 60, 48, 48, '#c6a8ea', 'rx="4"') +
           grid(18, 12, 4, 24, 'none', '#17132b') +
-          [[0, 1], [1, 3], [2, 0], [3, 2]].map(([r, c]) => `<circle cx="${30 + c * 24}" cy="${24 + r * 24}" r="7" fill="#ffc35a" stroke="#17132b" stroke-width="1.5"/>`).join('') +
+          [[0, 1], [1, 3], [2, 0], [3, 2]].map(([r, c]) => lantern(30 + c * 24, 24 + r * 24, 22)).join('') +
           T(168, 40, '1 per row', 12) + T(168, 60, '1 per column', 12) + T(168, 80, '1 per plot', 12)
         )
       },
@@ -376,13 +413,13 @@ window.PZ_GAME_CONTENT = {
         title: 'Lanterns never touch',
         text: 'No two lanterns may touch—not side-by-side and <b>not even at a corner</b>.',
         svg: S(
-          grid(20, 16, 3, 26, '#e8a0b8') +
-          `<circle cx="33" cy="29" r="7" fill="#ffc35a" stroke="#17132b" stroke-width="1.5"/>` +
-          `<circle cx="85" cy="55" r="7" fill="#ffc35a" stroke="#17132b" stroke-width="1.5"/>` +
+          lanternDefs() + grid(20, 16, 3, 26, '#e8a0b8') +
+          lantern(33, 29, 23) +
+          lantern(85, 55, 23) +
           badge(59, 108, true) +
           grid(122, 16, 3, 26, '#97cd9d') +
-          `<circle cx="135" cy="29" r="7" fill="#ffc35a" stroke="#17132b" stroke-width="1.5"/>` +
-          `<circle cx="161" cy="55" r="7" fill="#ffc35a" stroke="#17132b" stroke-width="1.5"/>` +
+          lantern(135, 29, 23) +
+          lantern(161, 55, 23) +
           `<path d="M141 35l14 14" stroke="#c92238" stroke-width="2.5" stroke-dasharray="3 2"/>` +
           badge(161, 108, false)
         )
@@ -391,11 +428,11 @@ window.PZ_GAME_CONTENT = {
         title: 'Controls & helper marks',
         text: 'Tap a square to cycle <b>empty → × → lantern</b>. Drag across empty squares to paint <b>×</b> marks quickly. <b>Check</b> is free and flags mistakes.',
         svg: S(
-          R(22, 34, 44, 44, 'var(--cell)', 'rx="7" stroke="var(--edge2)" stroke-width="2"') +
+          lanternDefs() + R(22, 34, 44, 44, 'var(--cell)', 'rx="7" stroke="var(--edge2)" stroke-width="2"') +
           R(88, 34, 44, 44, 'var(--cell)', 'rx="7" stroke="var(--edge2)" stroke-width="2"') +
           R(154, 34, 44, 44, '#86acdf', 'rx="7" stroke="var(--edge2)" stroke-width="2"') +
           `<path d="M103 49l14 14m0-14l-14 14" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/>` +
-          `<circle cx="176" cy="56" r="11" fill="#ffc35a" stroke="#17132b" stroke-width="2"/>` +
+          lantern(176, 56, 36) +
           arrow(70, 56, 84, 56) + arrow(136, 56, 150, 56) +
           T(44, 96, '1. Empty', 11, 'var(--mute)') + T(110, 96, '2. Mark ×', 11, 'var(--mute)') + T(176, 96, '3. Lantern', 11, 'var(--mute)')
         )
@@ -429,36 +466,37 @@ window.PZ_GAME_CONTENT = {
       {
         title: 'Fly across the pond with inertia',
         text: 'Reach the ringed flower pad within the move limit. Start still at <b>(0, 0)</b>; each turn your <b>previous velocity repeats</b>, and you nudge X and Y speed by <b>−1, 0, or +1</b>.',
-        svg: S(
+        get svg() { return S(
           R(18, 18, 184, 96, 'var(--cell)', 'rx="10" stroke="var(--edge2)"') +
           `<path d="M44 90L86 64L142 36" fill="none" stroke="var(--amber)" stroke-width="2" stroke-dasharray="4 3"/>` +
-          `<circle cx="44" cy="90" r="6" fill="var(--ink)"/>` +
+          pond(44, 90, 0.9, (L, c, x, y, col) => L.drawTadpole(c, x, y, -0.55, col)) +
           `<circle cx="86" cy="64" r="5" fill="var(--accent)"/>` +
-          `<circle cx="142" cy="36" r="10" fill="#5aa878" stroke="var(--amber)" stroke-width="2" stroke-dasharray="3 2"/>` +
+          `<circle cx="142" cy="36" r="11" fill="none" stroke="var(--amber)" stroke-width="1.5" stroke-dasharray="3 2"/>` +
+          pond(142, 36, 0.8, (L, c, x, y, col) => L.drawLilypad(c, x, y, 13, col, { flower: true, seed: 7 })) +
           [[128, 22], [142, 22], [156, 22], [128, 36], [156, 36], [128, 50], [142, 50], [156, 50]].map(([x, y]) =>
             `<circle cx="${x}" cy="${y}" r="3.5" fill="none" stroke="#74d4e5" stroke-width="1.5"/>`
           ).join('') +
           T(110, 124, 'Teal rings: where you can land', 10.5, 'var(--mute)')
-        )
+        ); }
       },
       {
         title: 'Currents, brakes & hungry ducks',
         text: '<b>Currents (➜)</b> add +1 to velocity before you steer. <b>Lily pads & cattails</b> slow each velocity component by 1. <b>Rocks & ducks</b> block—and a duck eats you if you stop slowly (|v| ≤ 1) beside it!',
-        svg: S(
-          R(22, 24, 38, 38, '#28485d', 'rx="6" stroke="#5aa0b8"') + T(41, 43, '➜', 18, '#b6e0e6') + T(41, 78, 'Current +1', 10, 'var(--mute)') +
-          R(90, 24, 38, 38, 'var(--cell)', 'rx="6" stroke="var(--edge2)"') + `<circle cx="109" cy="43" r="10" fill="#58a24a"/>` + T(109, 78, 'Pad slows −1', 10, 'var(--mute)') +
-          R(158, 24, 38, 38, 'var(--cell)', 'rx="6" stroke="#ff7885" stroke-width="2"') + `<circle cx="177" cy="43" r="10" fill="#efc040"/>` + T(177, 78, 'Duck danger', 10, '#d6405a')
-        )
+        get svg() { return S(
+          R(22, 24, 38, 38, '#28485d', 'rx="6" stroke="#5aa0b8"') + pond(41, 43, 1.3, (L, c, x, y, col) => L.drawCurrentArrow(c, x, y, 1, 0, '#b6e0e6')) + T(41, 78, 'Current +1', 10, 'var(--mute)') +
+          R(90, 24, 38, 38, 'var(--cell)', 'rx="6" stroke="var(--edge2)"') + pond(109, 43, 1, (L, c, x, y, col) => L.drawLilypad(c, x, y, 13, col, { seed: 4 })) + T(109, 78, 'Pad slows −1', 10, 'var(--mute)') +
+          R(158, 24, 38, 38, 'var(--cell)', 'rx="6" stroke="#ff7885" stroke-width="2"') + pond(177, 43, 0.95, (L, c, x, y, col) => L.drawDuck(c, x, y, col, 1)) + T(177, 78, 'Duck danger', 10, '#d6405a')
+        ); }
       },
       {
         title: 'Soft Landing',
         text: 'With <b>Soft Landing</b> on, you must land right on the goal lilypad gently (<b>|vx| ≤ 1</b> and <b>|vy| ≤ 1</b>)—passing over it too fast won’t count!',
-        svg: S(
-          `<circle cx="72" cy="56" r="16" fill="#58a24a" stroke="var(--amber)" stroke-width="2.5" stroke-dasharray="4 3"/>` +
-          `<circle cx="72" cy="56" r="6" fill="var(--ink)"/>` +
+        get svg() { return S(
+          `<circle cx="72" cy="56" r="20" fill="none" stroke="var(--amber)" stroke-width="2" stroke-dasharray="4 3"/>` +
+          pond(72, 56, 1.3, (L, c, x, y, col) => L.drawLilypad(c, x, y, 14, col, { flower: true, seed: 7 })) +
           T(152, 46, 'Goal velocity:', 11.5) + T(152, 66, '|vx| ≤ 1, |vy| ≤ 1', 13, 'var(--accent)') +
           T(110, 98, 'Click a ring, use the 3×3 pad,', 10.5, 'var(--mute)') + T(110, 114, 'or keys QWE / ASD / ZXC', 10.5, 'var(--mute)')
-        )
+        ); }
       }
     ]
   },
@@ -611,8 +649,7 @@ window.PZ_GAME_CONTENT = {
           R(65, 6, 90, 90, '#efe8d8', 'rx="4" stroke="#17132b" stroke-width="2"') +
           `<path d="M110 6V96M65 36H155M65 66H155" stroke="#17132b" stroke-width="2.5"/>` +
           `<path d="M80 6V96M95 6V96M125 6V96M140 6V96M65 21H155M65 51H155M65 81H155" stroke="#b9ad96" stroke-width=".8"/>` +
-          [[0, 0], [0, 3], [1, 2], [1, 5], [2, 1], [2, 4], [3, 0], [3, 3], [4, 2], [4, 5], [5, 1], [5, 4]].map(([r, c]) =>
-            `<circle cx="${72.5 + c * 15}" cy="${13.5 + r * 15}" r="5" fill="#7f8ba6" stroke="#17132b" stroke-width="1"/>`
+          [[0, 0], [0, 3], [1, 2], [1, 5], [2, 1], [2, 4], [3, 0], [3, 3], [4, 2], [4, 5], [5, 1], [5, 4]].map(([r, c]) => pigeon(72.5 + c * 15, 13.5 + r * 15, 14)
           ).join('') +
           T(110, 116, '6×6: 2 per row, column & region', 10.5, 'var(--mute)')
         )
@@ -624,7 +661,7 @@ window.PZ_GAME_CONTENT = {
           R(34, 18, 84, 84, '#efe8d8', 'rx="4" stroke="#17132b" stroke-width="2"') +
           `<path d="M62 18V102M90 18V102M34 46H118M34 74H118" stroke="#b9ad96" stroke-width="1"/>` +
           R(62, 46, 28, 28, '#d6ccb6') + T(76, 60, '3', 15, '#17132b') +
-          [[48, 32], [104, 32], [48, 88]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="7" fill="#7f8ba6" stroke="#17132b" stroke-width="1.2"/>`).join('') +
+          [[48, 32], [104, 32], [48, 88]].map(([x, y]) => pigeon(x, y, 24)).join('') +
           T(168, 46, '3 pigeons in', 11) + T(168, 62, 'surrounding 8', 11) + T(168, 78, '(incl. corners)', 10.5, 'var(--mute)')
         )
       },
@@ -633,7 +670,7 @@ window.PZ_GAME_CONTENT = {
         text: 'Tap once for a <b>dot</b> (no pigeon), twice for a <b>pigeon</b>. Tap a satisfied clue number to dot its empty neighbours. Variants add Diagonal, Shaded, Centers, or Pieces.',
         svg: S(
           R(26, 32, 42, 42, '#efe8d8', 'rx="6"') + `<circle cx="47" cy="53" r="4" fill="#8f86a8"/>` +
-          R(88, 32, 42, 42, '#efe8d8', 'rx="6"') + `<circle cx="109" cy="53" r="10" fill="#7f8ba6" stroke="#17132b" stroke-width="1.5"/>` +
+          R(88, 32, 42, 42, '#efe8d8', 'rx="6"') + pigeon(109, 53, 34) +
           R(150, 32, 42, 42, '#dccbe9', 'rx="6" stroke="#17132b" stroke-width="1.5"') + T(171, 53, '2', 16, '#17132b') +
           T(47, 94, '1. Dot (empty)', 10.5, 'var(--mute)') + T(109, 94, '2. Pigeon', 10.5, 'var(--mute)') + T(171, 94, 'Tap met clue', 10.5, 'var(--mute)')
         )
@@ -791,10 +828,10 @@ window.PZ_GAME_CONTENT = {
           R(22, 16, 176, 92, 'var(--bg2)', 'rx="8" stroke="var(--edge2)"') +
           T(56, 28, 'Andy', 10.5) + T(96, 28, 'Bess', 10.5) + T(136, 28, 'Carl', 10.5) + T(176, 28, 'Dana', 10.5) +
           T(32, 52, 'T1', 10, 'var(--mute)') + T(32, 84, 'T2', 10, 'var(--mute)') +
-          R(44, 38, 24, 26, '#f7f1e3', 'rx="4" stroke="var(--amber)" stroke-width="2"') + T(56, 51, 'Q♥', 10, '#c92238') +
-          R(84, 38, 24, 26, '#f7f1e3', 'rx="4"') + T(96, 51, 'K♥', 10, '#c92238') +
-          R(124, 38, 24, 26, '#f7f1e3', 'rx="4"') + T(136, 51, 'J♥', 10, '#c92238') +
-          R(164, 38, 24, 26, '#f7f1e3', 'rx="4"') + T(176, 51, 'A♥', 10, '#c92238') +
+          R(44, 38, 24, 26, '#f7f1e3', 'rx="4" stroke="var(--amber)" stroke-width="2"') + T(51, 51, 'Q', 10, '#c92238') + suit(1, 56, 45, 11) +
+          R(84, 38, 24, 26, '#f7f1e3', 'rx="4"') + T(91, 51, 'K', 10, '#c92238') + suit(1, 96, 45, 11) +
+          R(124, 38, 24, 26, '#f7f1e3', 'rx="4"') + T(131, 51, 'J', 10, '#c92238') + suit(1, 136, 45, 11) +
+          R(164, 38, 24, 26, '#f7f1e3', 'rx="4"') + T(171, 51, 'A', 10, '#c92238') + suit(1, 176, 45, 11) +
           `<path d="M176 66L176 74" stroke="var(--amber)" stroke-width="2"/>` +
           R(164, 72, 24, 26, 'var(--cell)', 'rx="4" stroke="var(--amber)" stroke-width="1.5" stroke-dasharray="3 2"') + T(176, 85, '1st', 9, 'var(--accent)')
         )
@@ -804,19 +841,20 @@ window.PZ_GAME_CONTENT = {
         text: 'Players must <b>follow the led suit</b> if they hold it. Playing another suit proves they are <b>void</b> in the led suit! Highest <b>♠ Squirrel (trump)</b> wins; otherwise highest led suit wins.',
         svg: S(
           R(22, 20, 176, 48, 'var(--bg2)', 'rx="8" stroke="var(--edge2)"') +
-          T(48, 44, 'Led: ♥', 11, '#d6405a') +
-          R(78, 30, 26, 28, '#f7f1e3', 'rx="4"') + T(91, 44, 'K♥', 11, '#c92238') +
-          R(114, 30, 26, 28, '#f7f1e3', 'rx="4"') + T(127, 44, 'J♠', 11, '#1d1836') +
+          T(42, 44, 'Led:', 11, '#d6405a') + suit(1, 56, 37, 14, '#d6405a') +
+          R(78, 30, 26, 28, '#f7f1e3', 'rx="4"') + T(86, 44, 'K', 11, '#c92238') + suit(1, 91, 38, 11) +
+          R(114, 30, 26, 28, '#f7f1e3', 'rx="4"') + T(122, 44, 'J', 11, '#1d1836') + suit(0, 127, 38, 11) +
           R(150, 30, 34, 28, 'var(--btn)', 'rx="4" stroke="var(--amber)"') + T(167, 44, 'Wins!', 10, 'var(--accent)') +
-          T(110, 94, 'Playing ♠ on a ♥ lead means Void ♥', 11, 'var(--mute)')
+          T(70, 88, 'Playing', 11, 'var(--mute)') + suit(0, 93, 81, 13, 'var(--mute)') + T(128, 88, 'on a', 11, 'var(--mute)') + suit(1, 144, 81, 13, 'var(--mute)') + T(170, 88, 'lead', 11, 'var(--mute)') +
+          T(100, 108, 'means Void', 11, 'var(--mute)') + suit(1, 135, 101, 13, 'var(--mute)')
         )
       },
       {
         title: 'Hand & row clues',
         text: '<b>Crowns</b> show who won a trick. Bottom clues show <b>Void</b> suits, exact suit counts (<b>2♠</b>), and <b>Tricks</b> won. Row clues (<b>Won w/</b>) describe the winning card.',
         svg: S(
-          R(24, 24, 52, 28, 'var(--btn)', 'rx="6" stroke="var(--edge2)"') + T(50, 38, 'Void ♥', 11, '#d6405a') +
-          R(84, 24, 52, 28, 'var(--btn)', 'rx="6" stroke="var(--edge2)"') + T(110, 38, '2♠ 1♣', 11) +
+          R(24, 24, 52, 28, 'var(--btn)', 'rx="6" stroke="var(--edge2)"') + T(44, 38, 'Void', 11, '#d6405a') + suit(1, 59, 31, 14, '#d6405a') +
+          R(84, 24, 52, 28, 'var(--btn)', 'rx="6" stroke="var(--edge2)"') + T(95, 38, '2', 11) + suit(0, 99, 31, 14, 'var(--ink)') + T(121, 38, '1', 11) + suit(3, 125, 31, 14, 'var(--ink)') +
           R(144, 24, 52, 28, 'var(--btn)', 'rx="6" stroke="var(--edge2)"') + T(170, 38, 'Tricks: 2', 10.5) +
           T(110, 80, 'Tap a square, then', 11, 'var(--mute)') + T(110, 96, 'a card in the deck below', 11, 'var(--mute)')
         )
@@ -826,10 +864,12 @@ window.PZ_GAME_CONTENT = {
         text: 'In 5×5, the <b>Buck</b> is the highest trump (♠). On the <b>5×5 Doe</b> level, the <b>Doe</b> replaces 9♠, has no suit, never wins, and can be played anytime without proving a void.',
         svg: S(
           R(34, 26, 62, 54, '#ffe8aa', 'rx="8" stroke="#d89c28" stroke-width="2"') +
-          T(65, 46, 'Buck', 15, '#6e3a00') + T(65, 64, 'Top ♠', 11, '#6e3a00') +
+          special('BUCK_PATH', 49, 28, 32, '#6e3a00') + T(65, 68, 'Buck', 13, '#6e3a00') +
+          T(58, 95, 'Top', 11, 'var(--mute)') + suit(0, 72, 88, 14, 'var(--mute)') +
           R(124, 26, 62, 54, '#dff1c9', 'rx="8" stroke="#7fb04f" stroke-width="2"') +
-          T(155, 46, 'Doe', 15, '#2c5b16') + T(155, 64, 'No suit', 11, '#2c5b16') +
-          T(110, 104, 'Doe never wins & proves no void', 11, 'var(--mute)')
+          special('DOE_PATH', 139, 28, 32, '#2c5b16') + T(155, 68, 'Doe', 13, '#2c5b16') +
+          T(155, 95, 'No suit', 11, 'var(--mute)') +
+          T(110, 117, 'Doe never wins & proves no void', 11, 'var(--mute)')
         )
       }
     ]
@@ -860,7 +900,7 @@ window.PZ_GAME_CONTENT = {
         text: 'Run <b>one continuous pipe</b> from the inlet on the left to the drain at the bottom. No branches, closed loops, or dead ends.',
         svg: S(
           grid(42, 16, 4, 24) +
-          `<path d="M32 52H54Q66 52 66 64V76Q66 88 78 88H102Q114 88 114 100V120" fill="none" stroke="#3aa6e0" stroke-width="7" stroke-linecap="round"/>` +
+          at(42, 16, 24, 1, PZ_ART.water.pipes('<path d="M0 1.5H.5Q1 1.5 1 2Q1 3 1.5 3H2.5Q3 3 3 3.5V4"/>', '<path d="M0 1.5H.5Q1 1.5 1 2Q1 3 1.5 3H2.5Q3 3 3 3.5V4"/>', () => '')) +
           R(30, 44, 6, 16, 'var(--amber)', 'rx="2"') + R(106, 114, 16, 6, 'var(--amber)', 'rx="2"') +
           T(174, 48, 'Inlet → Drain', 12) + T(174, 68, '1 unbroken path', 11, 'var(--mute)')
         )
@@ -872,7 +912,7 @@ window.PZ_GAME_CONTENT = {
           T(66, 22, '1', 12) + T(90, 22, '1', 12) + T(114, 22, '3', 12, 'var(--accent)') +
           T(34, 44, '3', 12, 'var(--accent)') + T(34, 68, '1', 12) + T(34, 92, '1', 12) +
           grid(54, 32, 3, 24) +
-          `<path d="M44 44H114V108" fill="none" stroke="#3aa6e0" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>` +
+          at(54, 32, 24, 1, PZ_ART.water.pipes('<path d="M0 .5H2.5V3"/>', '<path d="M0 .5H2.5V3"/>', () => '')) +
           T(168, 56, '3 pipe squares', 11) + T(168, 72, 'in top row ✓', 11, 'var(--accent)')
         )
       },
@@ -880,7 +920,7 @@ window.PZ_GAME_CONTENT = {
         title: 'Drag, mark, or lay guess ends',
         text: 'Drag across squares to lay or lift pipe. Tap near a square’s <b>edge</b> to lay a single pipe end, or tap its <b>center</b> to cycle × / ● / clear.',
         svg: S(
-          R(26, 32, 42, 42, 'var(--cell)', 'rx="7" stroke="var(--edge2)"') + `<path d="M47 53H68" stroke="#8d86b4" stroke-width="7"/>` + R(63, 42, 4, 22, 'var(--amber)', 'rx="1"') +
+          R(26, 32, 42, 42, 'var(--cell)', 'rx="7" stroke="var(--edge2)"') + at(26, 32, 42, 1, PZ_ART.water.pipes('<path d="M.5 .5H1"/>', '', () => '')) + R(63, 42, 4, 22, 'var(--amber)', 'rx="1"') +
           R(88, 32, 42, 42, 'var(--cell)', 'rx="7" stroke="var(--edge2)"') + `<path d="M103 47l12 12m0-12l-12 12" stroke="var(--mute)" stroke-width="2.5" stroke-linecap="round"/>` +
           R(150, 32, 42, 42, 'var(--cell)', 'rx="7" stroke="var(--edge2)"') + `<circle cx="171" cy="53" r="6" fill="none" stroke="var(--ink)" stroke-width="2.5"/>` +
           T(47, 94, 'Edge: open end', 10.5, 'var(--mute)') + T(109, 94, 'No pipe', 10.5, 'var(--mute)') + T(171, 94, 'Pipe here', 10.5, 'var(--mute)')

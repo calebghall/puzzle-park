@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>Walkthrough slides</title>
+<link rel="stylesheet" href="css/common.css">
+<style>
+body{display:block;margin:0;padding:16px}
+h2{margin:28px 0 10px}
+.row{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+figure{margin:0;border:1px solid var(--edge);border-radius:12px;padding:12px;background:var(--bg2)}
+figcaption{font-size:14px;margin-top:8px}
+</style></head><body>
+<h1>Walkthrough slides</h1><button id="mode">Day / night</button>
+<p>Every slide from <code>js/game-content.js</code>, drawn with the art in <code>js/art.js</code>. Reload after an edit.</p>
+<main id="all"></main>
+<script src="js/art.js"></script>
+<script src="js/common.js"></script>
+<script src="js/game-content.js"></script>
+<script>
+/* slides.html#wildlife-x-ing shows one game */
+const draw=()=>{
+  const only=location.hash.slice(1);
+  document.getElementById('all').innerHTML=Object.entries(PZ_GAME_CONTENT).filter(([id])=>!only||id===only).map(([id,g])=>
+    `<h2><a href="#${id}">${g.name}</a></h2><div class="row">${g.walkthrough.map((s,i)=>
+      `<figure><div class="pz-intro-art">${s.svg}</div><figcaption><b>${i+1}. ${s.title}</b><br>${s.text}</figcaption></figure>`).join('')}</div>`).join('');
+};
+document.getElementById('mode').onclick=()=>{document.documentElement.classList.toggle('day');draw()};
+addEventListener('hashchange',draw);
+draw();
+</script>
+</body></html>

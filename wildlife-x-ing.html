@@ -13,12 +13,12 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,800&family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/common.css">
 <style>
-.board svg{display:block;width:100%;height:100%;--hero:#ff7a33;--slot:#2c4a3c;--exit:#ffd23f;--pick:#ffd23f}
-html.day .board svg{--hero:#e8641c;--slot:#d5e6c8;--exit:#b37400;--pick:#a35000}
+.board svg{display:block;width:100%;height:100%}
 .animal{cursor:grab}.pad{fill:transparent}
 .moves{text-align:center;margin:12px 0 0;color:var(--mute);font-variant-numeric:tabular-nums}
 </style></head>
 <body>
+<script src="js/art.js"></script>
 <script src="js/common.js"></script>
 <script src="js/game-content.js"></script>
 <script src="js/wildlife-x-ing-core.js"></script>
@@ -52,52 +52,15 @@ function usePuzzle(p){P=p;G=Core.compile(p);s=Core.start(G);sel=0;hist=[];fut=[]
 const at=c=>[(c%6)*100,Math.floor(c/6)*100];
 /* blocky woodland animals seen from above. Each square is drawn facing right, then turned to the lane's heading there,
    so an animal bends and turns as it goes through a burrow. b body, d dark, l light; head(), mid and tail() per square. */
-const R=(x,y,w,h,f)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="5" fill="${f}"/>`;
-const T=(pts,f)=>`<polygon points="${pts}" fill="${f}"/>`;
-const eyes=(x,f='#1b1626')=>R(x,33,8,8,f)+R(x,59,8,8,f);
-const SPECIES={
-  fox:{b:'var(--hero)',head:(b)=>R(6,24,46,52,b)+R(44,22,30,56,b)+T('46,26 52,4 68,24',b)+T('46,74 52,96 68,76',b)+T('68,26 96,50 68,74','#fff4e4')+R(86,43,12,14,'#2b1a12')+eyes(58),
-    tail:(b)=>R(58,24,36,52,b)+T('64,34 34,22 34,78 64,66',b)+T('38,23 6,50 38,77','#fff4e4')},
-  rabbit:{b:'#cbb8a6',head:(b)=>R(6,24,48,52,b)+R(46,26,40,48,b)+R(12,26,46,17,b)+R(12,57,46,17,b)+R(18,31,34,7,'#e99aa8')+R(18,62,34,7,'#e99aa8')+eyes(66)+R(82,44,10,12,'#e99aa8'),
-    tail:(b)=>R(34,22,60,56,b)+R(12,36,28,28,'#fffaf2')},
-  raccoon:{b:'#8b8f9c',head:(b)=>R(6,24,46,52,b)+R(44,20,36,60,b)+T('46,22 46,4 66,20',b)+T('46,78 46,96 66,80',b)+R(60,24,16,52,'#2e2c38')+eyes(64,'#fff')+T('78,30 96,50 78,70','#e8e6ee')+R(88,45,9,10,'#1b1626'),
-    tail:(b)=>R(52,24,42,52,b)+R(40,36,14,28,'#2e2c38')+R(27,36,14,28,b)+R(14,36,14,28,'#2e2c38')+R(5,40,10,20,b)},
-  badger:{b:'#59566a',head:(b)=>R(6,20,48,60,b)+R(44,26,40,48,'#f3efe6')+T('78,32 97,50 78,68','#f3efe6')+R(44,30,44,12,'#211e2b')+R(44,58,44,12,'#211e2b')+R(46,18,14,12,b)+R(46,70,14,12,b)+eyes(66,'#fff')+R(89,44,9,12,'#211e2b'),
-    tail:(b)=>R(26,20,68,60,b)+R(10,40,18,20,'#f3efe6')},
-  bear:{b:'#8a5a38',head:(b)=>R(6,14,50,72,b)+R(42,20,38,60,b)+R(44,6,18,20,b)+R(44,74,18,20,b)+R(74,34,22,32,'#d9b48a')+R(87,42,11,16,'#2b1a12')+eyes(62),
-    tail:(b)=>R(20,14,74,72,b)+R(8,40,16,20,b)}
-};
-const SMALL=['rabbit','raccoon','badger'];
+const {SPECIES,SMALL,WIDTHS,DOVE,ROCK,BURROWS}=PZ_ART.wildlife,{R}=PZ_ART.wildlife;
 /* every three-square animal is a bear. The coats (brown, dark, honey) keep neighbouring bears apart */
 const COATS=['#8a5a38','#4d3a34','#a8825a'];
 const coatOf=i=>COATS[P.animals.slice(0,i).filter(a=>a.len===3).length%COATS.length];
-/* the dove, traced from the supplied drawing (1024px, facing up), then turned to face right and scaled to a square */
-const F=(d,f)=>`<path d="${d}" fill="${f}"/>`;
-const WING=F('M310 430Q310 409 331 409H372C399 411 421 434 421 461V500C421 560 395 615 372 640C355 662 335 680 310 696Z','#6b7283')
-  +F('M310 430Q310 409 331 409H372C399 411 421 434 421 461V500C405 555 365 600 310 617Z','#6f798b');
-const DOVE='<g transform="translate(50 50) rotate(90) scale(.126) translate(-512 -527)">'
-  +F('M457 766H566L586 858Q590 876 573 881L553 887H470L451 881Q434 876 438 858Z','#a39289')
-  +F('M483 766H542L555 888Q556 907 536 907H488Q468 907 470 888Z','#ab9a90')
-  +F('M482 212L504 152Q511 140 519 152L542 212Z','#2b2a2c')
-  +'<rect x="322" y="255" width="379" height="514" rx="55" fill="#a89589"/>'
-  +F('M409 310C409 252 455 205 512 205S614 252 614 310V325C615 358 624 378 633 395C647 425 649 520 649 635C649 708 588 768 512 768S375 708 375 635C375 520 377 425 391 395C401 376 409 356 409 325Z','#b7a395')
-  +WING+'<g transform="translate(1024 0) scale(-1 1)">'+WING+'</g>'
-  +'<circle cx="439" cy="276" r="15" fill="#000"/><circle cx="584" cy="276" r="15" fill="#000"/></g>';
-/* fixed obstacles, flat and seen from above */
-const ROCK=T('22,14 62,8 90,34 86,72 60,92 24,86 8,56','#8d9299')+T('22,14 62,8 70,38 38,48','#a9aeb5')+T('70,38 90,34 86,72 62,64','#767b83');
-/* an earth mound seen from above, its mouth drawn facing right and turned to the side it opens on */
-const MOUND=T('4,26 22,6 58,3 90,14 97,32 97,68 90,86 58,97 22,94 4,74','#8a6b4a')+T('18,30 34,18 58,18 66,32 66,68 58,82 34,82 18,70','#a3825c')+T('97,26 72,32 64,50 72,68 97,74','#1d140d');
-/* the second burrow: a hollow stump with uneven roots, its mouth facing right like the mound's */
-const HOLLOW=F('M30 20C40 14 50 17 56 18C60 12 66 6 79 2C76 9 72 13 72 19C80 22 87 28 90 36L90 66C86 75 80 80 74 82C78 87 80 92 88 96C74 96 66 90 60 84C52 86 44 86 38 82C30 84 24 94 4 98C12 89 17 83 21 70C18 64 17 60 18 55C12 54 8 55 1 50C9 46 15 44 19 40C19 32 23 25 30 20Z','#6f4a24')
-  +F('M31 27L52 21L74 26L84 42L81 67L66 80L43 79L27 66L24 44Z','#e9c891')
-  +F('M36 36L52 29L68 35L70 58L58 72L40 69L33 54Z','#c99e64')+F('M42 43L53 38L61 46L57 60L44 61Z','#e9c891')
-  +T('98,30 73,35 65,48 71,66 98,72','#1d140d');
-const BURROWS=[['mound',MOUND],['hollow stump',HOLLOW]];
 const turnOf=c=>{let h=c+1;for(const a of P.animals)h=(h*31+a.x*7+a.y)%3600;return h%360};
 const doveAt=k=>{const n=P.animals.length;return {cell:s[n+2*k],h:s[n+2*k+1]}};
 const squaresOf=i=>isDove(i)?[doveAt(i-P.animals.length).cell]:Core.cellsOf(G,i,s[i]);
 const kindOf=i=>!i?'fox':P.animals[i].len===3?'bear':SMALL[i%SMALL.length];
-const widthOf=i=>({bear:72,badger:60})[kindOf(i)]||52;
+const widthOf=i=>WIDTHS[kindOf(i)]||52;
 function creature(i){
   const t=G.lanes[i],cells=Core.cellsOf(G,i,s[i]),sp=SPECIES[kindOf(i)],coat=kindOf(i)==='bear'?coatOf(i):sp.b;
   let o='';

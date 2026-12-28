@@ -54,26 +54,13 @@ label.tog input{width:20px;height:20px;accent-color:var(--accent)}
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
-    <radialGradient id="lg" cx="50%" cy="62%" r="70%"><stop offset="0" stop-color="#fff6c8"/><stop offset=".5" stop-color="#ffd36b"/><stop offset="1" stop-color="#e99a3a"/></radialGradient>
-    <linearGradient id="lm" x1="0" x2="1"><stop offset="0" stop-color="#4a505c"/><stop offset=".45" stop-color="#2a2e36"/><stop offset="1" stop-color="#16181d"/></linearGradient>
-    <symbol id="lantern" viewBox="0 0 40 48">
-      <circle cx="20" cy="3.2" r="2.3" fill="none" stroke="#16181d" stroke-width="1.6"/>
-      <path d="M20 5.5v1.5" stroke="#16181d" stroke-width="1.6"/>
-      <path d="M9 13 20 6.5 31 13Z" fill="url(#lm)" stroke="#0e0f13" stroke-width="1.2" stroke-linejoin="round"/>
-      <rect x="8.5" y="12.5" width="23" height="3" rx="1" fill="url(#lm)" stroke="#0e0f13" stroke-width="1"/>
-      <path d="M11 15.5h18l-2.2 21.5H13.2Z" fill="url(#lg)"/>
-      <path d="M13.5 17 15 35" stroke="#fffbe6" stroke-width="1.2" opacity=".55" stroke-linecap="round"/>
-      <path d="M20 22c3.6 4 3.8 8.6 0 11-3.8-2.4-3.6-7 0-11Z" fill="#fffdf0" stroke="#f08a24" stroke-width="1"/>
-      <rect x="17.5" y="33" width="5" height="2.6" rx=".6" fill="#2a2e36"/>
-      <path d="M11 15.5h18l-2.2 21.5H13.2Z" fill="none" stroke="#16181d" stroke-width="1.8" stroke-linejoin="round"/>
-      <path d="M20 15.5v6.3" stroke="#16181d" stroke-width="1.1"/>
-      <rect x="11.5" y="37" width="17" height="3" rx="1" fill="url(#lm)" stroke="#0e0f13" stroke-width="1"/>
-      <path d="M15 40h10l-1.6 4.5h-6.8Z" fill="url(#lm)" stroke="#0e0f13" stroke-width="1" stroke-linejoin="round"/>
-    </symbol>
+    <symbol id="lantern" viewBox="0 0 40 48"></symbol>
     <symbol id="xmark" viewBox="0 0 10 10"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="#130f26" stroke-width="2.2" stroke-linecap="round"/></symbol>
   </defs>
 </svg>
 
+<script src="js/art.js"></script>
+<script>{const d=document.querySelector('svg defs');d.insertAdjacentHTML('afterbegin',PZ_ART.lantern.GRADIENTS);document.getElementById('lantern').innerHTML=PZ_ART.lantern.BODY}</script>
 <script src="js/common.js"></script>
 <script src="js/game-content.js"></script>
 <script>

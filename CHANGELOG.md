@@ -2,6 +2,7 @@
 
 ## [0.10.2] - 2026-12-26
 
+- Walkthrough slides now use the games' own art, moved to the shared `js/art.js`; added the `slides.html` preview. Game art unchanged. Build pp-v1.4.100.
 - Added game walkthroughs and blocked double-tap zoom on boards. Build pp-v1.4.94.
 
 ## [0.10.1] - 2026-12-26

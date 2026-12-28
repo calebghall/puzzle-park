@@ -22,6 +22,7 @@ html.day{--w-giv:#e4d9c0;--w-riv:#756b5c;--w-x:#574f73;--w-o:#3c3557}html.day #p
 @media (prefers-reduced-motion:reduce){.water{animation:none}}
 </style></head>
 <body>
+<script src="js/art.js"></script>
 <script src="js/common.js"></script>
 <script src="js/game-content.js"></script>
 <script>
@@ -185,8 +186,7 @@ function render(){
   const knob=(r,f,only)=>knobs.filter(k=>!only||k[2]).map(([x,y])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`).join('');
   const io=`M.9 ${sy}H1.02M${ex} ${W-.02}V${W+.1}`;
   s+=`<g fill="none" stroke-linecap="butt"><path d="${io}" stroke="var(--line)" stroke-width=".5"/><path d="${io}" stroke="#8d86b4" stroke-width=".36"/></g>`;
-  s+=`<g fill="none" stroke-linecap="butt" stroke-linejoin="round"><g stroke="var(--line)" stroke-width=".5">${all}</g>${knob(.25,'var(--line)')}<g stroke="#8d86b4" stroke-width=".36">${all}</g>${knob(.18,'#8d86b4')}<g stroke="#cfc9ec" stroke-width=".06" transform="translate(-.06 -.06)" opacity=".55">${all}</g><g stroke="#423a6e" stroke-width=".18">${all}</g>${knob(.09,'#423a6e')}`+
-    (water?`<g stroke="#3aa6e0" stroke-width=".2">${water}</g>${knob(.1,'#3aa6e0',1)}<g class="water" stroke="#a9e4ff" stroke-width=".07" stroke-dasharray=".12 .48">${water}</g>`:'')+`</g>`;
+  s+=PZ_ART.water.pipes(all,water,knob);
   s+=`<g fill="#ffc35a" stroke="var(--line)" stroke-width=".03">${open}</g><g fill="#6f6898" stroke="var(--line)" stroke-width=".03">${coll}</g>`;
   s+=`<path d="M.9 ${sy}H1.02" stroke="${inWet?'#3aa6e0':'#423a6e'}" stroke-width=".18"/><path d="M${ex} ${W-.02}V${W+.1}" stroke="${outWet?'#3aa6e0':'#423a6e'}" stroke-width=".18"/>`;
   s+=`<rect x=".84" y="${sy-.28}" width=".12" height=".56" rx=".06" fill="#ffc35a" stroke="var(--line)" stroke-width=".04"/>`;
