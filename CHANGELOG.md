@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.3] - 2026-12-31
+
+### Fixed
+- Picking an earlier day now waits for Go (or Enter), so typing or scrolling a date no longer reloads the page partway through.
+- "All puzzles" on a game page returns to the day being played, not today, so earlier solves stay in view. The link names that day, and the hub has a Back to today button at the top.
+- A game page left open, or brought back with Back, no longer overwrites results saved since it loaded; the hub reloads when brought back. Build pp-v1.4.101.
+
 ## [0.10.2] - 2026-12-26
 
 - Walkthrough slides now use the games' own art, moved to the shared `js/art.js`; added the `slides.html` preview. Game art unchanged. Build pp-v1.4.100.

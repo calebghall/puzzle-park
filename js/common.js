@@ -30,7 +30,7 @@ window.PZ=(()=>{
   const setNext=(btn,key)=>{const nx=nextDaily(key);btn.textContent=nx?`Next: ${nx.name}`:'All done · back to puzzles';btn.onclick=()=>{location.href=nx?nx.href:'index.html'+dayQ()}};
   /* the day picker shown under New puzzle */
   const dayPicker=()=>{const t=new Date(),y=new Date(t);y.setDate(t.getDate()-1);const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-    return `<label class="daypick">Earlier day <input type="date" max="${iso(y)}" value="${isPast()?iso(playDate()):''}" onchange="if(this.value)location.href=location.pathname.split('/').pop()+'?d='+this.value.replace(/-/g,'')"></label>`};
+    return `<form class="daypick" id="dayForm"><label for="dayPick">Earlier day</label><input type="date" id="dayPick" min="2000-01-01" max="${iso(y)}" value="${isPast()?iso(playDate()):''}" required><button type="submit">Go</button></form>`};
   const load=k=>{try{return JSON.parse(localStorage.getItem(k)||'{}')}catch(e){return {}}};
   const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
   const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -175,7 +175,7 @@ window.PZ=(()=>{
   function shell(cfg){
     const root=document.createElement('div');root.className='wrap';
     root.innerHTML=`
-      <a class="back" href="index.html">‹ All puzzles</a>
+      <a class="back" href="index.html${dayQ()}">‹ ${isPast()?'Puzzles for '+playDate().toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):'All puzzles'}</a>
       <h1>${cfg.title}</h1>
       <p class="sub">${cfg.sub}</p>
       <div class="game">
@@ -293,6 +293,8 @@ window.PZ=(()=>{
         if(review){setTimeout(()=>{const sv=saved();if(sv)showSaved(sv,cur.name);else{showCopy(null);$('winTitle').textContent=title||'Solved.';$('winText').textContent=`${cur.name} · review`;setNext($('winNew'),cfg.key);$('winReview').hidden=true;$('win').hidden=false}},0);return}
         /* record a moment later, so a hint that just finished the puzzle is counted first */
         setTimeout(()=>{
+        /* re-read the record first: a page brought back by Back, or a second tab, may be older than what is saved now */
+        try{if(localStorage.getItem(cfg.key)){const now=load(cfg.key);for(const k in st)delete st[k];Object.assign(st,now)}}catch(e){}
         const scored=improving&&daily&&result&&Number.isFinite(result.score),first=!scored||!saved();
         if(first)st.solved=(st.solved||0)+1;st.best=st.best||{};
         /* best times count only solves made without hints */
@@ -397,7 +399,9 @@ window.PZ=(()=>{
         cfg.levels.map(l=>`<div class="stat"><b>${b[l.name]!=null?fmt(b[l.name]):'–'}</b><span>Best ${l.name}</span></div>`).join('');
     }
     $('sizes').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.classList.contains('tip')){const t=b.parentElement.querySelector('.tiptext');if(t){t.hidden=!t.hidden;b.setAttribute('aria-expanded',String(!t.hidden))}return}if(b.dataset.df!=null){setDiffPref(cfg.key,+b.dataset.df);sizes();return}if(b.dataset.t){location.href=location.pathname.split('/').pop();return}if(b.dataset.d)api.go(dailyLvl(),true);else if(b.dataset.i!=null&&cfg.levels[+b.dataset.i])api.go(cfg.levels[+b.dataset.i],false)};
-    $('sizes').onsubmit=e=>{e.preventDefault();const v=$('codeIn').value.trim();if(!v)return;
+    $('sizes').onsubmit=e=>{e.preventDefault();
+      if(e.target.id==='dayForm'){location.href=location.pathname.split('/').pop()+'?d='+$('dayPick').value.replace(/-/g,'');return}
+      const v=$('codeIn').value.trim();if(!v)return;
       const r=openCode(v,cfg.key,c=>{if(!cfg.levels[c.lv])return 'That code was not recognised. Check it for typos.';api.go(cfg.levels[c.lv],false,c.seed,c.d);return ''});if(r)api.say(r)};
     $('codeCopy').onclick=async()=>{if(!code)return;api.say(await copyText(code)?`Copied ${code}. Anyone can enter it under New puzzle to play this exact puzzle.`:`This puzzle's code is ${code}.`)};
     $('linkCopy').onclick=async()=>{const url=puzzleUrl(code,daily?dayNum(playDate()):null);api.say(await copyText(url)?'Copied puzzle link.':`Puzzle link: ${url}`)};

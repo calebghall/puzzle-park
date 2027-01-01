@@ -65,7 +65,9 @@ h1{font:800 clamp(40px,7vw,64px)/1.02 Fraunces,Georgia,serif;letter-spacing:-.02
 .status .b{color:var(--mute);font-weight:600;font-variant-numeric:tabular-nums}
 .daybar{display:flex;gap:10px 18px;align-items:center;flex-wrap:wrap;margin-top:24px;color:var(--mute);font-size:14px}
 .daybar input{background:var(--bg);color:var(--ink);border:1px solid var(--edge);border-radius:8px;padding:6px 8px;font:inherit;color-scheme:inherit;margin-left:6px}
+.daybar button{background:var(--bg2);color:var(--ink);border:1px solid var(--edge2);border-radius:8px;padding:6px 14px;font:700 14px Figtree,sans-serif;cursor:pointer;margin-left:4px}
 .daybar a{color:var(--accent)}
+.totop{margin-top:10px}
 .foot{color:var(--mute2);font-size:13px;margin-top:28px}
 .right{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end}
 .share{display:inline-flex;align-items:center;gap:7px;font:700 14px Figtree,sans-serif;color:#2a1b05;background:var(--amber);border:0;border-radius:9px;min-height:36px;padding:0 12px;cursor:pointer}
@@ -83,6 +85,7 @@ h1{font:800 clamp(40px,7vw,64px)/1.02 Fraunces,Georgia,serif;letter-spacing:-.02
   .share .lbl{display:none}
   .share{width:40px;min-height:40px;padding:0;justify-content:center}
   .share svg{width:18px;height:18px}
+  .share.totop{width:auto;padding:0 12px}
 }
 @media(prefers-reduced-motion:reduce){.card{transition:none}}
 </style>
@@ -123,6 +126,7 @@ h1{font:800 clamp(40px,7vw,64px)/1.02 Fraunces,Georgia,serif;letter-spacing:-.02
       <div>
         <h1>Puzzle Park</h1>
         <p class="sub" id="date">&nbsp;</p>
+        <a class="share ghostbtn totop" id="toTodayTop" href="index.html" hidden>Back to today</a>
       </div>
       <svg class="art" viewBox="-280 -20 520 150" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
       <g class="stars" fill="#fff6c8" opacity=".55"><circle cx="-178" cy="22" r="1"/><circle cx="-134" cy="14" r="1.3"/><circle cx="-96" cy="28" r=".9"/><circle cx="-54" cy="10" r="1.2"/><circle cx="-18" cy="24" r="1.1"/><circle cx="22" cy="14" r="1.3"/><circle cx="58" cy="30" r="1"/><circle cx="92" cy="10" r="1.2"/><circle cx="214" cy="12" r="1.1"/><circle cx="196" cy="34" r=".9"/></g>
@@ -162,7 +166,7 @@ h1{font:800 clamp(40px,7vw,64px)/1.02 Fraunces,Georgia,serif;letter-spacing:-.02
     <textarea id="outText" readonly aria-label="Today's score"></textarea>
   </div>
   <div class="grid" id="grid"></div>
-  <div class="daybar"><label>Play an earlier day <input type="date" id="dayIn"></label><a id="toToday" href="index.html" hidden>Back to today</a></div>
+  <div class="daybar"><form id="dayForm"><label>Play an earlier day <input type="date" id="dayIn" min="2000-01-01" required></label> <button type="submit">Go</button></form><a id="toToday" href="index.html" hidden>Back to today</a></div>
   <p class="foot">Progress and best times are kept in this browser only. See Privacy below.</p>
 </div>
 
@@ -269,8 +273,11 @@ document.getElementById('grid').innerHTML=GAMES.map(g=>{
 }).join('');
 document.getElementById('count').textContent=solved;
 {const y=new Date(now);y.setDate(now.getDate()-1);const iso=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');
-  const di=document.getElementById('dayIn');di.max=iso(y);if(past)di.value=iso(d);document.getElementById('toToday').hidden=!past;
-  di.onchange=()=>{if(di.value)location.href='index.html?d='+di.value.replace(/-/g,'')};}
+  const di=document.getElementById('dayIn');di.max=iso(y);if(past)di.value=iso(d);document.getElementById('toToday').hidden=document.getElementById('toTodayTop').hidden=!past;
+  /* navigate on submit only: a date field reports a change for every half-typed year and every turn of a phone's picker */
+  document.getElementById('dayForm').onsubmit=e=>{e.preventDefault();location.href='index.html?d='+di.value.replace(/-/g,'')};}
+/* a hub brought back by Back or a swipe is the old page: reload it so new solves show */
+addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 /* share: build a plain-text scorecard and copy it; show it for manual copying if the clipboard is blocked */
 document.getElementById('share').onclick=async()=>{
   const day=d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
