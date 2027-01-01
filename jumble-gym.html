@@ -126,11 +126,11 @@ const BELOW=`<div class="jrack" id="jr" aria-label="Your rack"></div>
 <div class="jpick" id="jpick" hidden><span>Choose a letter for the blank tile</span>${[...J.LETTERS].map(l=>`<button type="button" data-l="${l}">${l.toUpperCase()}</button>`).join('')}</div>
 <div class="jhud">
   <div class="jtop"><div class="jscore" id="jscore">–<small id="jscoreNote"></small></div><div class="jmed" id="jmed"></div></div>
-  <div class="jsaved" id="jsaved" hidden><span><b id="jsavedTitle"></b><br>Keep building. Only a higher score replaces it.</span><button type="button" id="finish">Finish</button></div>
-  <details class="jboards" id="jboards"><summary id="jbsum">Saved boards</summary><div id="jblist"></div><button type="button" id="jbsave"></button></details>
   <p class="jmsg" id="jmsg"></p>
   <p class="jlive" id="jlive" hidden></p>
   <p class="jwords" id="jwords"></p>
+  <div class="jsaved" id="jsaved" hidden><span><b id="jsavedTitle"></b><br>Keep building. Only a higher score replaces it.</span><button type="button" id="finish">Finish</button></div>
+  <details class="jboards" id="jboards"><summary id="jbsum">Saved boards</summary><div id="jblist"></div><button type="button" id="jbsave"></button></details>
   <div class="jkey"><span><i style="background:var(--jt-live)"></i>Live tile: from the rack or moved, so its bonus square counts</span><span><i style="background:var(--jt-dead)"></i>Unmoved tile: its bonus square is off</span><span id="jlk" hidden><i class="lk"></i>Padlock: locked in place</span></div>
 </div>`;
 const C=PZ.boot({

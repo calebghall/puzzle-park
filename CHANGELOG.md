@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.12.1] - 2027-01-01
+
+### Changed
+- Jumble Gym shows the score details above the saved score and saved boards. Build pp-v1.4.105.
+
 ## [0.12.0] - 2027-01-01
 
 ### Changed
