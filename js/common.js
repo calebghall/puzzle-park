@@ -280,12 +280,41 @@ window.PZ=(()=>{
       /* each entry is stamped, so the oldest played are the ones dropped */
       a.at=Date.now();for(const k of Object.keys(all).sort((x,y)=>(all[y].at||0)-(all[x].at||0)).slice(KEEP_DAYS))delete all[k];
       st.improve=all;return better};
-    /* the banner for a finished daily: its saved result, Review (play again, unscored) or Try again, and Next */
+    /* cfg.improve pages save a score with record() while play goes on, and finish() only stops the clock. Dailies keep it as
+       above; a puzzle opened by code keeps {score,title,t,h,c,board:{t},at} in st.codes, for the latest KEEP_DAYS codes. */
+    const codeRec=()=>!daily&&code&&st.codes&&st.codes[code]||null;
+    const best=()=>{if(!improving)return null;
+      if(!daily){const r=codeRec();return r?{score:r.score,title:r.title,t:r.t,h:r.h,c:r.c,board:r.board}:null}
+      const sv=saved();if(!sv)return null;const a=attempt();return {score:bestScore(sv),title:sv.title,t:sv.t,h:sv.h,c:sv.c,board:a&&a.board||null}};
+    const playing=()=>ready&&started&&!waiting&&!solved&&!paused&&!review;
+    const changed=()=>{if(cfg.onState)cfg.onState()};
+    const reread=()=>{try{if(localStorage.getItem(cfg.key)){const now=load(cfg.key);for(const k in st)delete st[k];Object.assign(st,now)}}catch(e){}fillDays(st,content.winTitle)};
+    const record=(score,title)=>{
+      if(!improving||!playing()||!Number.isFinite(score))return false;
+      const had=best();if(had&&had.score!=null&&score<=had.score)return false;
+      reread();
+      const b=best();if(b&&b.score!=null&&score<=b.score)return false;/* another tab got there first */
+      if(!b){st.solved=(st.solved||0)+1;st.best=st.best||{};if(!daily&&!hints&&(st.best[cur.name]==null||elapsed<st.best[cur.name]))st.best[cur.name]=elapsed}
+      if(daily)keepBest(score,title);
+      else{const all=st.codes||{},sn=takeSnap();all[code]={score,title,t:elapsed,h:hints,c:checks,board:sn==null?null:{t:JSON.parse(sn).t},at:Date.now()};
+        for(const k of Object.keys(all).sort((x,y)=>all[y].at-all[x].at).slice(KEEP_DAYS))delete all[k];st.codes=all}
+      save(cfg.key,st);stats();return true};
+    const showBest=(b,onKeep,cover)=>{showCopy({t:b.t,h:b.h,c:b.c,title:b.title});$('winTitle').textContent=b.title;$('winText').textContent=dailyText(cur.name,b.t,b.h,b.c);
+      if(daily)setNext($('winNew'),cfg.key);else{$('winNew').textContent='Next puzzle';$('winNew').onclick=()=>api.go(cur,false)}
+      const r=$('winReview');r.hidden=false;r.textContent='Keep improving';r.onclick=onKeep;$('win').classList.toggle('saved',!!cover);$('win').hidden=false};
+    /* back to play from a result banner, on the best board */
+    const keep=b=>{solved=false;waiting=false;started=true;$('stage').classList.remove('waiting');$('startVeil').hidden=true;$('win').hidden=true;$('win').classList.remove('saved');showCopy(null);
+      if(b.board&&cfg.useBoard)cfg.useBoard(b.board.t);show();changed()};
+    const finish=()=>{const b=best();if(!b||!playing())return;persist();solved=true;showBest(b,()=>keep(best()||b));changed()};
+    /* the banner for a finished daily: its saved result, Review (play again, unscored) or Keep improving, and Next */
     const showSaved=(sv,name)=>{showCopy({t:sv.t,h:sv.h,c:sv.c,title:sv.title});$('winTitle').textContent=sv.title||'Solved.';$('winText').textContent=dailyText(name,sv.t,sv.h,sv.c);setNext($('winNew'),cfg.key);
-      const r=$('winReview');r.hidden=false;r.textContent=improving?'Try again':'Review';r.onclick=()=>{wantReview=true;api.go(dailyLvl(),true)};$('win').classList.add('saved');$('win').hidden=false};
+      const r=$('winReview');r.hidden=false;r.textContent=improving?'Keep improving':'Review';r.onclick=()=>{wantReview=true;api.go(dailyLvl(),true)};$('win').classList.add('saved');$('win').hidden=false};
     setInterval(()=>{if(started&&!paused&&!solved&&!review&&!document.hidden){elapsed++;show();if(elapsed%5===0)persist()}},1000);
     const api={
       say:t=>{$('msg').textContent=t},
+      record,finish,best,playing,
+      /* names the puzzle on screen, for a page's own saved data */
+      puzzleId:()=>daily?'d'+dayNum(playDate()):code,
       touch:()=>{started=true;schedulePersist()},
       locked:()=>paused||solved||waiting,
       solved:()=>solved,
@@ -294,6 +323,7 @@ window.PZ=(()=>{
         paused=!!v&&!solved;$('veil').hidden=!paused;$('stage').style.visibility=paused?'hidden':'';
         $('pauseIcon').setAttribute('d',paused?PLAY:PAUSE);
         $('pause').setAttribute('aria-pressed',paused);$('pause').setAttribute('aria-label',paused?'Resume':'Pause');$('pause').title=paused?'Resume':'Pause';
+        changed();
         $('timer').style.opacity=paused?.5:'';
       },
       win:(title,result)=>{
@@ -372,9 +402,11 @@ window.PZ=(()=>{
             else if(a&&a.board&&cfg.restore(a.board)!==false)from='best'}catch(e){dropProg();if(a)a.board=null;save(cfg.key,st);wantReview=true;return api.go(lvl,isDaily,given,want,true)}
           if(from!=='progress')elapsed=a&&a.clock>=0?a.clock|0:sv.t|0;
           waiting=false;started=true;$('stage').classList.remove('waiting');$('startVeil').hidden=true;show();
+          if(a&&a.board&&cfg.useBoard){cfg.useBoard(a.board.t);from='best'}
           api.say(from==='best'?'Your best board is loaded. Reset starts over.':from==='progress'?'Your unfinished board is back. Reset starts over.':'This is the starting board: your best board was not saved.')}
         else if(sv&&rv){review=true;waiting=false;started=true;$('stage').classList.remove('waiting');$('startVeil').hidden=true;$('label').textContent+=' · Review';show();showHints()}
         else if(sv){$('startVeil').hidden=true;showSaved(sv,lvl.name);if(!improving)dropProg()}
+        else if(improving&&codeRec()){$('startVeil').hidden=true;showBest(best(),()=>{const b=best();elapsed=b.t|0;keep(b)},true)}
         else if(isDaily&&canSave&&!rv&&!fresh){
           /* a daily left unfinished comes back as it was, paused behind Resume; Start over discards it */
           const r=readProg()[dayKey()];
@@ -386,7 +418,7 @@ window.PZ=(()=>{
               $('startInfo').textContent+=` · ${fmt(elapsed)} so far`}
             else dropProg()}
           else if(r)dropProg()}
-        ready=true;
+        ready=true;changed();
       },
       begin:()=>{if(queryValue('batch'))return;const param=codeParam(),c=param&&readCode(param);if(c&&c.key===cfg.key&&cfg.levels[c.lv]){api.go(cfg.levels[c.lv],false,c.seed,c.d);return}
         if(c&&c.key!==cfg.key){location.href=codeHref(c);return}
@@ -428,7 +460,7 @@ window.PZ=(()=>{
     /* Print button in the top bar: the puzzle on screen, blank, one per page. "Print several" lives on print.html */
     if(cfg.print)$('printNow').onclick=()=>{if(!ready){api.say("The puzzle is still building.");return}printCards([api.sheet()],'single')};
     $('resume').onclick=()=>api.setPaused(false);
-    $('startBtn').onclick=()=>{waiting=false;started=true;$('stage').classList.remove('waiting');$('startVeil').hidden=true;$('startOver').hidden=true;$('startBtn').textContent='Begin'};
+    $('startBtn').onclick=()=>{waiting=false;started=true;$('stage').classList.remove('waiting');$('startVeil').hidden=true;$('startOver').hidden=true;$('startBtn').textContent='Begin';changed()};
     $('startOver').onclick=()=>{dropProg();api.go(dailyLvl(),true,null,null,true)};
     document.addEventListener('visibilitychange',()=>{if(document.hidden){persist();if(started&&!solved&&!waiting)api.setPaused(true)}});
     window.addEventListener('pagehide',persist);
@@ -501,7 +533,7 @@ window.PZ=(()=>{
       api.begin=()=>{
         origBegin();
         if(queryValue('batch'))return;
-        const hasPlayed=!!(st.solved||st.daily||(st.past&&Object.keys(st.past).length)||(st.best&&Object.keys(st.best).length)||(canSave&&Object.keys(readProg()).length));
+        const hasPlayed=!!(st.solved||st.codes||st.daily||(st.past&&Object.keys(st.past).length)||(st.best&&Object.keys(st.best).length)||(canSave&&Object.keys(readProg()).length));
         if(!load(INTRO_KEY)[cfg.key]&&!hasPlayed)openIntro(true);
       };
     }

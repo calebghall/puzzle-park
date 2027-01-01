@@ -339,7 +339,7 @@ window.PZ_GAME_CONTENT = {
       'When you finish, the center star must be covered, every tile joined in one group, and every run of two or more letters (across and down) a word. Words use the dictionary of 2 to 8 letter words.',
       'Only new or changed words score. A word with the same letters on the same squares as at the start scores nothing.',
       'A bonus square counts only under a tile that came from the rack or moved from another square. A tile left where it began switches its bonus square off. Letter bonuses apply first, then word bonuses. A blank scores 0.',
-      "Master is the best score either of two solvers found; one improves the board line by line, the other tears the whole board down and rebuilds it, so Master asks for a bold full remeld. Master can be beaten. Bronze is the line solver's best, but never more than 60% of Master. Silver and Gold sit between them, each step the same factor. Press Submit once you reach a medal.",
+      "Master is the best score either of two solvers found; one improves the board line by line, the other tears the whole board down and rebuilds it, so Master asks for a bold full remeld. Master can be beaten. Bronze is the line solver's best, but never more than 60% of Master. Silver and Gold sit between them, each step the same factor. A board that reaches a medal is saved by itself, and only a higher score replaces it. Press Finish to stop the clock.",
       'Pin freezes board tiles so you can experiment elsewhere. Blank tiles take any letter: select one and choose its letter.',
       'Mid Game starts with one word locked in place and Late Game with two. A locked tile shows a padlock, cannot be moved, swapped or unpinned, and has no bonus square. The medal targets are measured with the locks in place.',
       'Live score (optional, remembered) shows a badge on the last tile of every word that scores, and a running tentative score. Tiles cut off from the main group are not counted; points from their words are noted separately (those words still show a badge).'
@@ -366,14 +366,14 @@ window.PZ_GAME_CONTENT = {
         )
       },
       {
-        title: 'Medals & Submit',
-        text: 'Tiles that started on the board can’t go back to the rack. Drop one tile on another to swap them. Use <b>Pin</b> to freeze tiles while experimenting. Press <b>Submit</b> once you reach Bronze or better!',
+        title: 'Medals & saving',
+        text: 'Tiles that started on the board can’t go back to the rack. Drop one tile on another to swap them. Use <b>Pin</b> to freeze tiles while experimenting. Reach <b>Bronze or better</b> and your score saves by itself. Press <b>Finish</b> to stop the clock.',
         svg: S(
           ['Bronze', 'Silver', 'Gold', 'Master'].map((m, i) =>
             R(14 + i * 50, 40, 44, 30, i === 0 ? 'var(--amber)' : 'var(--btn)', 'rx="15" stroke="var(--edge2)"') +
             T(36 + i * 50, 55, m, 10, i === 0 ? '#2a1b05' : 'var(--ink)')
           ).join('') +
-          T(110, 96, 'Submit from Bronze up', 11, 'var(--mute)')
+          T(110, 96, 'Saves from Bronze up', 11, 'var(--mute)')
         )
       }
     ]

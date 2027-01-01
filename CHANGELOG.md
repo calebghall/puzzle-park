@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.12.0] - 2027-01-01
+
+### Changed
+- Jumble Gym saves a medal board by itself whenever it beats the saved score, and play goes on. Submit is replaced by Finish, which stops the clock; Keep improving returns to the best board. Puzzles opened by code keep their best score too.
+
+### Added
+- Jumble Gym saved boards: reload the best board, and keep up to three save slots, legal or not. Build pp-v1.4.104.
+
 ## [0.11.0] - 2027-01-01
 
 ### Added

@@ -66,6 +66,19 @@ html.day .t u.bd{background:#3a2a8a}
 .jkey{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--mute)}
 .jkey i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:5px}
 #pin[aria-pressed=true]{background:var(--amber);color:#2a1b05;border-color:var(--amber)}
+.jsaved{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1.5px solid var(--accent);border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.35}
+.jsaved[hidden]{display:none}
+.jsaved b{color:var(--accent)}
+.jsaved button{flex:none;white-space:nowrap}
+.jboards{border:1px solid var(--edge);border-radius:12px;padding:4px 12px;font-size:14px}
+.jboards[open]{padding-bottom:12px}
+.jboards summary{cursor:pointer;font-weight:700;min-height:36px;display:flex;align-items:center;gap:8px}
+.jboards summary::after{content:'▾';margin-left:auto;color:var(--accent)}
+.jboards[open] summary::after{content:'▴'}
+.jbrow{display:flex;align-items:center;gap:8px;padding:4px 0}
+.jbrow>span{flex:1}
+.jbrow small{display:block;color:var(--mute)}
+.jbrow .off{color:var(--jbad)}
 </style>
 <script>try{if(localStorage.getItem('pp-theme')==='day')document.documentElement.classList.add('day')}catch(e){}</script>
 </head>
@@ -113,6 +126,8 @@ const BELOW=`<div class="jrack" id="jr" aria-label="Your rack"></div>
 <div class="jpick" id="jpick" hidden><span>Choose a letter for the blank tile</span>${[...J.LETTERS].map(l=>`<button type="button" data-l="${l}">${l.toUpperCase()}</button>`).join('')}</div>
 <div class="jhud">
   <div class="jtop"><div class="jscore" id="jscore">–<small id="jscoreNote"></small></div><div class="jmed" id="jmed"></div></div>
+  <div class="jsaved" id="jsaved" hidden><span><b id="jsavedTitle"></b><br>Keep building. Only a higher score replaces it.</span><button type="button" id="finish">Finish</button></div>
+  <details class="jboards" id="jboards"><summary id="jbsum">Saved boards</summary><div id="jblist"></div><button type="button" id="jbsave"></button></details>
   <p class="jmsg" id="jmsg"></p>
   <p class="jlive" id="jlive" hidden></p>
   <p class="jwords" id="jwords"></p>
@@ -121,20 +136,18 @@ const BELOW=`<div class="jrack" id="jr" aria-label="Your rack"></div>
 const C=PZ.boot({
   key:'jumble-gym',
   snapshot:()=>({t:snap(),ss:SESS}),
-  restore:s=>{if(!s||!Array.isArray(s.t)||s.t.length!==T.length||!s.ss||typeof s.ss!=='object')return false;const used=new Set();
-    for(let i=0;i<T.length;i++){const v=s.t[i],t=T[i];
-      if(!Array.isArray(v)||v.length!==4||!Number.isInteger(v[0])||v[0]<-1||v[0]>=J.NN||!Number.isInteger(v[1])||v[1]<-1||v[1]>=7||(v[3]!==0&&v[3]!==1)||typeof v[2]!=='string'||v[2].length!==1)return false;
-      if(!t.blank&&v[2]!==t.ch)return false;if(t.from>=0&&v[0]<0)return false;if(t.lock&&(v[0]!==t.from||!v[3]))return false;
-      if(v[0]>=0){if(used.has(v[0]))return false;used.add(v[0])}else if(v[1]<0)return false}
+  restore:s=>{if(!s||!validBoard(s.t)||!s.ss||typeof s.ss!=='object')return false;
     const o=s.ss,num=x=>(x===null||Number.isFinite(x))?x:null;
     restore(s.t);SESS=Object.assign(newSess(),{moves:num(o.moves)||0,legal:num(o.legal)||0,lastKey:typeof o.lastKey==='string'?o.lastKey:'',first:num(o.first),peak:num(o.peak),peakAt:num(o.peakAt),
       peakGrid:Array.isArray(o.peakGrid)&&o.peakGrid.every(r=>typeof r==='string')?o.peakGrid:null,submitted:null},cleanSess(o));
     hist=[];redo=[];sel=null;dg=null;ghost=null;render()},
   stage:STAGE,below:BELOW,
   rules:PZ_GAME_CONTENT['jumble-gym'].rules,
-  buttons:[['clear','Reset'],['submit','Submit'],['pin','Pin tiles'],['live','Hide live score']].concat(DEBUG_TOOLS?[['debug','Copy debug details']]:[]),
+  buttons:[['clear','Reset'],['pin','Pin tiles'],['live','Hide live score']].concat(DEBUG_TOOLS?[['debug','Copy debug details']]:[]),
   noHint:true,freeCheck:true,
-  improve:true,/* a solved daily can be tried again; the highest score is kept */
+  improve:true,/* a medal board saves itself and the highest score is kept; Finish stops the clock */
+  onState:()=>{if(T.length)boards()},
+  useBoard:t=>useBoard(t),
   levels:J.LEVELS,
   daily:()=>WEEK[PZ.playDate().getDay()],
   week:d=>J.LEVELS[WEEK[d.getDay()]].name,
@@ -181,6 +194,16 @@ function load(p){
   render();
 }
 const snap=()=>T.map(t=>[t.pos,t.slot,t.ch,t.pin]);
+/* true when s is a board of the puzzle on screen, as snap() writes it */
+function validBoard(s){
+  if(!Array.isArray(s)||s.length!==T.length)return false;const used=new Set();
+  for(let i=0;i<T.length;i++){const v=s[i],t=T[i];
+    if(!Array.isArray(v)||v.length!==4||!Number.isInteger(v[0])||v[0]<-1||v[0]>=J.NN||!Number.isInteger(v[1])||v[1]<-1||v[1]>=7||(v[3]!==0&&v[3]!==1)||typeof v[2]!=='string'||v[2].length!==1)return false;
+    if(!t.blank&&v[2]!==t.ch)return false;if(t.from>=0&&v[0]<0)return false;if(t.lock&&(v[0]!==t.from||!v[3]))return false;
+    if(v[0]>=0){if(used.has(v[0]))return false;used.add(v[0])}else if(v[1]<0)return false}
+  return true}
+/* puts a saved board on screen; Undo brings the replaced one back */
+function useBoard(s){if(!validBoard(s)||JSON.stringify(s)===JSON.stringify(snap()))return;push();restore(s);sel=null;render()}
 const restore=s=>s.forEach((v,i)=>{const t=T[i];t.pos=v[0];t.slot=v[1];t.ch=v[2];t.pin=v[3]});
 const push=()=>{if(SESS){SESS.moves++;touch()}hist.push(snap());if(hist.length>400)hist.shift();redo=[];C.touch()};
 const occ=()=>{const o=new Array(J.NN).fill(-1);T.forEach((t,i)=>{if(t.pos>=0)o[t.pos]=i});return o};
@@ -314,7 +337,56 @@ function render(){
   $('jpick').hidden=!(sel!=null&&T[sel].blank);
   status(act);
   $('undo').disabled=!hist.length;$('redo').disabled=!redo.length;
+  boards();
 }
+
+/* ---- saved score and saved boards ----
+   jumble-gym-saves is {puzzleId:{at,slots:[3 of {t,pts,ok} or null]}} for the latest SAVE_KEEP puzzles. */
+const SAVE_KEY='jumble-gym-saves',SAVE_KEEP=14;
+let gone=null;/* the save slot just emptied, offered back: {id,i,v} */
+const readSaves=()=>{try{const o=JSON.parse(localStorage.getItem(SAVE_KEY));return o&&typeof o==='object'&&!Array.isArray(o)?o:{}}catch(e){return {}}};
+const slotsOf=id=>{const r=readSaves()[id],a=r&&Array.isArray(r.slots)?r.slots:[];return [0,1,2].map(i=>a[i]&&Number.isFinite(a[i].pts)&&validBoard(a[i].t)?a[i]:null)};
+function writeSlots(id,slots){
+  const all=readSaves();if(slots.some(Boolean))all[id]={at:Date.now(),slots};else delete all[id];
+  for(const k of Object.keys(all).sort((x,y)=>all[y].at-all[x].at).slice(SAVE_KEEP))delete all[k];
+  try{localStorage.setItem(SAVE_KEY,JSON.stringify(all));return true}catch(e){return false}}
+/* the score of the board as it stands: tentative (valid words joined to the main group) while it is not legal */
+function boardPoints(){
+  if(S)return S.total;
+  const c=cellsNow(),played=T.filter(t=>t.from===-1&&t.pos>=0).length;if(!J.changed(P.cells,c,played))return 0;
+  const dis=new Set(V.disc);return J.score(P.cells,c,7,played).words.filter(w=>J.isWord(w.word)&&!w.cells.some(i=>dis.has(i))).reduce((a,w)=>a+w.pts,0)}
+const medalOf=v=>P.par&&v!=null?J.medalFor(v,P.par.best,P.par.high,P.par.mat):null;
+/* saves a medal board that beats the saved score, then redraws the saved line and the list */
+function boards(){
+  if(typeof C==='undefined'||!$('jsaved'))return;
+  if(S&&P.par&&C.playing()){const med=medalOf(S.total);
+    if(med&&C.record(S.total,`${med} medal · ${S.total} points`)&&SESS){SESS.submitted={medal:med,points:S.total};SESS.submitAt=secs()}}
+  const id=C.puzzleId(),b=C.best(),locked=C.locked();
+  $('jsaved').hidden=!b;if(b){$('jsavedTitle').textContent='✓ Saved: '+b.title;$('finish').hidden=!C.playing()}
+  const slots=id?slotsOf(id):[null,null,null],free=slots.filter(x=>!x).length,off=locked?' disabled':'';
+  if(gone&&gone.id!==id)gone=null;
+  let h='';
+  if(b)h+=`<div class="jbrow"><span>★ Best<small>${b.score!=null?b.score+' points':b.title}${medalOf(b.score)?' · '+medalOf(b.score):''}</small></span>${b.board&&validBoard(b.board.t)?`<button type="button" data-load="best" aria-label="Load best board"${off}>Load</button>`:''}</div>`;
+  slots.forEach((x,i)=>{
+    if(x)h+=`<div class="jbrow"><span>Save Slot ${i+1}<small>${x.pts} points${x.ok?'':' · <span class="off">not legal</span>'}</small></span><button type="button" data-load="${i}" aria-label="Load Save Slot ${i+1}"${off}>Load</button><button type="button" data-del="${i}" aria-label="Remove Save Slot ${i+1}"${off}>✕</button></div>`;
+    else if(gone&&gone.i===i)h+=`<div class="jbrow"><span>Save Slot ${i+1} removed</span><button type="button" data-undo="1"${off}>Undo</button></div>`});
+  $('jblist').innerHTML=h;
+  const n=3-free+(b?1:0);$('jbsum').textContent='Saved boards'+(n?` (${n})`:'');
+  $('jbsave').textContent=free?`＋ Save board (${free} slot${free>1?'s':''} free)`:'All slots full: remove one to save';
+  $('jbsave').disabled=locked||!free||!id;
+}
+$('finish').onclick=()=>{sel=null;render();C.finish()};
+$('jbsave').onclick=()=>{
+  if(C.locked())return;const id=C.puzzleId(),slots=slotsOf(id),i=slots.indexOf(null);if(i<0)return;
+  slots[i]={t:snap(),pts:boardPoints(),ok:V.ok};gone=null;
+  say(writeSlots(id,slots)?`Saved to Save Slot ${i+1}.`:'This browser could not save the board.');boards()};
+$('jblist').onclick=e=>{
+  const x=e.target.closest('button');if(!x||C.locked())return;const id=C.puzzleId(),slots=slotsOf(id);
+  if(x.dataset.del!=null){const i=+x.dataset.del;gone={id,i,v:slots[i]};slots[i]=null;writeSlots(id,slots)}
+  else if(x.dataset.undo){if(gone&&!slots[gone.i]){slots[gone.i]=gone.v;writeSlots(id,slots)}gone=null}
+  else if(x.dataset.load==='best'){const b=C.best();if(b&&b.board){useBoard(b.board.t);say('Best board loaded. Undo goes back.')}}
+  else{const v=slots[+x.dataset.load];if(v){useBoard(v.t);say(`Save Slot ${+x.dataset.load+1} loaded. Undo goes back.`)}}
+  boards()};
 const secs=()=>{const p=$('timer').textContent.split(':').map(Number);return p.reduce((a,x)=>a*60+x,0)};
 const rackText=a=>a.map(t=>t.blank||t.ch==='?'?'?':t.ch.toUpperCase()).join('');
 const gridRows=cells=>{const LK=new Set(T.filter(t=>t.lock).map(t=>t.pos)),o=[];for(let r=0;r<J.N;r++){let l='';for(let c=0;c<J.N;c++){const t=cells[r*J.N+c];l+=!t?'.':(t.blank||t.ch==='?')?'?':(t.lock||LK.has(r*J.N+c))?t.ch.toLowerCase():t.ch.toUpperCase()}o.push(l)}return o};
@@ -406,14 +478,6 @@ $('check').onclick=()=>{
   if(V.disc.length)parts.push('a tile group is disconnected');
   if(V.unassigned.length)parts.push('a blank has no letter');
   C.checked(w.length||V.centerEmpty?(w.length?w:[J.CENTER]):[],geo(),parts.length?'Problems: '+parts.join(', ')+'.':'No problems: every word is valid and the board is connected.');
-};
-$('submit').onclick=()=>{
-  if(C.locked())return;
-  if(!S){say(V.ok?'Play a tile or change a word first.':'The board is not legal yet. Check shows what is wrong.');return}
-  if(!P.par){say('Medal targets are still being worked out. Try again in a moment.');return}
-  const med=J.medalFor(S.total,P.par.best,P.par.high,P.par.mat);
-  if(!med){const b=J.thresholds(P.par.best,P.par.high,P.par.mat)[0];say(`${S.total} points is below Bronze (${b.at}). Keep rebuilding.`);return}
-  sel=null;if(SESS){SESS.submitted={medal:med,points:S.total};SESS.submitAt=secs()}render();C.win(`${med} medal · ${S.total} points`,{score:S.total});
 };
 C.begin();
 }
