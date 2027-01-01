@@ -24,7 +24,7 @@ window.PZ=(()=>{
   /* hub order, so a finished daily can lead on to the next unsolved one */
   /* hub and next-puzzle order; each game's display name is `name` in js/game-content.js */
   const ORDER=[['pollinator-parade','pollinator-parade.html'],['squirrel-tricks','squirrel-tricks.html'],['lanterns','lanterns.html'],['path','path.html'],['flower-patch','flower-patch.html'],['acorn-stash','acorn-stash.html'],['word-garden','word-garden.html'],['number-playground','number-playground.html'],['water-works','water-works.html'],['pigeon-plotter','pigeon-plotter.html'],['pond-boats','pond-boats.html'],['campsite-control','campsite-control.html']];
-  const doneOn=(k)=>{const st=load(k);return isPast()?!!(st.past&&st.past[dayNum(playDate())]!=null):st.daily===dayNum(new Date())};
+  const doneOn=(k)=>{const st=load(k);return isPast()?!!(st.past&&st.past[dayNum(playDate())]!=null)||st.daily===dayNum(playDate()):st.daily===dayNum(new Date())};
   const nextDaily=key=>{const i=ORDER.findIndex(g=>g[0]===key);for(let k=1;k<ORDER.length;k++){const g=ORDER[(i+k)%ORDER.length];if(!doneOn(g[0]))return {href:g[1]+dayQ(),name:gameContent(g[0]).name||g[0]}}return null};
   /* after a daily: go on to the next unsolved game of the same day, or back to the hub */
   const setNext=(btn,key)=>{const nx=nextDaily(key);btn.textContent=nx?`Next: ${nx.name}`:'All done · back to puzzles';btn.onclick=()=>{location.href=nx?nx.href:'index.html'+dayQ()}};
@@ -33,6 +33,14 @@ window.PZ=(()=>{
     return `<form class="daypick" id="dayForm"><label for="dayPick">Earlier day</label><input type="date" id="dayPick" min="2000-01-01" max="${iso(y)}" value="${isPast()?iso(playDate()):''}" required><button type="submit">Go</button></form>`};
   const load=k=>{try{return JSON.parse(localStorage.getItem(k)||'{}')}catch(e){return {}}};
   const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+  /* one small record per solved day, in past*: zero hints and checks and the game's usual win title are left out */
+  const keepDay=(st,day,t,h,c,title,usual)=>{(st.past=st.past||{})[day]=t;
+    for(const [k,v,keep] of [['pastHints',h,!!h],['pastChecks',c,!!c],['pastTitle',title,!!title&&title!==usual]]){if(keep)(st[k]=st[k]||{})[day]=v;else if(st[k])delete st[k][day]}};
+  /* adds days that older releases saved elsewhere: the last same-day solve, and best scores (cfg.improve). index.html has a copy. */
+  const fillDays=(st,usual)=>{let added=false;const has=d=>!!st.past&&st.past[d]!=null;
+    if(st.daily&&st.dailyTime!=null&&!has(st.daily)){keepDay(st,st.daily,st.dailyTime,st.dailyHints,st.dailyChecks,st.dailyTitle,usual);added=true}
+    for(const d in st.improve||{}){const a=st.improve[d];if(!has(d)&&a&&Number.isFinite(a.score)){keepDay(st,d,a.clock|0,0,0,a.score+' points',usual);added=true}}
+    return added};
   const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   /* hints used, shown as a small count beside the clock */
   const hintWord=h=>`${h} hint${h===1?'':'s'}`;
@@ -220,6 +228,7 @@ window.PZ=(()=>{
     const dailyLvl=()=>cfg.levels[typeof cfg.daily==='function'?cfg.daily():cfg.daily];
     /* a level that was renamed keeps its best time: cfg.renamedLevels is {oldName:newName} */
     if(cfg.renamedLevels&&st.best){let ch=false;for(const o in cfg.renamedLevels){const n=cfg.renamedLevels[o];if(st.best[o]!=null){if(st.best[n]==null)st.best[n]=st.best[o];delete st.best[o];ch=true}}if(ch)save(cfg.key,st)}
+    if(fillDays(st,content.winTitle))save(cfg.key,st);
     const tracker=hintTracker();
     let elapsed=0,started=false,paused=false,solved=false,daily=true,cur=dailyLvl(),code=null,hints=0,checks=0,waiting=false,diff=null,build=0,review=false,wantReview=false;
     const checkWord=n=>`${n} check${n===1?'':'s'}`;
@@ -248,7 +257,7 @@ window.PZ=(()=>{
     const keyHash=[...cfg.key].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7);
     const show=()=>{$('timer').textContent=review?'Review':fmt(elapsed)};
     /* the saved result of the day being played: the first solve sets it and a retake never changes it */
-    const saved=()=>{if(isPast()){const k=dayNum(playDate());return st.past&&st.past[k]!=null?{t:st.past[k],h:(st.pastHints||{})[k]||0,c:(st.pastChecks||{})[k]||0,title:(st.pastTitle||{})[k]}:null}
+    const saved=()=>{if(isPast()){const k=dayNum(playDate());return st.past&&st.past[k]!=null?{t:st.past[k],h:(st.pastHints||{})[k]||0,c:(st.pastChecks||{})[k]||0,title:(st.pastTitle||{})[k]||content.winTitle}:null}
       return st.daily===todaySeed()&&st.dailyTime!=null?{t:st.dailyTime,h:st.dailyHints||0,c:st.dailyChecks||0,title:st.dailyTitle}:null};
     const dailyText=(name,t,h,c)=>`${name} in ${fmt(t)}`+(h?` with ${hintWord(h)}`:' · no hints')+(c?` · ${checkWord(c)} that found mistakes`:'');
     /* Copy score: the result the win banner shows ({t,h,c,title}), or null when the banner has none to copy (an unscored review) */
@@ -265,8 +274,8 @@ window.PZ=(()=>{
       const sv=saved(),prev=sv?bestScore(sv):null,better=!sv||prev==null||score>prev,a=attempt()||{score:prev,board:null};
       a.clock=elapsed;
       if(better){a.score=score;const sn=takeSnap();a.board=sn==null?null:JSON.parse(sn);
-        if(isPast()){const k=dayNum(playDate());st.past=st.past||{};st.pastTitle=st.pastTitle||{};st.pastHints=st.pastHints||{};st.pastChecks=st.pastChecks||{};st.past[k]=elapsed;st.pastTitle[k]=title;st.pastHints[k]=hints;st.pastChecks[k]=checks}
-        else{st.daily=todaySeed();st.dailyTime=elapsed;st.dailyTitle=title;st.dailyHints=hints;st.dailyChecks=checks}}
+        if(!isPast()){st.daily=todaySeed();st.dailyTime=elapsed;st.dailyTitle=title;st.dailyHints=hints;st.dailyChecks=checks}
+        keepDay(st,dayNum(playDate()),elapsed,hints,checks,title,content.winTitle)}
       const all=st.improve||{};all[dayKey()]=a;
       /* each entry is stamped, so the oldest played are the ones dropped */
       a.at=Date.now();for(const k of Object.keys(all).sort((x,y)=>(all[y].at||0)-(all[x].at||0)).slice(KEEP_DAYS))delete all[k];
@@ -295,6 +304,7 @@ window.PZ=(()=>{
         setTimeout(()=>{
         /* re-read the record first: a page brought back by Back, or a second tab, may be older than what is saved now */
         try{if(localStorage.getItem(cfg.key)){const now=load(cfg.key);for(const k in st)delete st[k];Object.assign(st,now)}}catch(e){}
+        fillDays(st,content.winTitle);/* before today's fields are overwritten */
         const scored=improving&&daily&&result&&Number.isFinite(result.score),first=!scored||!saved();
         if(first)st.solved=(st.solved||0)+1;st.best=st.best||{};
         /* best times count only solves made without hints */
@@ -303,9 +313,9 @@ window.PZ=(()=>{
         if(rec)st.best[cur.name]=elapsed;
         let better=true;
         if(scored)better=keepBest(result.score,title||'Solved.');
-        else if(daily&&isPast()){st.past=st.past||{};st.pastHints=st.pastHints||{};st.pastChecks=st.pastChecks||{};st.pastTitle=st.pastTitle||{};const k=dayNum(playDate());
-          if(st.past[k]==null){st.past[k]=elapsed;st.pastHints[k]=hints;st.pastChecks[k]=checks;st.pastTitle[k]=title||'Solved.'}}
-        else if(daily&&!saved()){st.daily=todaySeed();st.dailyTime=elapsed;st.dailyHints=hints;st.dailyChecks=checks;st.dailyTitle=title||'Solved.'}
+        else if(daily&&!saved()){
+          if(!isPast()){st.daily=todaySeed();st.dailyTime=elapsed;st.dailyHints=hints;st.dailyChecks=checks;st.dailyTitle=title||'Solved.'}
+          keepDay(st,dayNum(playDate()),elapsed,hints,checks,title||'Solved.',content.winTitle)}
         save(cfg.key,st);
         if(scored&&!better){const sv=saved();showSaved(sv,cur.name);$('win').classList.remove('saved');$('winText').textContent=`${result.score} points this time. Your best stays ${bestScore(sv)}.`;stats();return}
         showCopy({t:elapsed,h:hints,c:checks,title});

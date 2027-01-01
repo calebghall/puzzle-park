@@ -3,7 +3,8 @@
 ## [0.10.4] - 2026-12-31
 
 ### Fixed
-- On an earlier day, the hub's Share and Print buttons name that day, and Print opens that day's set. The date line shows the date alone. Build pp-v1.4.102.
+- On an earlier day, the hub's Share and Print buttons name that day, and Print opens that day's set. The date line shows the date alone.
+- A puzzle solved on its own day now still shows as solved on later days. Each solved day is kept in one small record; the last same-day solve per game is carried over. Build pp-v1.4.102.
 
 ## [0.10.3] - 2026-12-31
 

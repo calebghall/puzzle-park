@@ -252,6 +252,13 @@ const past=!!(qd&&qv<todayN&&qd.getFullYear()*10000+(qd.getMonth()+1)*100+qd.get
 const d=past?qd:now,today=past?qv:todayN,dq=past?'?d='+qv:'';
 const load=k=>{try{return JSON.parse(localStorage.getItem(k)||'{}')}catch(e){return {}}};
 const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+/* copy of fillDays in js/common.js: run here too, so a day is kept as soon as the hub opens, before a newer solve replaces it */
+GAMES.forEach(g=>{const st=load(g.key),usual=PZ_GAME_CONTENT[g.key].winTitle;let added=false;
+  const add=(d,t,h,c,title)=>{if(st.past&&st.past[d]!=null)return;(st.past=st.past||{})[d]=t;added=true;
+    if(h)(st.pastHints=st.pastHints||{})[d]=h;if(c)(st.pastChecks=st.pastChecks||{})[d]=c;if(title&&title!==usual)(st.pastTitle=st.pastTitle||{})[d]=title};
+  if(st.daily&&st.dailyTime!=null)add(st.daily,st.dailyTime,st.dailyHints,st.dailyChecks,st.dailyTitle);
+  for(const d in st.improve||{}){const a=st.improve[d];if(a&&Number.isFinite(a.score))add(d,a.clock|0,0,0,a.score+' points')}
+  if(added)try{localStorage.setItem(g.key,JSON.stringify(st))}catch(e){}});
 const fmtT=s=>s>=3600?Math.floor(s/3600)+':'+String(Math.floor(s%3600/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'):fmt(s);
 const cw=n=>`${n} check${n>1?'s':''}`;
 const ord=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th');
