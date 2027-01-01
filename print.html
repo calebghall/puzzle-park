@@ -88,7 +88,7 @@
 <script>try{if(localStorage.getItem('pp-theme')==='day')document.documentElement.classList.add('day')}catch(e){}</script></head>
 <body>
 <div class="wrap">
-  <a class="back" href="index.html">‹ All puzzles</a>
+  <a class="back" id="back" href="index.html">‹ All puzzles</a>
   <h1>Print puzzles</h1>
   <p class="sub" id="sub">Print a day's set, a batch of puzzles from one game, or the puzzles behind a list of puzzle codes.</p>
   <div class="tools">
@@ -143,6 +143,9 @@ const meta={};/* game key -> {levels, rated} */
 const today=new Date(),dateInput=$('date');
 dateInput.value=`${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
 dateInput.max=dateInput.value;
+/* ?d=YYYYMMDD from an earlier day's hub: print that day, and lead back to it */
+{const v=+(q.get('d')||'');if(v&&v<PZ.dayNum(today)){const s=String(v),iso=s.slice(0,4)+'-'+s.slice(4,6)+'-'+s.slice(6),d=new Date(iso+'T00:00');
+  if(!isNaN(d)&&PZ.dayNum(d)===v){dateInput.value=iso;$('back').href='index.html?d='+v;$('back').textContent='‹ Puzzles for '+d.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})}}}
 $('picks').innerHTML=GAMES.map(([k,n])=>`<div class="pick"><label><input type="checkbox" data-k="${k}" checked> ${n}</label></div>`).join('');
 $('mGame').innerHTML=GAMES.map(([k,n])=>`<option value="${k}">${n}</option>`).join('');
 GAMES.forEach(([k])=>on[k]=true);
