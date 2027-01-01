@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.11.0] - 2027-01-01
+
+### Added
+- A Calendar button at the bottom of the hub replaces its date field. It shows how many puzzles were solved each day and opens any day up to today.
+
+### Fixed
+- The date field on game pages starts at yesterday, so the Android picker no longer opens in January 2000. Build pp-v1.4.103.
+
 ## [0.10.4] - 2026-12-31
 
 ### Fixed

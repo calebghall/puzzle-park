@@ -30,7 +30,7 @@ window.PZ=(()=>{
   const setNext=(btn,key)=>{const nx=nextDaily(key);btn.textContent=nx?`Next: ${nx.name}`:'All done · back to puzzles';btn.onclick=()=>{location.href=nx?nx.href:'index.html'+dayQ()}};
   /* the day picker shown under New puzzle */
   const dayPicker=()=>{const t=new Date(),y=new Date(t);y.setDate(t.getDate()-1);const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-    return `<form class="daypick" id="dayForm"><label for="dayPick">Earlier day</label><input type="date" id="dayPick" min="2000-01-01" max="${iso(y)}" value="${isPast()?iso(playDate()):''}" required><button type="submit">Go</button></form>`};
+    return `<form class="daypick" id="dayForm"><label for="dayPick">Earlier day</label><input type="date" id="dayPick" min="2000-01-01" max="${iso(y)}" value="${iso(isPast()?playDate():y)}" required><button type="submit">Go</button></form>`};
   const load=k=>{try{return JSON.parse(localStorage.getItem(k)||'{}')}catch(e){return {}}};
   const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
   /* one small record per solved day, in past*: zero hints and checks and the game's usual win title are left out */

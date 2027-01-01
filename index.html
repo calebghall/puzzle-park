@@ -64,10 +64,32 @@ h1{font:800 clamp(40px,7vw,64px)/1.02 Fraunces,Georgia,serif;letter-spacing:-.02
 .done .status .s{color:var(--accent)}
 .status .b{color:var(--mute);font-weight:600;font-variant-numeric:tabular-nums}
 .daybar{display:flex;gap:10px 18px;align-items:center;flex-wrap:wrap;margin-top:24px;color:var(--mute);font-size:14px}
-.daybar input{background:var(--bg);color:var(--ink);border:1px solid var(--edge);border-radius:8px;padding:6px 8px;font:inherit;color-scheme:inherit;margin-left:6px}
 .daybar button{background:var(--bg2);color:var(--ink);border:1px solid var(--edge2);border-radius:8px;padding:6px 14px;font:700 14px Figtree,sans-serif;cursor:pointer;margin-left:4px}
 .daybar a{color:var(--accent)}
 .totop{margin-top:10px}
+.cal{width:min(420px,calc(100vw - 20px));max-height:calc(100dvh - 20px);padding:0;overflow:auto;background:var(--bg);color:var(--ink);border:1px solid var(--edge2);border-radius:16px}
+.cal::backdrop{background:rgba(8,5,20,.6)}
+.calbox{display:grid;gap:12px;padding:14px}
+.calhead{display:flex;justify-content:space-between;align-items:center}
+.calhead h2{font:800 22px/1.2 Fraunces,Georgia,serif;margin:0}
+.calhead button{width:40px;height:40px;background:transparent;color:var(--accent);border:1px solid var(--edge);border-radius:8px;font-size:20px;cursor:pointer}
+.calhead button:disabled{opacity:.35;cursor:default}
+.calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center}
+.calgrid em{font-style:normal;font-size:12px;color:var(--mute2)}
+.calgrid button{height:48px;padding:0;background:var(--bg2);color:var(--ink);border:1px solid var(--edge);border-radius:9px;font:700 14px/1.2 Figtree,sans-serif;cursor:pointer}
+.calgrid button:disabled{opacity:.35;cursor:default}
+.calgrid small{display:block;height:13px;font-size:11px;color:var(--accent)}
+.calgrid .some{border-color:var(--done-edge)}
+.calgrid .all{background:var(--amber);border-color:var(--amber);color:#2a1b05}
+.calgrid .all small{color:#2a1b05}
+.calgrid .now{border:2px dashed var(--accent)}
+.calgrid [aria-pressed=true]{outline:3px solid var(--ink);outline-offset:0}
+.calkey{display:flex;flex-wrap:wrap;gap:4px 14px;margin:0;font-size:12px;color:var(--mute)}
+.calkey .n{color:var(--accent)}
+.calday{background:var(--bg2);border:1px solid var(--edge);border-radius:12px;padding:12px}
+.calday p{margin:0 0 8px;color:var(--mute)}
+.cal .calday .share{display:flex;justify-content:center;width:auto;min-height:40px;text-decoration:none}
+.cal #calClose{justify-content:center;width:auto;min-height:40px}
 .foot{color:var(--mute2);font-size:13px;margin-top:28px}
 .right{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end}
 .share{display:inline-flex;align-items:center;gap:7px;font:700 14px Figtree,sans-serif;color:#2a1b05;background:var(--amber);border:0;border-radius:9px;min-height:36px;padding:0 12px;cursor:pointer}
@@ -166,7 +188,14 @@ h1{font:800 clamp(40px,7vw,64px)/1.02 Fraunces,Georgia,serif;letter-spacing:-.02
     <textarea id="outText" readonly aria-label="Score"></textarea>
   </div>
   <div class="grid" id="grid"></div>
-  <div class="daybar"><form id="dayForm"><label>Play an earlier day <input type="date" id="dayIn" min="2000-01-01" required></label> <button type="submit">Go</button></form><a id="toToday" href="index.html" hidden>Back to today</a></div>
+  <dialog class="cal" id="cal" aria-labelledby="calTitle"><div class="calbox">
+    <div class="calhead"><button type="button" id="calPrev" aria-label="Previous month">‹</button><h2 id="calTitle" aria-live="polite"></h2><button type="button" id="calNext" aria-label="Next month">›</button></div>
+    <div class="calgrid" id="calGrid"></div>
+    <p class="calkey"><span>★ all solved</span><span class="n">n/12 partly solved</span><span>dashed: today</span></p>
+    <div class="calday" aria-live="polite"><strong id="calName"></strong><p id="calSum"></p><a class="share" id="calOpen" href="index.html">Open this day</a></div>
+    <button type="button" class="share ghostbtn" id="calClose">Close</button>
+  </div></dialog>
+  <div class="daybar"><span>Play an earlier day <button id="calBtn" type="button" aria-haspopup="dialog">Calendar</button></span><a id="toToday" href="index.html" hidden>Back to today</a></div>
   <p class="foot">Progress and best times are kept in this browser only. See Privacy below.</p>
 </div>
 
@@ -279,10 +308,27 @@ document.getElementById('grid').innerHTML=GAMES.map(g=>{
     </div></a>`;
 }).join('');
 document.getElementById('count').textContent=solved;
-{const y=new Date(now);y.setDate(now.getDate()-1);const iso=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');
-  const di=document.getElementById('dayIn');di.max=iso(y);if(past)di.value=iso(d);document.getElementById('toToday').hidden=document.getElementById('toTodayTop').hidden=!past;
-  /* navigate on submit only: a date field reports a change for every half-typed year and every turn of a phone's picker */
-  document.getElementById('dayForm').onsubmit=e=>{e.preventDefault();location.href='index.html?d='+di.value.replace(/-/g,'')};}
+document.getElementById('toToday').hidden=document.getElementById('toTodayTop').hidden=!past;
+/* calendar: how many of each day's games have a record in past */
+{const $=id=>document.getElementById(id),dlg=$('cal'),num=x=>x.getFullYear()*10000+(x.getMonth()+1)*100+x.getDate();
+  let month,sel,done={};
+  const count=x=>done[num(x)]||0,summary=n=>`${n} of ${GAMES.length} solved`,long=x=>x.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
+  const pick=x=>{sel=x;for(const b of $('calGrid').querySelectorAll('button'))b.setAttribute('aria-pressed',+b.dataset.d===x.getDate());
+    $('calName').textContent=long(x);$('calSum').textContent=summary(count(x));$('calOpen').href=num(x)===todayN?'index.html':'index.html?d='+num(x)};
+  const draw=()=>{const y=month.getFullYear(),m=month.getMonth(),days=new Date(y,m+1,0).getDate();
+    $('calTitle').textContent=month.toLocaleDateString(undefined,{month:'long',year:'numeric'});
+    $('calPrev').disabled=y===2000&&m===0;$('calNext').disabled=y===now.getFullYear()&&m===now.getMonth();
+    let h=[...'SMTWTFS'].map(c=>`<em aria-hidden="true">${c}</em>`).join('')+'<i></i>'.repeat(month.getDay());
+    for(let i=1;i<=days;i++){const x=new Date(y,m,i),k=num(x),n=count(x),all=n===GAMES.length;
+      h+=`<button type="button" data-d="${i}" class="${all?'all':n?'some':''}${k===todayN?' now':''}" aria-label="${long(x)}: ${summary(n)}"${k>todayN?' disabled':''}>${i}<small>${all?'★':n?n+'/'+GAMES.length:''}</small></button>`}
+    $('calGrid').innerHTML=h};
+  const turn=by=>{month=new Date(month.getFullYear(),month.getMonth()+by,1);draw();
+    const last=new Date(month.getFullYear(),month.getMonth()+1,0).getDate(),x=new Date(month.getFullYear(),month.getMonth(),Math.min(sel.getDate(),last));pick(num(x)>todayN?now:x)};
+  $('calBtn').onclick=()=>{done={};for(const g of GAMES)for(const [k,v] of Object.entries(load(g.key).past||{}))if(v!=null)done[k]=(done[k]||0)+1;
+    month=new Date(d.getFullYear(),d.getMonth(),1);draw();pick(d);dlg.showModal()};
+  $('calPrev').onclick=()=>turn(-1);$('calNext').onclick=()=>turn(1);$('calClose').onclick=()=>dlg.close();
+  $('calGrid').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled)pick(new Date(month.getFullYear(),month.getMonth(),+b.dataset.d))};
+  dlg.onclick=e=>{if(e.target===dlg)dlg.close()};}
 /* a hub brought back by Back or a swipe is the old page: reload it so new solves show */
 addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 /* on an earlier day both buttons act on that day, and say so */
